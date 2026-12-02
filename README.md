@@ -4,6 +4,8 @@ Entrenador de intervalos de running **100 % privado y offline-first**. Alterna t
 
 Pensado tanto para trayectos lineales (*run commuting*) como para rutas de ida y vuelta desde casa.
 
+**Versión 1.0.0** · [Historial de cambios](CHANGELOG.md)
+
 ---
 
 ## Características
@@ -52,6 +54,8 @@ Los niveles 1–6 incluyen 5 min de calentamiento y 5 min de enfriamiento (omiti
 ├── docs/
 │   ├── arquitectura.md   # Funcionamiento interno
 │   └── despliegue.md     # Cloudflare Pages, SW y verificación
+├── CHANGELOG.md          # Historial de versiones
+├── VERSION               # Versión actual (SemVer)
 ├── README.md
 ├── AGENTS.md             # Instrucciones para agentes de código
 └── MEMORY.md             # Decisiones y memoria técnica

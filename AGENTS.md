@@ -118,3 +118,22 @@ git config commit.template .gitmessage
 
 No añadas `commitlint`, `husky` ni dependencias de Node: el validador es `scripts/commit-msg.js` (Node puro).
 
+## 10. Versionado (SemVer)
+
+Versión actual: **1.0.0** (fuente de verdad: archivo `VERSION`).
+
+Al publicar una versión:
+
+1. Sube `VERSION`.
+2. Sube `APP_VERSION` en `index.html` (se muestra en Ajustes) y `CACHE_VERSION` en `sw.js`.
+3. Añade la entrada correspondiente en `CHANGELOG.md` (Keep a Changelog).
+4. Commit `chore(release): vX.Y.Z`.
+5. Tag anotado: `git tag -a vX.Y.Z -m "vX.Y.Z"` y `git push --tags`.
+
+| Cambio | Bump |
+|---|---|
+| Ruptura de compatibilidad (breaking, `!`) | **MAJOR** |
+| Nueva funcionalidad (`feat`) | **MINOR** |
+| Corrección o ajuste (`fix`, `docs`, `perf`, …) | **PATCH** |
+
+
