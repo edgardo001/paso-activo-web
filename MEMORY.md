@@ -151,3 +151,11 @@ Registro cronológico e inmutable. Las entradas nuevas van al final.
 - Se corrige persistencia de hitos (se guardan al registrarse) y el SW solo cachea respuestas HTTP correctas.
 - Se añade celebración con confeti (120 piezas, animación CSS, sin dependencias) al completar el entrenamiento (1.0.2).
 - Se implementa banner de instalación PWA (eforeinstallprompt + instrucciones iOS) y banner de actualización del SW (1.1.0).
+
+## 11. Deuda técnica
+
+Registro de mejoras pendientes con impacto técnico o de producto. No borrar entradas: al resolver, completar Fecha de cierre y anotar la resolución.
+
+| ID | Deuda | Criticidad | Fecha de creación | Fecha de cierre | Estado | Notas |
+|---|---|---|---|---|---|---|
+| DT-001 | Pantalla de bienvenida para usuarios nuevos | Media | 2026-12-02 | — | Abierta | Mostrar al primer ingreso una explicación breve: qué es PasoActivo, para qué sirve y cómo empezar (niveles, GPS, modo ida y vuelta). Debe poder omitirse y no volver a mostrarse salvo reinicio explícito. |
