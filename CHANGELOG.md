@@ -4,6 +4,26 @@ Todos los cambios notables de **PasoActivo**.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
+## [1.0.2] - 2026-12-02
+
+### Añadido
+
+- Celebración con confeti al completar el entrenamiento.
+
+## [1.0.1] - 2026-12-02
+
+### Añadido
+
+- Botón de pantalla completa y bloqueo de orientación vertical.
+- Bloqueo de pantalla durante la sesión para evitar toques accidentales.
+- Interruptores de sonido/voz y vibración, con botones de prueba.
+- Sonido de éxito diferenciado y vibración al finalizar la sesión.
+
+### Corregido
+
+- Los hitos de la sesión se persisten inmediatamente, evitando pérdida al recargar sin GPS.
+- El Service Worker solo cachea respuestas HTTP correctas.
+
 ## [1.0.0] - 2026-12-02
 
 Primera versión publicable.
