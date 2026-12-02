@@ -1564,6 +1564,9 @@
           splitDistM: Math.round(splitDist),
           cumDistM: Math.round(state.distanceMeters)
         });
+        // Persistir de inmediato: sin esto, recargar la página a mitad de sesión
+        // (p. ej. con GPS denegado) descartaría los hitos ya registrados.
+        saveState();
       }
 
       /* ========================================================================
