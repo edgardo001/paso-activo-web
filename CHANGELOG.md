@@ -4,6 +4,13 @@ Todos los cambios notables de **PasoActivo**.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
+## [1.2.0] - 2026-12-02
+
+### Añadido
+
+- Pantalla de bienvenida para usuarios nuevos con explicación de la app y acceso desde Ajustes (DT-001).
+- Indicador de desplazamiento en el sidebar de Ajustes cuando hay más contenido.
+
 ## [1.1.0] - 2026-12-02
 
 ### Añadido

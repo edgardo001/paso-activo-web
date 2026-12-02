@@ -158,4 +158,9 @@ Registro de mejoras pendientes con impacto técnico o de producto. No borrar ent
 
 | ID | Deuda | Criticidad | Fecha de creación | Fecha de cierre | Estado | Notas |
 |---|---|---|---|---|---|---|
-| DT-001 | Pantalla de bienvenida para usuarios nuevos | Media | 2026-12-02 | — | Abierta | Mostrar al primer ingreso una explicación breve: qué es PasoActivo, para qué sirve y cómo empezar (niveles, GPS, modo ida y vuelta). Debe poder omitirse y no volver a mostrarse salvo reinicio explícito. |
+| DT-001 | Pantalla de bienvenida para usuarios nuevos | Media | 2026-12-02 | 2026-12-02 | Cerrada | Modal de bienvenida en primer ingreso, con botón "Ver bienvenida" en Ajustes. Clave `pasoactivo_v2_welcome_seen` en localStorage. |
+
+### 2026-12-02 - Bienvenida y usabilidad del sidebar (1.2.0)
+
+- Se implementa DT-001: modal de bienvenida en primer ingreso, omisible y reabrible desde Ajustes.
+- Se añade indicador "Desliza para ver más" en el sidebar cuando hay contenido oculto por scroll.
