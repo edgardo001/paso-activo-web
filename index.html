@@ -204,6 +204,26 @@
       color: #fca5a5;
     }
 
+    /* En móviles estrechos las acciones no caben con etiqueta: se muestran
+       solo como iconos (title/aria-label siguen describiéndolas). */
+    @media (max-width: 420px) {
+      .topbar {
+        gap: 4px;
+      }
+
+      .topbar-actions {
+        gap: 4px;
+      }
+
+      .icon-btn {
+        padding: 7px 8px;
+      }
+
+      .icon-label {
+        display: none;
+      }
+    }
+
     .telemetry-bar {
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
@@ -414,6 +434,119 @@
     }
 
     /* ==========================================================================
+       5b. PANTALLA BLOQUEADA (protege de toques accidentales)
+       ========================================================================== */
+    .lock-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 24px;
+      text-align: center;
+      background: rgba(6, 10, 20, 0.82);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      overscroll-behavior: none;
+      touch-action: none;
+    }
+
+    body.light-theme .lock-screen {
+      background: rgba(238, 242, 248, 0.88);
+    }
+
+    .lock-screen.is-visible {
+      display: flex;
+    }
+
+    .lock-icon {
+      width: 40px;
+      height: 40px;
+      color: var(--text-muted);
+    }
+
+    .lock-title {
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-main);
+    }
+
+    .lock-sub {
+      max-width: 260px;
+      font-size: 0.78rem;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .lock-readout {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .lock-readout span {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--phase-color);
+    }
+
+    .lock-readout strong {
+      font-size: 3.2rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+    }
+
+    .lock-unlock {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      max-width: 280px;
+      margin-top: 4px;
+      padding: 15px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .lock-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 0;
+      background: var(--phase-color);
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .lock-unlock-label {
+      position: relative;
+    }
+
+    .lock-unlock.is-pressing {
+      border-color: var(--phase-color);
+    }
+
+    /* ==========================================================================
        6. RIGHT SIDEBAR DRAWER (AJUSTES)
        ========================================================================== */
     .drawer-backdrop {
@@ -620,6 +753,15 @@
       margin-top: 1px;
     }
 
+    .toggle-row.toggle-disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .toggle-row.toggle-disabled .switch-box {
+      pointer-events: none;
+    }
+
     .switch-box {
       width: 42px;
       height: 24px;
@@ -657,6 +799,15 @@
       gap: 8px;
       margin-top: auto;
       padding-top: 8px;
+    }
+
+    .drawer-tools .tool-wide {
+      grid-column: 1 / -1;
+    }
+
+    .btn-sec.toggle-disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
 
     .app-version {
@@ -778,9 +929,63 @@
       width: 0;
       height: 0;
     }
+
+    /* ==========================================================================
+       AVISO DE ORIENTACIÓN (la interfaz solo está diseñada en vertical)
+       ========================================================================== */
+    .rotate-guard {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 28px;
+      text-align: center;
+      background: var(--bg-base);
+      color: var(--text-main);
+    }
+
+    .rotate-guard svg {
+      width: 46px;
+      height: 46px;
+      color: var(--accent-run);
+    }
+
+    .rotate-guard strong {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .rotate-guard span {
+      max-width: 260px;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Solo móviles en horizontal: en escritorio nunca debe aparecer. */
+    @media (orientation: landscape) and (pointer: coarse) and (max-height: 700px) {
+      .rotate-guard {
+        display: flex;
+      }
+    }
   </style>
 </head>
 <body>
+  <div class="rotate-guard" role="alert" aria-live="polite">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="7" y="2" width="10" height="20" rx="2"></rect>
+      <path d="M11 5h2"></path>
+      <path d="M4 9a9 9 0 0 1 0 6"></path>
+      <path d="M20 9a9 9 0 0 0 0 6"></path>
+    </svg>
+    <strong>Gira tu dispositivo</strong>
+    <span>PasoActivo está diseñado para usarse en vertical. El modo horizontal llegará más adelante.</span>
+  </div>
+
   <div class="app-shell">
     <!-- Top Bar -->
     <header class="topbar">
@@ -795,19 +1000,28 @@
         <button type="button" class="icon-btn" id="btnQuickTheme" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">
           <span id="quickThemeIconWrap"></span>
         </button>
+        <button type="button" class="icon-btn" id="btnFullscreen" title="Pantalla completa" aria-label="Pantalla completa" aria-pressed="false">
+          <span id="fsIconWrap"></span>
+        </button>
+        <button type="button" class="icon-btn" id="btnLock" title="Bloquear pantalla" aria-label="Bloquear pantalla">
+          <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+          </svg>
+        </button>
         <button type="button" class="icon-btn" id="btnGpsModal" title="GPS e Historial">
           <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
             <circle cx="12" cy="10" r="3"></circle>
           </svg>
-          <span id="gpsStatusText">GPS</span>
+          <span id="gpsStatusText" class="icon-label">GPS</span>
         </button>
         <button type="button" class="icon-btn" id="btnOpenSettings" title="Configuración">
           <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
-          <span>Ajustes</span>
+          <span class="icon-label">Ajustes</span>
         </button>
       </div>
     </header>
@@ -878,6 +1092,24 @@
         </button>
       </div>
     </footer>
+  </div>
+
+  <!-- Capa de bloqueo: impide toques accidentales en pausa, ajustes, etc. -->
+  <div class="lock-screen" id="lockScreen" role="dialog" aria-modal="true" aria-label="Pantalla bloqueada">
+    <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+      <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+    </svg>
+    <span class="lock-title">Pantalla bloqueada</span>
+    <span class="lock-sub">El entrenamiento sigue su curso. Los toques no afectan al cronómetro.</span>
+    <div class="lock-readout">
+      <span id="lockPhase">Calentamiento</span>
+      <strong id="lockTime">05:00</strong>
+    </div>
+    <button type="button" class="lock-unlock" id="btnUnlock">
+      <span class="lock-fill" id="lockFill"></span>
+      <span class="lock-unlock-label">Mantén pulsado para desbloquear</span>
+    </button>
   </div>
 
   <!-- Settings Sidebar Drawer -->
@@ -991,6 +1223,28 @@
       </label>
     </div>
 
+    <div class="cfg-section">
+      <span class="cfg-label">Alertas de Sesión</span>
+
+      <label class="toggle-row" for="chkSound">
+        <div class="toggle-info">
+          <span class="toggle-title">Sonido y voz</span>
+          <span class="toggle-sub">Pitidos y avisos hablados</span>
+        </div>
+        <input type="checkbox" id="chkSound" class="hidden-input" checked />
+        <span class="switch-box"></span>
+      </label>
+
+      <label class="toggle-row" for="chkHaptics" id="hapticsRow">
+        <div class="toggle-info">
+          <span class="toggle-title">Vibración</span>
+          <span class="toggle-sub" id="hapticsSub">Avisos táctiles en cada cambio de fase</span>
+        </div>
+        <input type="checkbox" id="chkHaptics" class="hidden-input" checked />
+        <span class="switch-box"></span>
+      </label>
+    </div>
+
     <div class="drawer-tools">
       <button type="button" class="btn-sec" id="btnTestAudio">
         <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1000,7 +1254,16 @@
         </svg>
         <span>Probar Audio</span>
       </button>
-      <button type="button" class="btn-sec" id="btnPingGps">
+      <button type="button" class="btn-sec" id="btnTestHaptics">
+        <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="7" y="2" width="10" height="20" rx="2"></rect>
+          <line x1="11" y1="18" x2="13" y2="18"></line>
+          <path d="M3 8v8"></path>
+          <path d="M21 8v8"></path>
+        </svg>
+        <span>Probar Vibración</span>
+      </button>
+      <button type="button" class="btn-sec tool-wide" id="btnPingGps">
         <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="2"></circle>
           <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"></path>
@@ -1127,6 +1390,8 @@
       var SVG_SUN = '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
       var SVG_MOON = '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
       var SVG_PIN_SM = '<svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>';
+      var SVG_EXPAND = '<svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"></path><path d="M16 3h3a2 2 0 0 1 2 2v3"></path><path d="M16 21h3a2 2 0 0 0 2-2v-3"></path><path d="M8 21H5a2 2 0 0 1-2-2v-3"></path></svg>';
+      var SVG_COMPRESS = '<svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"></path><path d="M16 3v3a2 2 0 0 0 2 2h3"></path><path d="M16 21v-3a2 2 0 0 1 2-2h3"></path><path d="M8 21v-3a2 2 0 0 0-2-2H3"></path></svg>';
 
       var state = {
         preset: "lvl1",
@@ -1137,6 +1402,8 @@
         skipWarmup: false,
         roundTrip: false,
         keepBg: true,
+        sound: true,
+        haptics: true,
         status: "idle", // idle | running | paused | finished
         startTimestamp: null,
         pausedAt: null,
@@ -1165,6 +1432,14 @@
         brandDot: document.getElementById("brandDot"),
         sessionSummaryLabel: document.getElementById("sessionSummaryLabel"),
         btnQuickTheme: document.getElementById("btnQuickTheme"),
+        btnFullscreen: document.getElementById("btnFullscreen"),
+        fsIconWrap: document.getElementById("fsIconWrap"),
+        btnLock: document.getElementById("btnLock"),
+        lockScreen: document.getElementById("lockScreen"),
+        lockPhase: document.getElementById("lockPhase"),
+        lockTime: document.getElementById("lockTime"),
+        btnUnlock: document.getElementById("btnUnlock"),
+        lockFill: document.getElementById("lockFill"),
         quickThemeIconWrap: document.getElementById("quickThemeIconWrap"),
         btnGpsModal: document.getElementById("btnGpsModal"),
         gpsStatusText: document.getElementById("gpsStatusText"),
@@ -1197,6 +1472,11 @@
         chkSkipWarmup: document.getElementById("chkSkipWarmup"),
         chkRoundTrip: document.getElementById("chkRoundTrip"),
         chkKeepBg: document.getElementById("chkKeepBg"),
+        chkHaptics: document.getElementById("chkHaptics"),
+        hapticsRow: document.getElementById("hapticsRow"),
+        hapticsSub: document.getElementById("hapticsSub"),
+        chkSound: document.getElementById("chkSound"),
+        btnTestHaptics: document.getElementById("btnTestHaptics"),
         btnTestAudio: document.getElementById("btnTestAudio"),
         btnPingGps: document.getElementById("btnPingGps"),
         gpsModal: document.getElementById("gpsModal"),
@@ -1227,6 +1507,114 @@
           if (el.metaThemeColor) el.metaThemeColor.setAttribute("content", "#090d16");
         }
         el.chkLightTheme.checked = !!state.lightTheme;
+      }
+
+      /* ========================================================================
+         FULLSCREEN & PORTRAIT LOCK
+         ======================================================================== */
+      function isFullscreen() {
+        return !!(document.fullscreenElement || document.webkitFullscreenElement);
+      }
+
+      function lockPortrait() {
+        try {
+          if (screen.orientation && typeof screen.orientation.lock === "function") {
+            var p = screen.orientation.lock("portrait");
+            if (p && typeof p.catch === "function") p.catch(function () {});
+          }
+        } catch (e) {}
+      }
+
+      function updateFullscreenUi() {
+        var active = isFullscreen();
+        if (el.btnFullscreen) {
+          el.btnFullscreen.setAttribute("aria-pressed", active ? "true" : "false");
+          el.btnFullscreen.title = active ? "Salir de pantalla completa" : "Pantalla completa";
+          el.btnFullscreen.setAttribute("aria-label", active ? "Salir de pantalla completa" : "Pantalla completa");
+        }
+        if (el.fsIconWrap) {
+          el.fsIconWrap.innerHTML = active ? SVG_COMPRESS : SVG_EXPAND;
+        }
+        if (active) lockPortrait();
+      }
+
+      function toggleFullscreen() {
+        try {
+          if (isFullscreen()) {
+            var exit = document.exitFullscreen || document.webkitExitFullscreen;
+            if (!exit) return;
+            var pExit = exit.call(document);
+            if (pExit && typeof pExit.catch === "function") pExit.catch(function () {});
+          } else {
+            var root = document.documentElement;
+            var request = root.requestFullscreen || root.webkitRequestFullscreen;
+            if (!request) return;
+            var pReq = request.call(root);
+            if (pReq && typeof pReq.catch === "function") pReq.catch(function () {});
+          }
+        } catch (e) {}
+      }
+
+      /* ========================================================================
+         BLOQUEO DE PANTALLA
+         ======================================================================== */
+      var LOCK_HOLD_MS = 1500;
+      var uiLocked = false;
+      var lockTimer = null;
+
+      function setLocked(on) {
+        uiLocked = !!on;
+        if (!el.lockScreen) return;
+        if (uiLocked) {
+          closeDrawer();
+          closeGpsModal();
+          stopUnlockPress();
+          el.lockScreen.classList.add("is-visible");
+          render();
+          try {
+            el.btnUnlock.focus({ preventScroll: true });
+          } catch (e) {
+            try { el.btnUnlock.focus(); } catch (e2) {}
+          }
+        } else {
+          el.lockScreen.classList.remove("is-visible");
+          el.lockFill.style.transition = "none";
+          el.lockFill.style.width = "0%";
+          try {
+            el.btnLock.focus({ preventScroll: true });
+          } catch (e) {
+            try { el.btnLock.focus(); } catch (e2) {}
+          }
+        }
+      }
+
+      function stopUnlockPress() {
+        if (lockTimer) {
+          clearTimeout(lockTimer);
+          lockTimer = null;
+        }
+        if (el.btnUnlock) el.btnUnlock.classList.remove("is-pressing");
+        if (el.lockFill) {
+          el.lockFill.style.transition = "none";
+          el.lockFill.style.width = "0%";
+        }
+      }
+
+      function startUnlockPress(evt) {
+        if (!uiLocked || lockTimer || !el.lockFill) return;
+        if (evt && evt.type === "pointerdown" && evt.button !== undefined && evt.button !== 0) return;
+        el.btnUnlock.classList.add("is-pressing");
+        el.lockFill.style.transition = "none";
+        el.lockFill.style.width = "0%";
+        void el.lockFill.offsetWidth;
+        el.lockFill.style.transition = "width " + LOCK_HOLD_MS + "ms linear";
+        el.lockFill.style.width = "100%";
+        lockTimer = setTimeout(function () {
+          lockTimer = null;
+          setLocked(false);
+          playTone([660, 880], 0.12);
+          speak("Pantalla desbloqueada");
+        }, LOCK_HOLD_MS);
       }
 
       /* ========================================================================
@@ -1308,6 +1696,7 @@
          TONES & SPANISH SPEECH SYNTHESIS
          ======================================================================== */
       function playTone(freqs, durationSec) {
+        if (!state.sound) return;
         try {
           var AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (!AudioCtx) return;
@@ -1328,7 +1717,41 @@
         } catch (e) {}
       }
 
+      /* Fanfarria de cierre: arpegio ascendente y nota final sostenida.
+         Deliberadamente más larga y "brillante" que el pitido de cambio de fase,
+         para que se distinga que la sesión terminó por completo. */
+      function playSuccess() {
+        if (!state.sound) return;
+        try {
+          var AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          var ctx = new AudioCtx();
+          var now = ctx.currentTime;
+          var notes = [
+            { f: 523.25, t: 0.0, d: 0.2 },
+            { f: 659.25, t: 0.18, d: 0.2 },
+            { f: 783.99, t: 0.36, d: 0.2 },
+            { f: 1046.5, t: 0.54, d: 0.7 }
+          ];
+          notes.forEach(function (n) {
+            var osc = ctx.createOscillator();
+            var gain = ctx.createGain();
+            var start = now + n.t;
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(n.f, start);
+            gain.gain.setValueAtTime(0.0001, start);
+            gain.gain.exponentialRampToValueAtTime(0.22, start + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + n.d);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + n.d + 0.02);
+          });
+        } catch (e) {}
+      }
+
       function speak(text) {
+        if (!state.sound) return;
         try {
           if (!("speechSynthesis" in window)) return;
           window.speechSynthesis.cancel();
@@ -1336,6 +1759,22 @@
           u.lang = "es-ES";
           u.rate = 1.05;
           window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+
+      function vibrateSupported() {
+        try {
+          return !!(navigator && typeof navigator.vibrate === "function");
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function vibrate(pattern) {
+        if (!state.haptics) return;
+        try {
+          if (!vibrateSupported()) return;
+          navigator.vibrate(pattern);
         } catch (e) {}
       }
 
@@ -1628,6 +2067,16 @@
         el.chkSkipWarmup.checked = !!state.skipWarmup;
         el.chkRoundTrip.checked = !!state.roundTrip;
         el.chkKeepBg.checked = !!state.keepBg;
+        el.chkSound.checked = !!state.sound;
+        el.chkHaptics.checked = !!state.haptics;
+        if (!vibrateSupported()) {
+          el.chkHaptics.checked = false;
+          el.chkHaptics.disabled = true;
+          el.hapticsRow.classList.add("toggle-disabled");
+          el.hapticsSub.textContent = "No disponible en este navegador";
+          el.btnTestHaptics.disabled = true;
+          el.btnTestHaptics.classList.add("toggle-disabled");
+        }
       }
 
       function render() {
@@ -1641,7 +2090,8 @@
           releaseWakeLock();
           recordWaypoint("FIN_SESION", segments[segments.length - 1], elapsed);
           saveSessionToHistory();
-          playTone([523.25, 659.25, 783.99], 0.16);
+          playSuccess();
+          vibrate([200, 100, 200, 100, 420]);
           speak("Entrenamiento completado. Excelente trabajo.");
           saveState();
         }
@@ -1656,6 +2106,7 @@
             state.lastSegmentIndex = info.index;
             recordWaypoint("CAMBIO_FASE", seg, elapsed);
             playTone(seg.type === "run" ? [660, 880] : [520, 440], 0.14);
+            vibrate(seg.type === "run" ? [110, 70, 110] : [240]);
             var roundTxt = seg.round > 0 ? "Ronda " + seg.round + " de " + seg.totalRounds + ". " : "";
             var voiceTip = seg.type === "run" ? ". Zancada corta y ritmo cómodo." : (seg.type === "walk" ? ". Paso activo." : "");
             speak(roundTxt + seg.label.toLowerCase() + voiceTip);
@@ -1667,14 +2118,17 @@
             state.turnAnnounced = true;
             recordWaypoint("PUNTO_RETORNO", seg, elapsed);
             playTone([440, 554.37, 659.25, 880], 0.12);
+            vibrate([140, 90, 140, 90, 140]);
             speak("Mitad del camino. Date la vuelta hacia casa.");
           }
 
           if (elapsed !== state.lastAnnouncedSec && segRemaining <= 3 && segRemaining > 0) {
             state.lastAnnouncedSec = elapsed;
             playTone([740], 0.08);
+            vibrate([45]);
           } else if (elapsed !== state.lastAnnouncedSec && segRemaining === 10) {
             state.lastAnnouncedSec = elapsed;
+            vibrate([60, 80, 60]);
             speak("Diez segundos");
           }
         }
@@ -1733,6 +2187,12 @@
           el.btnStartPause.textContent = "NUEVA SESIÓN";
         } else {
           el.btnStartPause.textContent = "INICIAR";
+        }
+
+        if (uiLocked) {
+          el.lockPhase.textContent = state.status === "finished" ? "Completado" : seg.label;
+          el.lockTime.textContent =
+            state.status === "finished" ? "00:00" : (state.status === "paused" ? "PAUSA" : formatTime(segRemaining));
         }
       }
 
@@ -1921,6 +2381,32 @@
         saveState();
       });
 
+      el.btnFullscreen.addEventListener("click", toggleFullscreen);
+      document.addEventListener("fullscreenchange", updateFullscreenUi);
+      document.addEventListener("webkitfullscreenchange", updateFullscreenUi);
+      window.addEventListener("orientationchange", function () {
+        if (isFullscreen()) lockPortrait();
+      });
+
+      el.btnLock.addEventListener("click", function () {
+        setLocked(true);
+      });
+      el.btnUnlock.addEventListener("pointerdown", startUnlockPress);
+      el.btnUnlock.addEventListener("pointerup", stopUnlockPress);
+      el.btnUnlock.addEventListener("pointercancel", stopUnlockPress);
+      el.btnUnlock.addEventListener("pointerleave", stopUnlockPress);
+      el.btnUnlock.addEventListener("contextmenu", function (e) {
+        e.preventDefault();
+      });
+      el.btnUnlock.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          startUnlockPress(e);
+        }
+      });
+      el.btnUnlock.addEventListener("keyup", stopUnlockPress);
+      window.addEventListener("blur", stopUnlockPress);
+
       el.btnOpenSettings.addEventListener("click", openDrawer);
       el.btnCloseSettings.addEventListener("click", closeDrawer);
       el.drawerBackdrop.addEventListener("click", closeDrawer);
@@ -2005,9 +2491,30 @@
         saveState();
       });
 
+      el.chkHaptics.addEventListener("change", function () {
+        state.haptics = el.chkHaptics.checked;
+        saveState();
+        if (state.haptics) vibrate([60, 60, 60]);
+      });
+
+      el.chkSound.addEventListener("change", function () {
+        state.sound = el.chkSound.checked;
+        saveState();
+        if (state.sound) playTone([523.25, 659.25], 0.1);
+      });
+
       el.btnTestAudio.addEventListener("click", function () {
         playTone([523.25, 659.25], 0.12);
         speak("Audio de PasoActivo funcionando correctamente.");
+      });
+
+      el.btnTestHaptics.addEventListener("click", function () {
+        // Se ignora el interruptor a propósito: la prueba debe funcionar
+        // aunque la vibración esté apagada, para poder comprobarla.
+        try {
+          if (!vibrateSupported()) return;
+          navigator.vibrate([80, 60, 80, 60, 160]);
+        } catch (e) {}
       });
 
       el.btnPingGps.addEventListener("click", pingSingleGps);
@@ -2091,6 +2598,8 @@
       loadState();
       applyTheme();
       if (el.appVersion) el.appVersion.textContent = "v" + APP_VERSION;
+      updateFullscreenUi();
+      lockPortrait();
       syncConfigControls();
       updateGpsUi();
       if (state.status === "running") {
