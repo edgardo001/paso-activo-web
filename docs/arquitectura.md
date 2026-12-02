@@ -1,0 +1,178 @@
+# Arquitectura
+
+Cómo está construido PasoActivo por dentro. Todo el código vive en `index.html`; este documento explica su estructura lógica sin repetir cada línea.
+
+---
+
+## 1. Principios
+
+| Principio | Consecuencia práctica |
+|---|---|
+| **Single-file** | `index.html` contiene markup, estilos y lógica. No hay build ni módulos. |
+| **Offline-first** | Cero peticiones de red en tiempo de ejecución. El Service Worker solo sirve la propia app. |
+| **Tiempo absoluto** | La duración se deriva de `Date.now()`, nunca de un contador que avanza. |
+| **Degradación silenciosa** | Cada API del navegador está aislada en su propio `try/catch`. |
+| **Datos locales** | `localStorage` es la única persistencia; no existe backend. |
+
+## 2. Flujo de datos
+
+```mermaid
+flowchart TD
+    UI["Interfaz móvil"] -->|"iniciar / pausar / saltar"| STATE["state<br/>objeto único"]
+    STATE --> PLAN["buildPlan()"]
+    PLAN --> SEG["segments[]<br/>totalDurationSec"]
+    STATE --> CLOCK["getElapsedSec()<br/>Date.now() - start - pausas"]
+    CLOCK --> RENDER["render() cada 250 ms"]
+    SEG --> RENDER
+    RENDER --> PHASE["getSegmentAt()<br/>fase activa"]
+    RENDER --> TIP["getDynamicTip()<br/>consejo cada 25 s"]
+    RENDER --> WP["recordWaypoint()<br/>hitos"]
+    RENDER --> MEDIA["MediaSession + WakeLock"]
+    RENDER --> VIEW["Pantalla, cuenta atrás, tema"]
+    STATE --> LS[("localStorage")]
+    LS --> STATE
+    STATE --> EXPORT["CSV / JSON / portapapeles"]
+```
+
+`state` se serializa completo en `pasoactivo_v2_state` en cada cambio relevante, de modo que recargar la página reanuda la sesión sin perder precisión.
+
+## 3. Motor de tiempo
+
+```js
+elapsedMs = Date.now() - state.startTimestamp - state.totalPausedMs
+```
+
+- `startTimestamp`: instante absoluto del inicio (o de la reanudación).
+- `totalPausedMs`: suma acumulada de pausas.
+- `pausedAt`: instante de la pausa en curso, para no contar tiempo pausado.
+
+`setInterval(render, 250)` **solo redibuja**; nunca acumula tiempo. Por eso el cronómetro sigue exacto tras bloquear el móvil o cambiar de pestaña. Al volver, `onWakeSync()` (en `visibilitychange`, `pageshow` y `focus`) relanza Wake Lock y el watch GPS, y repinta con el tiempo real.
+
+### Resincronización al volver a la app
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant OS as Sistema
+    participant P as Página
+    participant W as WakeLock
+    participant G as GPS
+    OS->>P: visibilitychange / pageshow / focus
+    P->>P: onWakeSync()
+    alt state.status === "running"
+        P->>W: requestWakeLock()
+        P->>G: startGeoWatch()
+        P->>P: render() con Date.now()
+    else en pausa o detenida
+        P-->>OS: no hace nada
+    end
+```
+
+### Estados de la sesión
+
+```mermaid
+stateDiagram-v2
+    [*] --> idle
+    idle --> running: iniciar
+    running --> paused: pausa
+    paused --> running: reanudar
+    running --> finished: elapsed >= totalDurationSec
+    finished --> idle: reiniciar
+    finished --> [*]: guarda historial
+```
+
+## 4. Construcción del plan
+
+`buildPlan()` es determinista y se recalcula en cada `render()`:
+
+1. Normaliza entradas: `runMin ≥ 0.1`, `walkMin ≥ 0.1`, `rounds ≥ 1`; cada bloque mínimo 5 s.
+2. Si **no** es `custom` y `skipWarmup === false`, antepone `CALENTAMIENTO` (300 s).
+3. Inserta `rounds` bloques `TROTE SUAVE` / `CAMINATA RÁPIDA` alternados.
+   - Si hay calentamiento (o no es la última ronda), añade caminata **después** del último trote: la sesión termina caminando antes del enfriamiento.
+4. Si **no** es `custom` y `skipWarmup === false`, añade `VUELTA A LA CALMA` (300 s).
+5. Encadena `startSec`/`endSec` y fija `totalDurationSec`.
+
+> El preset `custom` no genera calentamiento ni enfriamiento: empieza en el trote configurado. Es intencional (ver `MEMORY.md`).
+
+### Segmento
+
+```js
+{
+  type,                        // warmup | run | walk | cooldown
+  label,                       // "TROTE SUAVE", "CAMINATA RÁPIDA", ...
+  shortName,                   // etiqueta corta para la UI
+  duration, color,
+  round, totalRounds,
+  startSec, endSec             // calculados al final de buildPlan()
+}
+```
+
+`getSegmentAt(elapsedSec)` devuelve el primer segmento con `elapsedSec < endSec`. Un cambio de índice dispara `CAMBIO_FASE`, pitido y locución.
+
+## 5. GPS y distancia
+
+- `navigator.geolocation.watchPosition` con `enableHighAccuracy: true`.
+- Se descartan fixes con `accuracy > 55 m` (no actualizan posición ni distancia).
+- Distancia entre fixes con **Haversine** (`R = 6371000 m`), sumada en `state.distanceMeters`.
+- Cada hito guarda latitud, longitud, precisión y distancia acumulada; si no hay fix, `lat`/`lng` son `null`.
+- Sin permiso, `gpsStatus` pasa a error y la sesión continúa sin distancia.
+
+## 6. Audio, voz y sesión en segundo plano
+
+| Recurso | Uso |
+|---|---|
+| `AudioContext` | Pitidos de cambio de fase, cuenta atrás y aviso de retorno. |
+| `speechSynthesis` (es) | Anuncios de fase, "Diez segundos" y "Mitad del camino…". |
+| `<audio>` con WAV silencioso en `data:` | Mantiene viva la sesión con la pantalla bloqueada; nunca usa `Blob`. |
+| `MediaSession API` | Metadatos y controles en el lockscreen. |
+| `Screen Wake Lock` | Evita que se apague la pantalla mientras corre la sesión. |
+
+El audio de fondo es opcional (`state.keepBg`).
+
+## 7. Persistencia
+
+| Clave | Contenido |
+|---|---|
+| `pasoactivo_v2_state` | Sesión en curso completa (ver `MEMORY.md` §2). |
+| `pasoactivo_v2_history` | Últimas 15 sesiones (array, más reciente primero). |
+
+Exportaciones desde el estado actual: CSV (una fila por hito), JSON (objeto `state`) y resumen al portapapeles. Las descargas usan `Blob` + `URL.createObjectURL`, siempre con `revokeObjectURL` a 1 s.
+
+## 8. PWA
+
+```mermaid
+flowchart TD
+    REQ["fetch del navegador"] --> Q{"¿Navegación o texto/html?"}
+    Q -->|"Sí"| NET["Red primero"]
+    NET -->|"Respuesta OK"| STORE["Guarda copia en caché"]
+    STORE --> RESP["Devuelve respuesta"]
+    NET -->|"Sin red"| FALL["Caché<br/>fallback index.html"]
+    Q -->|"No (estáticos)"| CACHE["Caché primero"]
+    CACHE -->|"Hit"| RESP
+    CACHE -->|"Miss"| FETCH["Red"]
+    FETCH -->|"OK"| STORE2["Guarda copia en caché"]
+    STORE2 --> RESP
+```
+
+- `manifest.json`: `display: standalone`, `start_url: "./"`, iconos `any` + `maskable`.
+- Rutas relativas para sobrevivir a despliegues en subruta.
+- Subir `CACHE_VERSION` en `sw.js` es el mecanismo de invalidación.
+
+## 9. Constantes de referencia
+
+| Constante | Valor |
+|---|---|
+| Filtro de precisión GPS | 55 m |
+| Radio terrestre (Haversine) | 6 371 000 m |
+| Rotación de consejos | 25 s |
+| Aviso hablado | 10 s restantes |
+| Pitidos finales | últimos 3 s |
+| Aviso ida y vuelta | `totalDurationSec / 2` |
+| Refresco de UI | 250 ms |
+| Historial máximo | 15 sesiones |
+
+## 10. Limitaciones conocidas
+
+- Con la pantalla bloqueada, el sistema puede suspender `watchPosition`; la distancia puede tener huecos.
+- `file://` desactiva el Service Worker y la instalación PWA.
+- No hay migración de esquema entre versiones de `state`/`waypoints`.

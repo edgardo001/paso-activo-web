@@ -20,7 +20,8 @@ Contexto operativo para cualquier agente que modifique este repositorio. Léelo 
 | `manifest.json` | Manifiesto PWA. |
 | `icon.svg` / `icon-*.png` / `apple-touch-icon.png` | Iconos. |
 | `_headers` | Cabeceras de Cloudflare Pages. |
-| `README.md`, `MEMORY.md`, `RESUMEN.md` | Documentación. |
+| `README.md`, `MEMORY.md` | Documentación. |
+| `docs/` | `arquitectura.md` (interno) y `despliegue.md` (publicación). |
 
 ## 3. Comandos
 

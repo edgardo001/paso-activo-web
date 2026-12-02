@@ -49,10 +49,12 @@ Los niveles 1–6 incluyen 5 min de calentamiento y 5 min de enfriamiento (omiti
 ├── .nojekyll             # Evita el procesado de Jekyll en GitHub Pages
 ├── scripts/
 │   └── make-icons.ps1    # Regenera los PNG desde el diseño del SVG
+├── docs/
+│   ├── arquitectura.md   # Funcionamiento interno
+│   └── despliegue.md     # Cloudflare Pages, SW y verificación
 ├── README.md
 ├── AGENTS.md             # Instrucciones para agentes de código
-├── MEMORY.md             # Decisiones y memoria técnica
-└── RESUMEN.md            # Handoff / hoja de ruta original
+└── MEMORY.md             # Decisiones y memoria técnica
 ```
 
 Sin dependencias, sin `node_modules` y sin paso de compilación.
