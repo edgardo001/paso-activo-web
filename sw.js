@@ -1,0 +1,118 @@
+/* ============================================================================
+   PasoActivo — Service Worker
+   ----------------------------------------------------------------------------
+   Estrategia:
+     - Navegaciones y HTML  -> network-first (con fallback a caché offline).
+       Nunca "congela" la app en una versión vieja cuando hay conexión.
+     - Resto de estáticos   -> cache-first (iconos, manifest).
+
+   Sube CACHE_VERSION al publicar cambios para invalidar la caché anterior.
+   ========================================================================== */
+
+var CACHE_VERSION = "pasoactivo-v1";
+
+var PRECACHE = [
+  "./",
+  "./index.html",
+  "./manifest.json",
+  "./icon.svg",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./apple-touch-icon.png"
+];
+
+self.addEventListener("install", function (event) {
+  event.waitUntil(
+    caches
+      .open(CACHE_VERSION)
+      .then(function (cache) {
+        return cache.addAll(PRECACHE);
+      })
+      .then(function () {
+        return self.skipWaiting();
+      })
+  );
+});
+
+self.addEventListener("activate", function (event) {
+  event.waitUntil(
+    caches
+      .keys()
+      .then(function (keys) {
+        return Promise.all(
+          keys
+            .filter(function (key) {
+              return key !== CACHE_VERSION;
+            })
+            .map(function (key) {
+              return caches.delete(key);
+            })
+        );
+      })
+      .then(function () {
+        return self.clients.claim();
+      })
+  );
+});
+
+self.addEventListener("message", function (event) {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
+});
+
+self.addEventListener("fetch", function (event) {
+  var request = event.request;
+
+  if (request.method !== "GET") return;
+
+  var url;
+  try {
+    url = new URL(request.url);
+  } catch (err) {
+    return;
+  }
+
+  if (url.origin !== self.location.origin) return;
+
+  var acceptsHtml = (request.headers.get("accept") || "").indexOf("text/html") !== -1;
+
+  if (request.mode === "navigate" || acceptsHtml) {
+    event.respondWith(
+      fetch(request)
+        .then(function (response) {
+          var copy = response.clone();
+          caches.open(CACHE_VERSION).then(function (cache) {
+            cache.put(request, copy);
+          });
+          return response;
+        })
+        .catch(function () {
+          return caches.match(request).then(function (cached) {
+            return cached || caches.match("./index.html");
+          });
+        })
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(request).then(function (cached) {
+      if (cached) return cached;
+
+      return fetch(request)
+        .then(function (response) {
+          if (response && response.ok && response.type === "basic") {
+            var copy = response.clone();
+            caches.open(CACHE_VERSION).then(function (cache) {
+              cache.put(request, copy);
+            });
+          }
+          return response;
+        })
+        .catch(function () {
+          return cached;
+        });
+    })
+  );
+});

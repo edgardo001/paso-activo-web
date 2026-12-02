@@ -1,0 +1,107 @@
+# MEMORY.md — Memoria técnica del proyecto
+
+Registro persistente de decisiones, esquemas de datos y errores ya resueltos. Actualizar al tomar decisiones nuevas.
+
+**Repo:** `paso-activo-web` · **Despliegue:** Cloudflare Pages (estático) · **Estado:** PWA publicable.
+
+---
+
+## 1. Decisiones de arquitectura
+
+| Decisión | Motivo |
+|---|---|
+| **Single-file** (`index.html`) | Despliegue sin build, cero dependencias, máxima portabilidad. |
+| **ES5 + `"use strict"`** | Compatibilidad con navegadores móviles antiguos sin transpilador. |
+| **Reloj absoluto** (`Date.now()`) | Los navegadores móviles congelan `setInterval` al bloquear la pantalla; un contador incremental se desfasa. |
+| **Sin `Blob` al arranque** | Evita fallos en iOS/WebView y cumple la restricción del proyecto; solo se usa al exportar. |
+| **`try/catch` por API** | Un permiso denegado (GPS, audio, wake lock) no debe romper el cronómetro. |
+| **SW network-first para HTML** | Cache-first global dejaría a los usuarios clavados en una versión antigua de la app. |
+| **Rutas relativas `./`** | Permite servir en raíz o en subruta (`/paso-activo-web/`). |
+| **Iconos PNG generados con GDI+ (4x + reducción bicúbica)** | Dibujo nativo reproducible a tamaño exacto; el screenshot de Chrome headless imponía un ancho mínimo de ventana y recortaba los iconos pequeños. |
+
+## 2. Claves de `localStorage`
+
+### `pasoactivo_v2_state` — estado de la sesión en curso (objeto `state`)
+
+```js
+{
+  preset, runMin, walkMin, rounds,          // plan (preset: lvl1..lvl6 | custom)
+  lightTheme, skipWarmup, roundTrip, keepBg, // preferencias
+  status,                                    // "idle" | "running" | "paused" | "finished"
+  startTimestamp, pausedAt, totalPausedMs,   // motor de tiempo absoluto
+  lastAnnouncedSec, turnAnnounced,           // anti-repetición de avisos
+  lastSegmentIndex,
+  distanceMeters, lastCoords, gpsAccuracy, gpsStatus,
+  waypoints: []                              // hitos de la sesión
+}
+```
+
+### `pasoactivo_v2_history` — últimas 15 sesiones (array, más reciente primero)
+
+```js
+{ id, date, preset, durationSec, distanceM, waypointsCount }
+```
+
+Se recorta con `if (list.length > 15) list = list.slice(0, 15)`.
+
+## 3. Esquema de un `waypoint`
+
+```js
+{
+  idx,          // 1..n
+  event,        // INICIO | CAMBIO_FASE | PUNTO_RETORNO | PAUSA | REANUDAR |
+                // SALTAR_SIGUIENTE | VOLVER_ANTERIOR | FIN_SESION
+  phase,        // etiqueta del segmento o "FIN"
+  round,        // número de ronda del segmento
+  elapsedSec,   // segundos desde el inicio (descontando pausas)
+  timestamp,    // ISO 8601
+  lat, lng,     // null si no hay fix GPS
+  accuracyM,    // precisión redondeada en metros (null si no hay)
+  splitDistM,   // distancia desde el hito anterior
+  cumDistM      // distancia acumulada
+}
+```
+
+**Exportación CSV** (cabecera exacta):
+`idx,evento,fase,ronda,segundos_transcurridos,timestamp,latitud,longitud,precision_m,tramo_m,acumulado_m`
+Archivo: `pasoactivo_YYYY-MM-DD.csv`. El JSON exporta el objeto `state` completo.
+
+## 4. Constantes relevantes
+
+- Filtro GPS: se descartan fixes con `accuracy > 55 m`.
+- Distancia: **Haversine** con `R = 6371000`.
+- Consejos: rotan cada **25 s** desde el inicio de la fase.
+- Cuenta atrás hablada: a los **10 s** restantes; pitidos en los últimos **3 s**.
+- Aviso de ida y vuelta: en `totalDurationSec / 2`.
+- Render: `setInterval(render, 250)` (solo UI).
+- Historial: máx. **15** sesiones.
+
+## 5. Errores históricos ya resueltos
+
+1. **`Blob` en el arranque rompía la carga** → eliminado; el audio silencioso usa un `data:audio/wav;base64` fijo (`SILENT_WAV_URI`) y `Blob` queda solo en la descarga de exportaciones, con `revokeObjectURL` a 1 s.
+2. **Desfase del cronómetro al desbloquear** → motor de tiempo absoluto + resincronización en `visibilitychange`, `pageshow` y `focus`.
+3. **Preset personalizado recalculaba mal el calentamiento** → se decidió que `custom` **no** genera warmup/cooldown; empieza directo en el trote.
+4. **Columnas desalineadas / desbordes en móvil** → layout a `100dvh` y grid ajustado.
+5. **Iconos PNG recortados** → el primer método (screenshot de Chrome headless) imponía un ancho mínimo de ventana y cortaba el 192/180. Sustituido por dibujo nativo con GDI+ en `scripts/make-icons.ps1`, con verificación de márgenes iguales en los cuatro lados.
+
+## 6. Verificaciones hechas en el código (2026-12-02)
+
+- Claves de almacenamiento, presets, filtro de 55 m, Haversine, 25 s, límite de 15, aviso al 50 %: **confirmados**.
+- `0` emojis (sin pares sustitutos) y `0` `onclick=` inline.
+- `new Blob` / `createObjectURL`: solo en `triggerDownload` (exportaciones).
+
+## 7. Trampas conocidas / pendientes
+
+- **`sw.js` y `CACHE_VERSION`**: si cambias assets, sube la versión o los usuarios seguirán con la caché anterior.
+- **`file://`**: el Service Worker y la instalación PWA no funcionan; hay que servir por HTTP(S).
+- **GPS en segundo plano**: el navegador puede suspender `watchPosition` con la pantalla bloqueada. Mitigación actual: MediaSession + Wake Lock. Solución real: Capacitor.
+- **`start_url`/`scope` relativos**: no añadir `<base>` ni rutas absolutas.
+- **Renombrado**: el archivo original `PasoActivo — Intervalos & GPS.html` (guion largo + `&`) se movió a `index.html` porque el `&` y el guion tipográfico rompen URLs, despliegues y herramientas de línea de comandos.
+
+## 8. Hoja de ruta
+
+- [x] PWA: `manifest.json`, `sw.js`, iconos, `_headers`, `.nojekyll`.
+- [ ] Verificación Lighthouse en producción (rendimiento, PWA, accesibilidad).
+- [ ] Empaquetado Android con **Capacitor** (GPS en segundo plano + notificación persistente).
+- [ ] Exportación GPX.
+- [ ] Plan de carrera libre sin intervalos fijos.

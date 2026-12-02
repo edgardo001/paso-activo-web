@@ -1,0 +1,119 @@
+# AGENTS.md — Instrucciones para agentes de código
+
+Contexto operativo para cualquier agente que modifique este repositorio. Léelo completo antes de tocar código.
+
+---
+
+## 1. Qué es este proyecto
+
+**PasoActivo** es un entrenador de intervalos de running autocontenido. Toda la aplicación vive en **`index.html`** (HTML + CSS + JS en un único archivo, sin dependencias). El resto de archivos es soporte de despliegue estático y PWA.
+
+- Sin build, sin bundler, sin `npm install`, sin frameworks.
+- Objetivo: desplegar tal cual en **Cloudflare Pages** (o GitHub Pages) como sitio estático.
+
+## 2. Mapa de archivos
+
+| Archivo | Rol |
+|---|---|
+| `index.html` | Aplicación completa. **Es el 99 % del código.** |
+| `sw.js` | Service Worker. |
+| `manifest.json` | Manifiesto PWA. |
+| `icon.svg` / `icon-*.png` / `apple-touch-icon.png` | Iconos. |
+| `_headers` | Cabeceras de Cloudflare Pages. |
+| `README.md`, `MEMORY.md`, `RESUMEN.md` | Documentación. |
+
+## 3. Comandos
+
+```bash
+npx serve .                # servidor local en http://localhost:3000
+python -m http.server 8080 # alternativa
+```
+
+No hay tests automatizados. La verificación es manual (ver §7).
+
+## 4. Reglas duras (NO romper)
+
+1. **Sin emojis en la UI.** Solo iconos **SVG** inline (`viewBox`, `stroke="currentColor"`, `aria-hidden="true"`).
+2. **Sin atributos inline** (`onclick="..."`, `onchange="..."`). Todo se enlaza con `addEventListener`.
+3. **Sin `Blob` ni `URL.createObjectURL` en el arranque.** Solo se permiten bajo demanda al exportar (CSV/JSON), y siempre con `URL.revokeObjectURL`.
+4. **`try/catch` individual por API del navegador**: `localStorage`, `geolocation`, `speechSynthesis`, `AudioContext`, `wakeLock`, `mediaSession`, `serviceWorker`. Un permiso denegado **nunca** debe detener el cronómetro.
+5. **Reloj absoluto**: el tiempo se calcula con `Date.now() - startTimestamp - totalPausedMs`. Nunca uses un contador incremental (`setInterval` solo refresca la UI, no mide).
+6. **Layout a `100dvh`** sin scroll global ni desbordes horizontales en móvil. Respetar `env(safe-area-inset-*)`.
+7. **Sin dependencias externas** (ni CDN, ni fuentes remotas, ni librerías). La app debe cargar 100 % offline.
+8. **Compatibilidad amplia**: el JS está escrito en estilo ES5 (`var`, funciones clásicas) dentro de `"use strict"`. Mantén ese estilo salvo que se acuerde lo contrario.
+9. **Persistencia**: no renombres las claves `pasoactivo_v2_state` ni `pasoactivo_v2_history` sin migración explícita desde la clave antigua.
+
+## 5. Arquitectura interna de `index.html`
+
+Bloques separados por comentarios de banner (`/* ===== ... ===== */`), en este orden:
+
+1. **Design tokens** (`:root` y `body.light-theme`). Los colores de fase salen de `--accent-*`. No hardcodees colores nuevos sin token.
+2. **Layout y componentes** (CSS).
+3. **Markup** de pantalla principal, drawer de ajustes y modales.
+4. **Script**, envuelto en `DOMContentLoaded`:
+   - `PRESETS` (niveles 1–6 + `custom`) — única fuente de verdad de los planes.
+   - `PHASE_TIPS` — consejos por tipo de fase; rotan cada **25 s** vía `getDynamicTip()`.
+   - `state` — objeto único de estado (ver `MEMORY.md` para el esquema).
+   - Construcción de plan (`buildPlan`) → array `segments` + `totalDurationSec`.
+   - Telemetría GPS + Haversine.
+   - Persistencia (`saveState`, `loadState`, `saveSessionToHistory`).
+   - Render (`render` cada 250 ms) y controles.
+   - Audio, voz, Wake Lock y MediaSession.
+   - Exportación CSV / JSON / portapapeles.
+
+### Modelo de segmentos
+
+Cada segmento es `{ type, label, startSec, endSec, round, totalRounds }` con `type ∈ {warmup, run, walk, cooldown}`. `getSegmentAt(elapsedSec)` resuelve la fase activa. Al cambiar de índice se registra `CAMBIO_FASE`.
+
+### Modo A medida
+
+El preset `custom` **no** genera calentamiento/enfriamiento: empieza en el primer bloque de trote. Es intencional (ver `MEMORY.md`).
+
+## 6. PWA
+
+- El Service Worker es **network-first para navegaciones/HTML** y **cache-first para estáticos**. No lo cambies a cache-first global: dejaría a los usuarios atrapados en versiones viejas.
+- Al publicar cambios, **sube `CACHE_VERSION`** en `sw.js`.
+- Rutas siempre **relativas** (`./`) para que funcione tanto en raíz de dominio como en subruta.
+
+## 7. Checklist antes de dar algo por terminado
+
+- [ ] Abre la app servida por HTTP local y completa una sesión corta (Nivel 1 o A medida).
+- [ ] Verifica que el cronómetro sigue exacto tras cambiar de pestaña y volver.
+- [ ] Prueba modo claro y oscuro; el `theme-color` debe cambiar.
+- [ ] Prueba con GPS **denegado**: la sesión debe correr igual (sin distancia).
+- [ ] Si tocaste `sw.js`, desregistra el SW o usa "Update on reload" en DevTools y confirma que carga sin red.
+- [ ] Consola sin errores ni advertencias nuevas.
+- [ ] Sin scroll vertical/horizontal en viewport 360×640.
+
+## 8. Despliegue
+
+Cloudflare Pages: framework `None`, build command vacío, output directory `/`. Commit y push a `main` = despliegue. No añadas pasos de compilación sin justificarlo.
+
+## 9. Commits (Conventional Commits 1.0.0)
+
+Este repositorio sigue [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/). El hook `.githooks/commit-msg` rechaza los mensajes que no cumplan el formato.
+
+```
+<tipo>(<ámbito opcional>)!: <descripción imperativa, ≤ 100 caracteres>
+
+[cuerpo opcional]
+
+[footer opcional: BREAKING CHANGE: ... / Refs: #123]
+```
+
+- **Tipos:** `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
+- **Ámbitos sugeridos:** `pwa`, `gps`, `audio`, `timer`, `ui`, `storage`, `export`, `docs`, `icons`.
+- **Breaking change:** `!` tras el tipo/ámbito **y** `BREAKING CHANGE:` en el footer.
+- **Imperativo** y sin punto final: `fix(gps): descarta precisiones mayores a 55 m`.
+- Línea en blanco obligatoria entre encabezado y cuerpo.
+- Un commit = una intención. No reformatees bloques ajenos al cambio.
+
+Activación del hook (una vez por clon):
+
+```bash
+git config core.hooksPath .githooks
+git config commit.template .gitmessage
+```
+
+No añadas `commitlint`, `husky` ni dependencias de Node: el validador es `scripts/commit-msg.js` (Node puro).
+

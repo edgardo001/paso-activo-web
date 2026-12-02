@@ -1,0 +1,41 @@
+# <tipo>(<ámbito opcional>)!: <descripción en imperativo, máximo 100 caracteres>
+
+# ─── Estructura ────────────────────────────────────────────────────────────
+#
+# <tipo>(<ámbito>): <descripción>
+#
+# [cuerpo opcional: qué y por qué, no cómo]
+#
+# [footer opcional: BREAKING CHANGE: ..., Refs: #123]
+#
+# ─── Tipos permitidos ──────────────────────────────────────────────────────
+#
+# feat      nueva funcionalidad
+# fix       corrección de un bug
+# docs      solo documentación
+# style     formato (sin cambio de comportamiento)
+# refactor  cambio de código que no corrige ni añade
+# perf      mejora de rendimiento
+# test      tests
+# build     sistema de build o dependencias
+# ci        configuración de CI
+# chore     tareas varias (no src ni test)
+# revert    revierte un commit anterior
+#
+# ─── Ámbitos sugeridos ─────────────────────────────────────────────────────
+#
+# pwa, gps, audio, timer, ui, storage, export, docs, icons
+#
+# ─── Breaking change ───────────────────────────────────────────────────────
+#
+# Añade "!" tras el tipo/ámbito y explica en el footer:
+#   refactor(storage)!: cambia el esquema de state
+#
+#   BREAKING CHANGE: las sesiones antiguas no se migran automáticamente.
+#
+# ─── Ejemplos ──────────────────────────────────────────────────────────────
+#
+# feat(pwa): añade service worker con caché offline
+# fix(gps): descarta precisiones mayores a 55 m
+# docs: corrige la tabla de niveles del README
+# chore(icons): regenera los PNG con make-icons.ps1

@@ -1,0 +1,10 @@
+#!/bin/sh
+# Hook commit-msg: valida Conventional Commits (ver scripts/commit-msg.js).
+# Activación (una vez por clon): git config core.hooksPath .githooks
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "aviso: Node no está instalado; se omite la validación del mensaje de commit." >&2
+  exit 0
+fi
+
+node "$(dirname "$0")/../scripts/commit-msg.js" "$1"

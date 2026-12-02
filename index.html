@@ -1,0 +1,2096 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" id="metaThemeColor" content="#090d16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PasoActivo" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="description" content="Entrenador de intervalos de running 100 % privado y offline. Niveles 1-6, aviso de ida y vuelta al 50 %, telemetría GPS e historial local." />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <title>PasoActivo — Intervalos & GPS</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS (DARK DEFAULT & LIGHT THEME)
+       ========================================================================== */
+    :root {
+      --bg-base: #090d16;
+      --bg-surface: #121826;
+      --bg-elevated: #1b2436;
+      --bg-drawer: #0f1523;
+      --bg-modal: #101726;
+      --border-subtle: rgba(255, 255, 255, 0.1);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --stage-glow: rgba(255, 255, 255, 0.04);
+      --track-bg: rgba(255, 255, 255, 0.08);
+      --pill-bg: rgba(255, 255, 255, 0.06);
+      --switch-bg: #273248;
+      --primary-running-bg: #f8fafc;
+      --primary-running-fg: #090d16;
+      --turn-text: #d8b4fe;
+      --accent-warmup: #f59e0b;
+      --accent-run: #10b981;
+      --accent-walk: #38bdf8;
+      --accent-turn: #a855f7;
+      --accent-danger: #ef4444;
+      --phase-color: #f59e0b;
+    }
+
+    body.light-theme {
+      --bg-base: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-elevated: #e2e8f0;
+      --bg-drawer: #f8fafc;
+      --bg-modal: #ffffff;
+      --border-subtle: rgba(15, 23, 42, 0.12);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --stage-glow: rgba(15, 23, 42, 0.03);
+      --track-bg: rgba(15, 23, 42, 0.1);
+      --pill-bg: rgba(15, 23, 42, 0.05);
+      --switch-bg: #cbd5e1;
+      --primary-running-bg: #0f172a;
+      --primary-running-fg: #f8fafc;
+      --turn-text: #7e22ce;
+    }
+
+    /* ==========================================================================
+       2. STRICT MOBILE VIEWPORT RESET (100dvh, NO OVERFLOW)
+       ========================================================================== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      max-width: 100vw;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      overflow-x: hidden;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      user-select: none;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      max-height: 100dvh;
+      margin: 0 auto;
+      padding: max(10px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      overflow: hidden;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    .svg-icon {
+      width: 16px;
+      height: 16px;
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+
+    .svg-icon-sm {
+      width: 14px;
+      height: 14px;
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       3. TOP BAR & TELEMETRY
+       ========================================================================== */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+      min-width: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--phase-color);
+      box-shadow: 0 0 10px var(--phase-color);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      display: block;
+      margin-top: -2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 7px 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+      background: var(--bg-elevated);
+    }
+
+    .icon-btn.gps-ok {
+      border-color: rgba(16, 185, 129, 0.55);
+      color: #059669;
+    }
+
+    body:not(.light-theme) .icon-btn.gps-ok {
+      color: #6ee7b7;
+    }
+
+    .icon-btn.gps-err {
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #dc2626;
+    }
+
+    body:not(.light-theme) .icon-btn.gps-err {
+      color: #fca5a5;
+    }
+
+    .telemetry-bar {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .tele-item {
+      min-width: 0;
+    }
+
+    .tele-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tele-val {
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tele-val.turn-active {
+      color: var(--turn-text);
+    }
+
+    /* ==========================================================================
+       4. MAIN TIMER STAGE
+       ========================================================================== */
+    .timer-stage {
+      flex: 1;
+      min-height: 0;
+      background: radial-gradient(circle at 50% 35%, var(--stage-glow), transparent 70%), var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 22px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .phase-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: var(--pill-bg);
+      color: var(--phase-color);
+      border: 1px solid currentColor;
+    }
+
+    .round-badge {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    .clock-wrap {
+      text-align: center;
+      margin: auto 0;
+      max-width: 100%;
+    }
+
+    .clock-digits {
+      font-size: clamp(4rem, 17.5vw, 6rem);
+      font-weight: 900;
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+    }
+
+    body:not(.light-theme) .clock-digits {
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .phase-tip {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+      max-width: 94%;
+      margin-left: auto;
+      margin-right: auto;
+      line-height: 1.32;
+      min-height: 2.2em;
+    }
+
+    .progress-wrap {
+      width: 100%;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--track-bg);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--phase-color);
+      border-radius: 999px;
+      transition: width 0.25s linear, background-color 0.3s ease;
+    }
+
+    /* ==========================================================================
+       5. BOTTOM CONTROLS
+       ========================================================================== */
+    .controls-area {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 15px;
+      border-radius: 16px;
+      border: none;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #061018;
+      background: var(--phase-color);
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+      transition: transform 0.1s ease, filter 0.2s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary.is-running {
+      background: var(--primary-running-bg);
+      color: var(--primary-running-fg);
+    }
+
+    .secondary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .btn-sec {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      border-radius: 12px;
+      padding: 11px 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-sec:active {
+      background: var(--bg-elevated);
+      transform: scale(0.97);
+    }
+
+    .btn-sec.danger-arm {
+      border-color: var(--accent-danger);
+      color: #ef4444;
+      background: rgba(239, 68, 68, 0.14);
+    }
+
+    /* ==========================================================================
+       6. RIGHT SIDEBAR DRAWER (AJUSTES)
+       ========================================================================== */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 12, 0.65);
+      backdrop-filter: blur(3px);
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sidebar-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(88vw, 356px);
+      max-width: 100vw;
+      height: 100dvh;
+      background: var(--bg-drawer);
+      border-left: 1px solid var(--border-subtle);
+      z-index: 50;
+      transform: translateX(100%);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+      overflow-y: auto;
+      overflow-x: hidden;
+      gap: 13px;
+    }
+
+    .sidebar-drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .drawer-title {
+      font-size: 1rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .close-btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .cfg-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cfg-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .preset-btn {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      border-radius: 11px;
+      padding: 9px 8px;
+      text-align: left;
+      cursor: pointer;
+      min-width: 0;
+    }
+
+    .preset-btn.active {
+      border-color: var(--accent-run);
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    .preset-btn.preset-wide {
+      grid-column: span 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .preset-btn.preset-wide .preset-desc {
+      margin-top: 0;
+    }
+
+    .preset-name {
+      font-size: 0.82rem;
+      font-weight: 800;
+      display: block;
+    }
+
+    .preset-desc {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      display: block;
+      margin-top: 2px;
+    }
+
+    /* Strictly centered 3-column custom grid */
+    .custom-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      text-align: center;
+      align-items: center;
+      justify-items: center;
+      background: var(--bg-surface);
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      width: 100%;
+    }
+
+    .custom-field {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .custom-field label {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+      text-align: center;
+      width: 100%;
+    }
+
+    .custom-field input {
+      width: 100%;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 7px 4px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+
+    .toggle-info {
+      min-width: 0;
+    }
+
+    .toggle-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: block;
+    }
+
+    .toggle-sub {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      display: block;
+      margin-top: 1px;
+    }
+
+    .switch-box {
+      width: 42px;
+      height: 24px;
+      background: var(--switch-bg);
+      border-radius: 999px;
+      position: relative;
+      flex-shrink: 0;
+      transition: background 0.2s ease;
+    }
+
+    .switch-box::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.2s ease;
+    }
+
+    input[type="checkbox"]:checked + .switch-box {
+      background: var(--accent-run);
+    }
+
+    input[type="checkbox"]:checked + .switch-box::after {
+      transform: translateX(18px);
+    }
+
+    .drawer-tools {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 8px;
+    }
+
+    /* ==========================================================================
+       7. GPS & HISTORY MODAL
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 12, 0.78);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 86dvh;
+      background: var(--bg-modal);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-title {
+      font-size: 0.95rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .modal-body {
+      padding: 12px 14px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 0.8rem;
+    }
+
+    .export-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .hito-list, .hist-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hito-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .hito-top {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .hito-meta {
+      color: var(--text-muted);
+      font-size: 0.72rem;
+    }
+
+    .hito-link {
+      color: #0284c7;
+      text-decoration: none;
+      font-size: 0.72rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    body:not(.light-theme) .hito-link {
+      color: var(--accent-walk);
+    }
+
+    .hidden-input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" id="brandDot"></span>
+        <div style="min-width:0;">
+          <span class="brand-title">PasoActivo</span>
+          <span class="brand-sub" id="sessionSummaryLabel">Nivel 1 • 25 min</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="icon-btn" id="btnQuickTheme" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">
+          <span id="quickThemeIconWrap"></span>
+        </button>
+        <button type="button" class="icon-btn" id="btnGpsModal" title="GPS e Historial">
+          <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+          <span id="gpsStatusText">GPS</span>
+        </button>
+        <button type="button" class="icon-btn" id="btnOpenSettings" title="Configuración">
+          <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>Ajustes</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Compact Telemetry -->
+    <section class="telemetry-bar">
+      <div class="tele-item">
+        <div class="tele-label">Distancia</div>
+        <div class="tele-val" id="teleDist">0.00 km</div>
+      </div>
+      <div class="tele-item">
+        <div class="tele-label">Siguiente</div>
+        <div class="tele-val" id="teleNext">Trote 1m</div>
+      </div>
+      <div class="tele-item">
+        <div class="tele-label" id="teleTurnTitle">Duración</div>
+        <div class="tele-val" id="teleTurnVal">25:00</div>
+      </div>
+    </section>
+
+    <!-- Main Focused Timer -->
+    <main class="timer-stage">
+      <div style="text-align:center;">
+        <div class="phase-pill" id="phaseBadge">CALENTAMIENTO</div>
+        <div class="round-badge" id="roundIndicator">Preparado para salir</div>
+      </div>
+
+      <div class="clock-wrap">
+        <div class="clock-digits" id="clockDigits">05:00</div>
+        <p class="phase-tip" id="phaseTip">Paso firme y decidido, balanceando los brazos de forma natural.</p>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span id="elapsedLabel">Transcurrido: 00:00</span>
+          <span id="remainingLabel">Restante: 25:00</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Primary & Secondary Controls -->
+    <footer class="controls-area">
+      <button type="button" class="btn-primary" id="btnStartPause">INICIAR</button>
+      <div class="secondary-grid">
+        <button type="button" class="btn-sec" id="btnPrev">
+          <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="19 20 9 12 19 4 19 20"></polygon>
+            <line x1="5" y1="19" x2="5" y2="5"></line>
+          </svg>
+          <span>Anterior</span>
+        </button>
+        <button type="button" class="btn-sec" id="btnNext">
+          <span>Siguiente</span>
+          <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="5 4 15 12 5 20 5 4"></polygon>
+            <line x1="19" y1="5" x2="19" y2="19"></line>
+          </svg>
+        </button>
+        <button type="button" class="btn-sec" id="btnReset">
+          <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+          </svg>
+          <span id="resetBtnLabel">Reiniciar</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Settings Sidebar Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="sidebar-drawer" id="settingsDrawer" aria-label="Configuraciones">
+    <div class="drawer-header">
+      <span class="drawer-title">
+        <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span>Configuración de Sesión</span>
+      </span>
+      <button type="button" class="close-btn" id="btnCloseSettings" aria-label="Cerrar ajustes">
+        <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="cfg-section">
+      <span class="cfg-label">Plan de Intervalos</span>
+      <div class="preset-grid" id="presetGrid">
+        <button type="button" class="preset-btn active" data-preset="lvl1">
+          <span class="preset-name">Nivel 1</span>
+          <span class="preset-desc">1m trote / 2m cam. ×5</span>
+        </button>
+        <button type="button" class="preset-btn" data-preset="lvl2">
+          <span class="preset-name">Nivel 2</span>
+          <span class="preset-desc">2m trote / 2m cam. ×4</span>
+        </button>
+        <button type="button" class="preset-btn" data-preset="lvl3">
+          <span class="preset-name">Nivel 3</span>
+          <span class="preset-desc">3m trote / 1.5m cam. ×4</span>
+        </button>
+        <button type="button" class="preset-btn" data-preset="lvl4">
+          <span class="preset-name">Nivel 4</span>
+          <span class="preset-desc">4m trote / 1.5m cam. ×4</span>
+        </button>
+        <button type="button" class="preset-btn" data-preset="lvl5">
+          <span class="preset-name">Nivel 5</span>
+          <span class="preset-desc">5m trote / 1m cam. ×4</span>
+        </button>
+        <button type="button" class="preset-btn" data-preset="lvl6">
+          <span class="preset-name">Nivel 6</span>
+          <span class="preset-desc">8m trote / 1m cam. ×3</span>
+        </button>
+        <button type="button" class="preset-btn preset-wide" data-preset="custom">
+          <span class="preset-name">A medida</span>
+          <span class="preset-desc">Personalizar tiempos</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="cfg-section" id="customBox">
+      <span class="cfg-label">Parámetros A Medida</span>
+      <div class="custom-grid">
+        <div class="custom-field">
+          <label for="inpRun">Trote (min)</label>
+          <input type="number" id="inpRun" min="0.1" max="120" step="0.5" value="1" />
+        </div>
+        <div class="custom-field">
+          <label for="inpWalk">Caminata (min)</label>
+          <input type="number" id="inpWalk" min="0.1" max="120" step="0.5" value="2" />
+        </div>
+        <div class="custom-field">
+          <label for="inpRounds">Rondas</label>
+          <input type="number" id="inpRounds" min="1" max="50" step="1" value="5" />
+        </div>
+      </div>
+    </div>
+
+    <div class="cfg-section">
+      <span class="cfg-label">Opciones y Apariencia</span>
+
+      <label class="toggle-row" for="chkLightTheme">
+        <div class="toggle-info">
+          <span class="toggle-title">Modo Claro</span>
+          <span class="toggle-sub">Mayor visibilidad bajo luz del sol</span>
+        </div>
+        <input type="checkbox" id="chkLightTheme" class="hidden-input" />
+        <span class="switch-box"></span>
+      </label>
+
+      <label class="toggle-row" for="chkSkipWarmup">
+        <div class="toggle-info">
+          <span class="toggle-title">Omitir calentamiento</span>
+          <span class="toggle-sub">Ya caminé previamente</span>
+        </div>
+        <input type="checkbox" id="chkSkipWarmup" class="hidden-input" />
+        <span class="switch-box"></span>
+      </label>
+
+      <label class="toggle-row" for="chkRoundTrip">
+        <div class="toggle-info">
+          <span class="toggle-title">Modo Ida y Vuelta (50 %)</span>
+          <span class="toggle-sub">Avisa a la mitad para regresar</span>
+        </div>
+        <input type="checkbox" id="chkRoundTrip" class="hidden-input" />
+        <span class="switch-box"></span>
+      </label>
+
+      <label class="toggle-row" for="chkKeepBg">
+        <div class="toggle-info">
+          <span class="toggle-title">Activo en segundo plano</span>
+          <span class="toggle-sub">Audio silencioso + pantalla bloqueo</span>
+        </div>
+        <input type="checkbox" id="chkKeepBg" class="hidden-input" checked />
+        <span class="switch-box"></span>
+      </label>
+    </div>
+
+    <div class="drawer-tools">
+      <button type="button" class="btn-sec" id="btnTestAudio">
+        <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <span>Probar Audio</span>
+      </button>
+      <button type="button" class="btn-sec" id="btnPingGps">
+        <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="2"></circle>
+          <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"></path>
+        </svg>
+        <span>Fijar GPS</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- GPS & History Modal -->
+  <div class="modal-overlay" id="gpsModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span class="modal-title">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+          <span>Telemetría GPS e Historial</span>
+        </span>
+        <button type="button" class="close-btn" id="btnCloseGpsModal" aria-label="Cerrar modal">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--bg-surface);padding:8px 10px;border-radius:10px;border:1px solid var(--border-subtle);">
+          <div style="min-width:0;">
+            <div style="font-weight:700;" id="modalGpsState">GPS en espera</div>
+            <div style="font-size:0.72rem;color:var(--text-muted);" id="modalGpsCoords">Sin coordenadas fijadas aún</div>
+          </div>
+          <button type="button" class="icon-btn" id="btnModalFixGps">Actualizar</button>
+        </div>
+
+        <div class="export-row">
+          <button type="button" class="btn-sec" id="btnExportCsv">
+            <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>CSV</span>
+          </button>
+          <button type="button" class="btn-sec" id="btnExportJson">
+            <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>JSON</span>
+          </button>
+          <button type="button" class="btn-sec" id="btnCopySummary">
+            <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span id="copyBtnLabel">Copiar</span>
+          </button>
+        </div>
+
+        <div>
+          <div class="cfg-label" style="margin-bottom:6px;">Hitos de la Sesión Actual (<span id="hitoCount">0</span>)</div>
+          <div class="hito-list" id="hitoList"></div>
+        </div>
+
+        <div>
+          <div class="cfg-label" style="margin-bottom:6px;">Historial Guardado</div>
+          <div class="hist-list" id="historyList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      "use strict";
+
+      var STORAGE_KEY = "pasoactivo_v2_state";
+      var HISTORY_KEY = "pasoactivo_v2_history";
+
+      var PRESETS = {
+        lvl1: { name: "Nivel 1", runMin: 1, walkMin: 2, rounds: 5 },
+        lvl2: { name: "Nivel 2", runMin: 2, walkMin: 2, rounds: 4 },
+        lvl3: { name: "Nivel 3", runMin: 3, walkMin: 1.5, rounds: 4 },
+        lvl4: { name: "Nivel 4", runMin: 4, walkMin: 1.5, rounds: 4 },
+        lvl5: { name: "Nivel 5", runMin: 5, walkMin: 1, rounds: 4 },
+        lvl6: { name: "Nivel 6", runMin: 8, walkMin: 1, rounds: 3 },
+        custom: { name: "A medida", runMin: 1, walkMin: 2, rounds: 5 }
+      };
+
+      var PHASE_TIPS = {
+        warmup: [
+          "Paso firme y decidido, balanceando los brazos de forma natural.",
+          "Mantén la postura erguida, mirando al frente y no al suelo.",
+          "Respira profundo por la nariz y suelta el aire lento por la boca.",
+          "En el último minuto, acelera un poco el paso para activar piernas."
+        ],
+        run: [
+          "Ritmo conversacional: si no puedes decir una frase corta, baja el ritmo.",
+          "Zancada corta y ligera; aterriza con el pie debajo de tu cadera.",
+          "Relaja los hombros y mantén los codos doblados cerca de 90 grados.",
+          "Busca una pisada suave y silenciosa sin golpear fuerte el talón."
+        ],
+        walk: [
+          "No te detengas en seco; mantén un paso enérgico y continuo.",
+          "Aprovecha para bajar pulsaciones: inhala en 3 pasos, exhala en 4.",
+          "Suelta la tensión de los brazos y sacude ligeramente las manos.",
+          "Prepárate con calma para retomar el siguiente bloque de trote."
+        ],
+        cooldown: [
+          "Reduce la velocidad de forma progresiva hasta llegar a un paseo suave.",
+          "Respira largo y profundo para ayudar a bajar las pulsaciones.",
+          "Al terminar, dedica 3 minutos a estirar pantorrillas y cuádriceps."
+        ]
+      };
+
+      var SVG_SUN = '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
+      var SVG_MOON = '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+      var SVG_PIN_SM = '<svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>';
+
+      var state = {
+        preset: "lvl1",
+        runMin: 1,
+        walkMin: 2,
+        rounds: 5,
+        lightTheme: false,
+        skipWarmup: false,
+        roundTrip: false,
+        keepBg: true,
+        status: "idle", // idle | running | paused | finished
+        startTimestamp: null,
+        pausedAt: null,
+        totalPausedMs: 0,
+        lastAnnouncedSec: -1,
+        turnAnnounced: false,
+        lastSegmentIndex: -1,
+        distanceMeters: 0,
+        lastCoords: null,
+        gpsAccuracy: null,
+        gpsStatus: "idle",
+        waypoints: []
+      };
+
+      var segments = [];
+      var totalDurationSec = 0;
+      var tickTimer = null;
+      var geoWatchId = null;
+      var wakeLockObj = null;
+      var resetArmTimer = null;
+      var resetArmed = false;
+      var bgAudioEl = null;
+
+      var el = {
+        metaThemeColor: document.getElementById("metaThemeColor"),
+        brandDot: document.getElementById("brandDot"),
+        sessionSummaryLabel: document.getElementById("sessionSummaryLabel"),
+        btnQuickTheme: document.getElementById("btnQuickTheme"),
+        quickThemeIconWrap: document.getElementById("quickThemeIconWrap"),
+        btnGpsModal: document.getElementById("btnGpsModal"),
+        gpsStatusText: document.getElementById("gpsStatusText"),
+        btnOpenSettings: document.getElementById("btnOpenSettings"),
+        btnCloseSettings: document.getElementById("btnCloseSettings"),
+        drawerBackdrop: document.getElementById("drawerBackdrop"),
+        settingsDrawer: document.getElementById("settingsDrawer"),
+        teleDist: document.getElementById("teleDist"),
+        teleNext: document.getElementById("teleNext"),
+        teleTurnTitle: document.getElementById("teleTurnTitle"),
+        teleTurnVal: document.getElementById("teleTurnVal"),
+        phaseBadge: document.getElementById("phaseBadge"),
+        roundIndicator: document.getElementById("roundIndicator"),
+        clockDigits: document.getElementById("clockDigits"),
+        phaseTip: document.getElementById("phaseTip"),
+        elapsedLabel: document.getElementById("elapsedLabel"),
+        remainingLabel: document.getElementById("remainingLabel"),
+        progressFill: document.getElementById("progressFill"),
+        btnStartPause: document.getElementById("btnStartPause"),
+        btnPrev: document.getElementById("btnPrev"),
+        btnNext: document.getElementById("btnNext"),
+        btnReset: document.getElementById("btnReset"),
+        resetBtnLabel: document.getElementById("resetBtnLabel"),
+        presetGrid: document.getElementById("presetGrid"),
+        inpRun: document.getElementById("inpRun"),
+        inpWalk: document.getElementById("inpWalk"),
+        inpRounds: document.getElementById("inpRounds"),
+        chkLightTheme: document.getElementById("chkLightTheme"),
+        chkSkipWarmup: document.getElementById("chkSkipWarmup"),
+        chkRoundTrip: document.getElementById("chkRoundTrip"),
+        chkKeepBg: document.getElementById("chkKeepBg"),
+        btnTestAudio: document.getElementById("btnTestAudio"),
+        btnPingGps: document.getElementById("btnPingGps"),
+        gpsModal: document.getElementById("gpsModal"),
+        btnCloseGpsModal: document.getElementById("btnCloseGpsModal"),
+        btnModalFixGps: document.getElementById("btnModalFixGps"),
+        modalGpsState: document.getElementById("modalGpsState"),
+        modalGpsCoords: document.getElementById("modalGpsCoords"),
+        btnExportCsv: document.getElementById("btnExportCsv"),
+        btnExportJson: document.getElementById("btnExportJson"),
+        btnCopySummary: document.getElementById("btnCopySummary"),
+        copyBtnLabel: document.getElementById("copyBtnLabel"),
+        hitoCount: document.getElementById("hitoCount"),
+        hitoList: document.getElementById("hitoList"),
+        historyList: document.getElementById("historyList")
+      };
+
+      /* ========================================================================
+         THEME MANAGEMENT
+         ======================================================================== */
+      function applyTheme() {
+        if (state.lightTheme) {
+          document.body.classList.add("light-theme");
+          el.quickThemeIconWrap.innerHTML = SVG_MOON;
+          if (el.metaThemeColor) el.metaThemeColor.setAttribute("content", "#f1f5f9");
+        } else {
+          document.body.classList.remove("light-theme");
+          el.quickThemeIconWrap.innerHTML = SVG_SUN;
+          if (el.metaThemeColor) el.metaThemeColor.setAttribute("content", "#090d16");
+        }
+        el.chkLightTheme.checked = !!state.lightTheme;
+      }
+
+      /* ========================================================================
+         BACKGROUND AUDIO, MEDIASESSION & WAKELOCK
+         ======================================================================== */
+      var SILENT_WAV_URI = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+
+      function initBgAudio() {
+        try {
+          if (!bgAudioEl) {
+            bgAudioEl = new Audio(SILENT_WAV_URI);
+            bgAudioEl.loop = true;
+            bgAudioEl.volume = 0.01;
+          }
+        } catch (e) {}
+      }
+
+      function startBgAudio() {
+        if (!state.keepBg) return;
+        try {
+          initBgAudio();
+          if (bgAudioEl) {
+            var p = bgAudioEl.play();
+            if (p && typeof p.catch === "function") p.catch(function () {});
+          }
+          updateMediaSession("Entrenamiento activo", "PasoActivo");
+        } catch (e) {}
+      }
+
+      function stopBgAudio() {
+        try {
+          if (bgAudioEl) {
+            bgAudioEl.pause();
+          }
+        } catch (e) {}
+      }
+
+      function updateMediaSession(title, artist) {
+        try {
+          if ("mediaSession" in navigator && typeof MediaMetadata === "function") {
+            navigator.mediaSession.metadata = new MediaMetadata({
+              title: title,
+              artist: artist || "PasoActivo",
+              album: "Intervalos & GPS"
+            });
+            navigator.mediaSession.setActionHandler("play", function () {
+              if (state.status !== "running") toggleStartPause();
+            });
+            navigator.mediaSession.setActionHandler("pause", function () {
+              if (state.status === "running") toggleStartPause();
+            });
+          }
+        } catch (e) {}
+      }
+
+      function requestWakeLock() {
+        try {
+          if ("wakeLock" in navigator && !wakeLockObj) {
+            navigator.wakeLock.request("screen").then(function (lock) {
+              wakeLockObj = lock;
+              lock.addEventListener("release", function () {
+                wakeLockObj = null;
+              });
+            }).catch(function () {});
+          }
+        } catch (e) {}
+      }
+
+      function releaseWakeLock() {
+        try {
+          if (wakeLockObj) {
+            wakeLockObj.release();
+            wakeLockObj = null;
+          }
+        } catch (e) {}
+      }
+
+      /* ========================================================================
+         TONES & SPANISH SPEECH SYNTHESIS
+         ======================================================================== */
+      function playTone(freqs, durationSec) {
+        try {
+          var AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          var ctx = new AudioCtx();
+          var now = ctx.currentTime;
+          freqs.forEach(function (f, idx) {
+            var osc = ctx.createOscillator();
+            var gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(f, now + idx * (durationSec + 0.04));
+            gain.gain.setValueAtTime(0.18, now + idx * (durationSec + 0.04));
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * (durationSec + 0.04) + durationSec);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * (durationSec + 0.04));
+            osc.stop(now + idx * (durationSec + 0.04) + durationSec);
+          });
+        } catch (e) {}
+      }
+
+      function speak(text) {
+        try {
+          if (!("speechSynthesis" in window)) return;
+          window.speechSynthesis.cancel();
+          var u = new SpeechSynthesisUtterance(text);
+          u.lang = "es-ES";
+          u.rate = 1.05;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+
+      /* ========================================================================
+         INTERVAL PLAN BUILDER (EXACT CUSTOM & WARMUP/COOLDOWN LOGIC)
+         ======================================================================== */
+      function formatMinLabel(minVal) {
+        var rounded = Math.round(minVal * 10) / 10;
+        return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+      }
+
+      function formatDurationSummary(totalSec) {
+        if (totalSec < 60) return totalSec + " seg";
+        var mins = Math.floor(totalSec / 60);
+        var remSec = totalSec % 60;
+        if (remSec === 0) return mins + " min";
+        return mins + "m " + remSec + "s";
+      }
+
+      function buildPlan() {
+        segments = [];
+        var runMinClean = Math.max(0.1, Number(state.runMin) || 1);
+        var walkMinClean = Math.max(0.1, Number(state.walkMin) || 1);
+        var roundsClean = Math.max(1, Math.round(Number(state.rounds) || 1));
+
+        var runSec = Math.max(5, Math.round(runMinClean * 60));
+        var walkSec = Math.max(5, Math.round(walkMinClean * 60));
+
+        // En modo "A medida", el primer intervalo es el trote configurado salvo que se desactive skipWarmup explícitamente
+        if (!state.skipWarmup && state.preset !== "custom") {
+          segments.push({
+            type: "warmup",
+            label: "CALENTAMIENTO",
+            shortName: "Calentar",
+            duration: 300,
+            round: 0,
+            totalRounds: roundsClean,
+            color: "#d97706"
+          });
+        }
+
+        for (var r = 1; r <= roundsClean; r++) {
+          segments.push({
+            type: "run",
+            label: "TROTE SUAVE",
+            shortName: "Trote " + formatMinLabel(runMinClean) + "m",
+            duration: runSec,
+            round: r,
+            totalRounds: roundsClean,
+            color: "#10b981"
+          });
+
+          if (r < roundsClean || (!state.skipWarmup && state.preset !== "custom")) {
+            segments.push({
+              type: "walk",
+              label: "CAMINATA RÁPIDA",
+              shortName: "Caminar " + formatMinLabel(walkMinClean) + "m",
+              duration: walkSec,
+              round: r,
+              totalRounds: roundsClean,
+              color: "#0ea5e9"
+            });
+          }
+        }
+
+        if (!state.skipWarmup && state.preset !== "custom") {
+          segments.push({
+            type: "cooldown",
+            label: "VUELTA A LA CALMA",
+            shortName: "Enfriar",
+            duration: 300,
+            round: roundsClean,
+            totalRounds: roundsClean,
+            color: "#d97706"
+          });
+        }
+
+        var acc = 0;
+        for (var i = 0; i < segments.length; i++) {
+          segments[i].startSec = acc;
+          acc += segments[i].duration;
+          segments[i].endSec = acc;
+        }
+        totalDurationSec = acc;
+      }
+
+      function formatTime(sec) {
+        var s = Math.max(0, Math.floor(sec));
+        var m = Math.floor(s / 60);
+        var rem = s % 60;
+        return (m < 10 ? "0" : "") + m + ":" + (rem < 10 ? "0" : "") + rem;
+      }
+
+      function getElapsedSec() {
+        if (state.status === "idle") return 0;
+        if (state.status === "finished") return totalDurationSec;
+        var refNow = state.status === "paused" && state.pausedAt ? state.pausedAt : Date.now();
+        var ms = refNow - state.startTimestamp - state.totalPausedMs;
+        return Math.max(0, Math.floor(ms / 1000));
+      }
+
+      function getSegmentAt(elapsedSec) {
+        for (var i = 0; i < segments.length; i++) {
+          if (elapsedSec < segments[i].endSec) {
+            return { index: i, seg: segments[i] };
+          }
+        }
+        return { index: segments.length - 1, seg: segments[segments.length - 1] };
+      }
+
+      function getDynamicTip(seg, elapsedSec) {
+        var tips = PHASE_TIPS[seg.type] || PHASE_TIPS.warmup;
+        var inPhaseSec = Math.max(0, elapsedSec - seg.startSec);
+        var idx = Math.floor(inPhaseSec / 25) % tips.length;
+        return tips[idx];
+      }
+
+      /* ========================================================================
+         GPS GEOLOCATION & HAVERSINE TELEMETRY
+         ======================================================================== */
+      function haversineMeters(lat1, lon1, lat2, lon2) {
+        var R = 6371000;
+        var toRad = function (deg) { return (deg * Math.PI) / 180; };
+        var dLat = toRad(lat2 - lat1);
+        var dLon = toRad(lon2 - lon1);
+        var a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
+      }
+
+      function updateGpsUi() {
+        el.btnGpsModal.classList.remove("gps-ok", "gps-err");
+        if (state.gpsStatus === "ok") {
+          el.btnGpsModal.classList.add("gps-ok");
+          el.gpsStatusText.textContent = state.gpsAccuracy ? Math.round(state.gpsAccuracy) + "m" : "GPS OK";
+          el.modalGpsState.textContent = "Señal GPS activa (±" + Math.round(state.gpsAccuracy || 0) + " m)";
+        } else if (state.gpsStatus === "err") {
+          el.btnGpsModal.classList.add("gps-err");
+          el.gpsStatusText.textContent = "Sin GPS";
+          el.modalGpsState.textContent = "GPS no disponible o permiso denegado";
+        } else {
+          el.gpsStatusText.textContent = "GPS";
+          el.modalGpsState.textContent = "GPS en espera";
+        }
+
+        if (state.lastCoords) {
+          el.modalGpsCoords.textContent =
+            state.lastCoords.lat.toFixed(5) + ", " + state.lastCoords.lng.toFixed(5);
+        }
+      }
+
+      function handleGeoPosition(pos) {
+        try {
+          var c = pos.coords;
+          state.gpsStatus = "ok";
+          state.gpsAccuracy = c.accuracy;
+
+          if (c.accuracy <= 55) {
+            if (state.status === "running" && state.lastCoords) {
+              var d = haversineMeters(state.lastCoords.lat, state.lastCoords.lng, c.latitude, c.longitude);
+              if (d >= 2 && d <= 250) {
+                state.distanceMeters += d;
+              }
+            }
+            state.lastCoords = { lat: c.latitude, lng: c.longitude };
+          }
+          updateGpsUi();
+          saveState();
+        } catch (e) {}
+      }
+
+      function handleGeoError() {
+        state.gpsStatus = "err";
+        updateGpsUi();
+      }
+
+      function startGeoWatch() {
+        try {
+          if (!("geolocation" in navigator)) {
+            handleGeoError();
+            return;
+          }
+          if (geoWatchId !== null) return;
+          geoWatchId = navigator.geolocation.watchPosition(handleGeoPosition, handleGeoError, {
+            enableHighAccuracy: true,
+            maximumAge: 3000,
+            timeout: 10000
+          });
+        } catch (e) {
+          handleGeoError();
+        }
+      }
+
+      function pingSingleGps() {
+        try {
+          if (!("geolocation" in navigator)) {
+            handleGeoError();
+            return;
+          }
+          el.gpsStatusText.textContent = "...";
+          navigator.geolocation.getCurrentPosition(handleGeoPosition, handleGeoError, {
+            enableHighAccuracy: true,
+            timeout: 8000
+          });
+          startGeoWatch();
+        } catch (e) {
+          handleGeoError();
+        }
+      }
+
+      function recordWaypoint(eventType, seg, elapsedSec) {
+        var prevDist = state.waypoints.length > 0 ? state.waypoints[state.waypoints.length - 1].cumDistM : 0;
+        var splitDist = Math.max(0, state.distanceMeters - prevDist);
+        state.waypoints.push({
+          idx: state.waypoints.length + 1,
+          event: eventType,
+          phase: seg ? seg.label : "FIN",
+          round: seg ? seg.round : state.rounds,
+          elapsedSec: elapsedSec,
+          timestamp: new Date().toISOString(),
+          lat: state.lastCoords ? state.lastCoords.lat : null,
+          lng: state.lastCoords ? state.lastCoords.lng : null,
+          accuracyM: state.gpsAccuracy ? Math.round(state.gpsAccuracy) : null,
+          splitDistM: Math.round(splitDist),
+          cumDistM: Math.round(state.distanceMeters)
+        });
+      }
+
+      /* ========================================================================
+         LOCAL STORAGE PERSISTENCE & HISTORY
+         ======================================================================== */
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            for (var k in parsed) {
+              if (Object.prototype.hasOwnProperty.call(state, k)) {
+                state[k] = parsed[k];
+              }
+            }
+          }
+        } catch (e) {
+          try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
+        }
+      }
+
+      function saveSessionToHistory() {
+        try {
+          var raw = localStorage.getItem(HISTORY_KEY);
+          var list = raw ? JSON.parse(raw) : [];
+          if (!Array.isArray(list)) list = [];
+          list.unshift({
+            id: Date.now(),
+            date: new Date().toLocaleString("es-CL"),
+            preset: PRESETS[state.preset] ? PRESETS[state.preset].name : "Sesión",
+            durationSec: getElapsedSec(),
+            distanceM: Math.round(state.distanceMeters),
+            waypointsCount: state.waypoints.length
+          });
+          if (list.length > 15) list = list.slice(0, 15);
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+        } catch (e) {}
+      }
+
+      /* ========================================================================
+         RENDERING & CONTROLS
+         ======================================================================== */
+      function syncConfigControls() {
+        var btns = el.presetGrid.querySelectorAll(".preset-btn");
+        btns.forEach(function (b) {
+          b.classList.toggle("active", b.getAttribute("data-preset") === state.preset);
+        });
+        el.inpRun.value = state.runMin;
+        el.inpWalk.value = state.walkMin;
+        el.inpRounds.value = state.rounds;
+        el.chkLightTheme.checked = !!state.lightTheme;
+        el.chkSkipWarmup.checked = !!state.skipWarmup;
+        el.chkRoundTrip.checked = !!state.roundTrip;
+        el.chkKeepBg.checked = !!state.keepBg;
+      }
+
+      function render() {
+        buildPlan();
+        var elapsed = getElapsedSec();
+
+        if (state.status === "running" && elapsed >= totalDurationSec) {
+          elapsed = totalDurationSec;
+          state.status = "finished";
+          stopBgAudio();
+          releaseWakeLock();
+          recordWaypoint("FIN_SESION", segments[segments.length - 1], elapsed);
+          saveSessionToHistory();
+          playTone([523.25, 659.25, 783.99], 0.16);
+          speak("Entrenamiento completado. Excelente trabajo.");
+          saveState();
+        }
+
+        var info = getSegmentAt(elapsed);
+        var seg = info.seg;
+        var nextSeg = segments[info.index + 1] || null;
+        var segRemaining = Math.max(0, seg.endSec - elapsed);
+
+        if (state.status === "running") {
+          if (state.lastSegmentIndex !== info.index) {
+            state.lastSegmentIndex = info.index;
+            recordWaypoint("CAMBIO_FASE", seg, elapsed);
+            playTone(seg.type === "run" ? [660, 880] : [520, 440], 0.14);
+            var roundTxt = seg.round > 0 ? "Ronda " + seg.round + " de " + seg.totalRounds + ". " : "";
+            var voiceTip = seg.type === "run" ? ". Zancada corta y ritmo cómodo." : (seg.type === "walk" ? ". Paso activo." : "");
+            speak(roundTxt + seg.label.toLowerCase() + voiceTip);
+            updateMediaSession(seg.label + (seg.round > 0 ? " (" + seg.round + "/" + seg.totalRounds + ")" : ""), "PasoActivo");
+          }
+
+          var halfSec = Math.floor(totalDurationSec / 2);
+          if (state.roundTrip && !state.turnAnnounced && elapsed >= halfSec && elapsed < totalDurationSec) {
+            state.turnAnnounced = true;
+            recordWaypoint("PUNTO_RETORNO", seg, elapsed);
+            playTone([440, 554.37, 659.25, 880], 0.12);
+            speak("Mitad del camino. Date la vuelta hacia casa.");
+          }
+
+          if (elapsed !== state.lastAnnouncedSec && segRemaining <= 3 && segRemaining > 0) {
+            state.lastAnnouncedSec = elapsed;
+            playTone([740], 0.08);
+          } else if (elapsed !== state.lastAnnouncedSec && segRemaining === 10) {
+            state.lastAnnouncedSec = elapsed;
+            speak("Diez segundos");
+          }
+        }
+
+        var activeColor = state.status === "finished" ? "#10b981" : seg.color;
+        document.documentElement.style.setProperty("--phase-color", activeColor);
+
+        var pName = PRESETS[state.preset] ? PRESETS[state.preset].name : "A medida";
+        el.sessionSummaryLabel.textContent = pName + " • " + formatDurationSummary(totalDurationSec);
+
+        el.teleDist.textContent = (state.distanceMeters / 1000).toFixed(2) + " km";
+        el.teleNext.textContent = state.status === "finished" ? "Listo" : (nextSeg ? nextSeg.shortName : "Meta final");
+
+        if (state.roundTrip) {
+          var halfTarget = Math.floor(totalDurationSec / 2);
+          if (elapsed < halfTarget) {
+            el.teleTurnTitle.textContent = "Gira en";
+            el.teleTurnVal.textContent = formatTime(halfTarget - elapsed);
+            el.teleTurnVal.classList.remove("turn-active");
+          } else {
+            el.teleTurnTitle.textContent = "Estado";
+            el.teleTurnVal.textContent = "Regresando";
+            el.teleTurnVal.classList.add("turn-active");
+          }
+        } else {
+          el.teleTurnTitle.textContent = "Duración";
+          el.teleTurnVal.textContent = formatTime(totalDurationSec);
+          el.teleTurnVal.classList.remove("turn-active");
+        }
+
+        if (state.status === "finished") {
+          el.phaseBadge.textContent = "COMPLETADO";
+          el.roundIndicator.textContent = state.rounds + " rondas finalizadas";
+          el.clockDigits.textContent = "00:00";
+          el.phaseTip.textContent = "Sesión terminada. Hidrátate y estira suavemente pantorrillas y cuádriceps.";
+        } else {
+          el.phaseBadge.textContent = seg.label;
+          el.roundIndicator.textContent =
+            seg.round > 0 ? "Ronda " + seg.round + " de " + seg.totalRounds : (seg.type === "warmup" ? "Fase inicial" : "Fase final");
+          el.clockDigits.textContent = formatTime(segRemaining);
+          el.phaseTip.textContent = getDynamicTip(seg, elapsed);
+        }
+
+        var pct = totalDurationSec > 0 ? Math.min(100, (elapsed / totalDurationSec) * 100) : 0;
+        el.progressFill.style.width = pct.toFixed(1) + "%";
+        el.elapsedLabel.textContent = "Transcurrido: " + formatTime(elapsed);
+        el.remainingLabel.textContent = "Restante: " + formatTime(Math.max(0, totalDurationSec - elapsed));
+
+        el.btnStartPause.classList.remove("is-running");
+        if (state.status === "running") {
+          el.btnStartPause.textContent = "PAUSAR";
+          el.btnStartPause.classList.add("is-running");
+        } else if (state.status === "paused") {
+          el.btnStartPause.textContent = "REANUDAR";
+        } else if (state.status === "finished") {
+          el.btnStartPause.textContent = "NUEVA SESIÓN";
+        } else {
+          el.btnStartPause.textContent = "INICIAR";
+        }
+      }
+
+      function startLoop() {
+        if (tickTimer) clearInterval(tickTimer);
+        tickTimer = setInterval(render, 250);
+      }
+
+      function toggleStartPause() {
+        buildPlan();
+        if (state.status === "idle" || state.status === "finished") {
+          state.status = "running";
+          state.startTimestamp = Date.now();
+          state.pausedAt = null;
+          state.totalPausedMs = 0;
+          state.turnAnnounced = false;
+          state.lastSegmentIndex = 0;
+          state.distanceMeters = 0;
+          state.waypoints = [];
+          startGeoWatch();
+          requestWakeLock();
+          startBgAudio();
+          var firstSeg = segments[0];
+          recordWaypoint("INICIO", firstSeg, 0);
+          playTone([523.25, 659.25], 0.12);
+          speak("Iniciando. " + firstSeg.label.toLowerCase());
+        } else if (state.status === "running") {
+          state.status = "paused";
+          state.pausedAt = Date.now();
+          stopBgAudio();
+          releaseWakeLock();
+          var elap = getElapsedSec();
+          recordWaypoint("PAUSA", getSegmentAt(elap).seg, elap);
+          speak("Pausado");
+        } else if (state.status === "paused") {
+          if (state.pausedAt) {
+            state.totalPausedMs += Date.now() - state.pausedAt;
+          }
+          state.pausedAt = null;
+          state.status = "running";
+          startGeoWatch();
+          requestWakeLock();
+          startBgAudio();
+          var elap2 = getElapsedSec();
+          recordWaypoint("REANUDAR", getSegmentAt(elap2).seg, elap2);
+          speak("Reanudando");
+        }
+        saveState();
+        render();
+      }
+
+      function jumpSegment(delta) {
+        if (state.status === "idle" || state.status === "finished") return;
+        buildPlan();
+        var elapsed = getElapsedSec();
+        var curr = getSegmentAt(elapsed);
+        var targetIdx = Math.max(0, Math.min(segments.length - 1, curr.index + delta));
+        var targetSec = segments[targetIdx].startSec;
+
+        var refNow = state.status === "paused" && state.pausedAt ? state.pausedAt : Date.now();
+        state.startTimestamp = refNow - state.totalPausedMs - targetSec * 1000;
+        state.lastSegmentIndex = targetIdx;
+        recordWaypoint(delta > 0 ? "SALTAR_SIGUIENTE" : "VOLVER_ANTERIOR", segments[targetIdx], targetSec);
+        saveState();
+        render();
+      }
+
+      function resetWorkout() {
+        if (!resetArmed && state.status !== "idle") {
+          resetArmed = true;
+          el.resetBtnLabel.textContent = "¿Confirmar?";
+          el.btnReset.classList.add("danger-arm");
+          clearTimeout(resetArmTimer);
+          resetArmTimer = setTimeout(function () {
+            resetArmed = false;
+            el.resetBtnLabel.textContent = "Reiniciar";
+            el.btnReset.classList.remove("danger-arm");
+          }, 3000);
+          return;
+        }
+        resetArmed = false;
+        clearTimeout(resetArmTimer);
+        el.resetBtnLabel.textContent = "Reiniciar";
+        el.btnReset.classList.remove("danger-arm");
+
+        state.status = "idle";
+        state.startTimestamp = null;
+        state.pausedAt = null;
+        state.totalPausedMs = 0;
+        state.turnAnnounced = false;
+        state.lastSegmentIndex = -1;
+        state.distanceMeters = 0;
+        state.waypoints = [];
+        stopBgAudio();
+        releaseWakeLock();
+        saveState();
+        render();
+      }
+
+      function openDrawer() {
+        el.drawerBackdrop.classList.add("open");
+        el.settingsDrawer.classList.add("open");
+      }
+
+      function closeDrawer() {
+        el.drawerBackdrop.classList.remove("open");
+        el.settingsDrawer.classList.remove("open");
+      }
+
+      function renderModalData() {
+        el.hitoCount.textContent = state.waypoints.length;
+        el.hitoList.innerHTML = "";
+        if (state.waypoints.length === 0) {
+          el.hitoList.innerHTML = '<div class="hito-meta">Aún no hay hitos registrados en esta sesión.</div>';
+        } else {
+          state.waypoints.slice().reverse().forEach(function (w) {
+            var div = document.createElement("div");
+            div.className = "hito-card";
+            var mapLink =
+              w.lat !== null && w.lng !== null
+                ? '<a class="hito-link" href="https://maps.google.com/?q=' + w.lat + "," + w.lng + '" target="_blank" rel="noopener">' + SVG_PIN_SM + '<span>Ver en Google Maps (' + w.lat.toFixed(5) + ", " + w.lng.toFixed(5) + ")</span></a>"
+                : '<span class="hito-meta">Sin coordenadas GPS</span>';
+            div.innerHTML =
+              '<div class="hito-top"><span>#' + w.idx + " • " + w.event + "</span><span>" + formatTime(w.elapsedSec) + "</span></div>" +
+              '<div class="hito-meta">' + w.phase + " • Tramo: " + w.splitDistM + " m • Acum: " + w.cumDistM + " m</div>" +
+              mapLink;
+            el.hitoList.appendChild(div);
+          });
+        }
+
+        el.historyList.innerHTML = "";
+        try {
+          var raw = localStorage.getItem(HISTORY_KEY);
+          var hist = raw ? JSON.parse(raw) : [];
+          if (!Array.isArray(hist) || hist.length === 0) {
+            el.historyList.innerHTML = '<div class="hito-meta">Sin sesiones anteriores guardadas.</div>';
+          } else {
+            hist.forEach(function (h) {
+              var item = document.createElement("div");
+              item.className = "hito-card";
+              item.innerHTML =
+                '<div class="hito-top"><span>' + h.preset + "</span><span>" + (h.distanceM / 1000).toFixed(2) + " km</span></div>" +
+                '<div class="hito-meta">' + h.date + " • Tiempo: " + formatTime(h.durationSec) + " • Hitos: " + h.waypointsCount + "</div>";
+              el.historyList.appendChild(item);
+            });
+          }
+        } catch (e) {}
+      }
+
+      function openGpsModal() {
+        updateGpsUi();
+        renderModalData();
+        el.gpsModal.classList.add("open");
+      }
+
+      function closeGpsModal() {
+        el.gpsModal.classList.remove("open");
+      }
+
+      function triggerDownload(filename, content, mime) {
+        try {
+          var blob = new Blob([content], { type: mime });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        } catch (e) {}
+      }
+
+      /* ========================================================================
+         EVENT LISTENERS
+         ======================================================================== */
+      el.btnQuickTheme.addEventListener("click", function () {
+        state.lightTheme = !state.lightTheme;
+        applyTheme();
+        saveState();
+      });
+
+      el.chkLightTheme.addEventListener("change", function () {
+        state.lightTheme = el.chkLightTheme.checked;
+        applyTheme();
+        saveState();
+      });
+
+      el.btnOpenSettings.addEventListener("click", openDrawer);
+      el.btnCloseSettings.addEventListener("click", closeDrawer);
+      el.drawerBackdrop.addEventListener("click", closeDrawer);
+
+      el.btnStartPause.addEventListener("click", toggleStartPause);
+      el.btnPrev.addEventListener("click", function () { jumpSegment(-1); });
+      el.btnNext.addEventListener("click", function () { jumpSegment(1); });
+      el.btnReset.addEventListener("click", resetWorkout);
+
+      el.presetGrid.addEventListener("click", function (e) {
+        var btn = e.target.closest(".preset-btn");
+        if (!btn) return;
+        var key = btn.getAttribute("data-preset");
+        if (!PRESETS[key]) return;
+        state.preset = key;
+        if (key !== "custom") {
+          state.runMin = PRESETS[key].runMin;
+          state.walkMin = PRESETS[key].walkMin;
+          state.rounds = PRESETS[key].rounds;
+        }
+        syncConfigControls();
+        saveState();
+        render();
+      });
+
+      function onCustomInput() {
+        state.preset = "custom";
+        var rVal = parseFloat(el.inpRun.value);
+        var wVal = parseFloat(el.inpWalk.value);
+        var rndVal = parseInt(el.inpRounds.value, 10);
+
+        state.runMin = !isNaN(rVal) && rVal > 0 ? rVal : 0.1;
+        state.walkMin = !isNaN(wVal) && wVal > 0 ? wVal : 0.1;
+        state.rounds = !isNaN(rndVal) && rndVal >= 1 ? rndVal : 1;
+
+        var btns = el.presetGrid.querySelectorAll(".preset-btn");
+        btns.forEach(function (b) {
+          b.classList.toggle("active", b.getAttribute("data-preset") === "custom");
+        });
+
+        saveState();
+        render();
+      }
+
+      el.inpRun.addEventListener("input", onCustomInput);
+      el.inpRun.addEventListener("change", function () {
+        onCustomInput();
+        el.inpRun.value = state.runMin;
+      });
+
+      el.inpWalk.addEventListener("input", onCustomInput);
+      el.inpWalk.addEventListener("change", function () {
+        onCustomInput();
+        el.inpWalk.value = state.walkMin;
+      });
+
+      el.inpRounds.addEventListener("input", onCustomInput);
+      el.inpRounds.addEventListener("change", function () {
+        onCustomInput();
+        el.inpRounds.value = state.rounds;
+      });
+
+      el.chkSkipWarmup.addEventListener("change", function () {
+        state.skipWarmup = el.chkSkipWarmup.checked;
+        saveState();
+        render();
+      });
+
+      el.chkRoundTrip.addEventListener("change", function () {
+        state.roundTrip = el.chkRoundTrip.checked;
+        state.turnAnnounced = false;
+        saveState();
+        render();
+      });
+
+      el.chkKeepBg.addEventListener("change", function () {
+        state.keepBg = el.chkKeepBg.checked;
+        if (state.status === "running") {
+          if (state.keepBg) startBgAudio();
+          else stopBgAudio();
+        }
+        saveState();
+      });
+
+      el.btnTestAudio.addEventListener("click", function () {
+        playTone([523.25, 659.25], 0.12);
+        speak("Audio de PasoActivo funcionando correctamente.");
+      });
+
+      el.btnPingGps.addEventListener("click", pingSingleGps);
+      el.btnModalFixGps.addEventListener("click", pingSingleGps);
+
+      el.btnGpsModal.addEventListener("click", openGpsModal);
+      el.btnCloseGpsModal.addEventListener("click", closeGpsModal);
+      el.gpsModal.addEventListener("click", function (e) {
+        if (e.target === el.gpsModal) closeGpsModal();
+      });
+
+      el.btnExportCsv.addEventListener("click", function () {
+        var lines = ["idx,evento,fase,ronda,segundos_transcurridos,timestamp,latitud,longitud,precision_m,tramo_m,acumulado_m"];
+        state.waypoints.forEach(function (w) {
+          lines.push([
+            w.idx,
+            w.event,
+            '"' + w.phase + '"',
+            w.round,
+            w.elapsedSec,
+            w.timestamp,
+            w.lat !== null ? w.lat : "",
+            w.lng !== null ? w.lng : "",
+            w.accuracyM !== null ? w.accuracyM : "",
+            w.splitDistM,
+            w.cumDistM
+          ].join(","));
+        });
+        var dStr = new Date().toISOString().slice(0, 10);
+        triggerDownload("pasoactivo_" + dStr + ".csv", lines.join("\n"), "text/csv;charset=utf-8;");
+      });
+
+      el.btnExportJson.addEventListener("click", function () {
+        var dStr = new Date().toISOString().slice(0, 10);
+        triggerDownload("pasoactivo_" + dStr + ".json", JSON.stringify(state, null, 2), "application/json");
+      });
+
+      el.btnCopySummary.addEventListener("click", function () {
+        var txt =
+          "PasoActivo (" +
+          (PRESETS[state.preset] ? PRESETS[state.preset].name : "Sesión") +
+          ") - Tiempo: " +
+          formatTime(getElapsedSec()) +
+          " | Distancia: " +
+          (state.distanceMeters / 1000).toFixed(2) +
+          " km | Hitos: " +
+          state.waypoints.length;
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            navigator.clipboard.writeText(txt).catch(function () {});
+          } else {
+            var ta = document.createElement("textarea");
+            ta.value = txt;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+          }
+          el.copyBtnLabel.textContent = "Copiado";
+          setTimeout(function () { el.copyBtnLabel.textContent = "Copiar"; }, 1800);
+        } catch (e) {}
+      });
+
+      function onWakeSync() {
+        if (state.status === "running") {
+          requestWakeLock();
+          startGeoWatch();
+          render();
+        }
+      }
+
+      document.addEventListener("visibilitychange", onWakeSync);
+      window.addEventListener("pageshow", onWakeSync);
+      window.addEventListener("focus", onWakeSync);
+
+      /* ========================================================================
+         INITIAL BOOT
+         ======================================================================== */
+      loadState();
+      applyTheme();
+      syncConfigControls();
+      updateGpsUi();
+      if (state.status === "running") {
+        startGeoWatch();
+        requestWakeLock();
+        startBgAudio();
+      }
+      render();
+      startLoop();
+    });
+
+    /* ========================================================================
+       PWA: registro del Service Worker (aislado: nunca debe bloquear la app)
+       ======================================================================== */
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      window.addEventListener("load", function () {
+        try {
+          navigator.serviceWorker.register("./sw.js").catch(function () {});
+        } catch (err) {}
+      });
+    }
+  </script>
+</body>
+</html>
