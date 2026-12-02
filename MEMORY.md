@@ -101,7 +101,45 @@ Archivo: `pasoactivo_YYYY-MM-DD.csv`. El JSON exporta el objeto `state` completo
 ## 8. Hoja de ruta
 
 - [x] PWA: `manifest.json`, `sw.js`, iconos, `_headers`, `.nojekyll`.
+- [x] Versionado SemVer 1.0.0 + Conventional Commits con hook local.
+- [x] Documentación migrada de `RESUMEN.md` a `docs/` con índice.
 - [ ] Verificación Lighthouse en producción (rendimiento, PWA, accesibilidad).
 - [ ] Empaquetado Android con **Capacitor** (GPS en segundo plano + notificación persistente).
 - [ ] Exportación GPX.
 - [ ] Plan de carrera libre sin intervalos fijos.
+
+## 9. Protocolo de actualización de la documentación
+
+Regla de oro: **ningún cambio se cierra sin actualizar el documento que le corresponde**, en el mismo commit o PR.
+
+| Documento | Se actualiza cuando… |
+|---|---|
+| `README.md` | Cambia algo visible para quien usa la app (funcionalidad, niveles, uso, despliegue básico). |
+| `AGENTS.md` | Cambia una regla, convención, comando o el mapa de archivos. |
+| `MEMORY.md` | Se toma una decisión, cambia un esquema de datos o se resuelve un bug. |
+| `docs/arquitectura.md` | Cambia un flujo interno, el modelo de planes o la estrategia de caché. |
+| `docs/despliegue.md` | Cambia el proceso de publicación, cabeceras o verificación. |
+| `CHANGELOG.md` | Cada versión publicada (`[Unreleased]` mientras se trabaja). |
+| `VERSION` | Al cerrar una versión (junto con `APP_VERSION` y `CACHE_VERSION`). |
+
+Reglas:
+
+1. **Acumulativo**: nunca se borra historial; se añade. Si algo deja de aplicar, se marca como obsoleto y se explica por qué.
+2. **Migrar antes de borrar**: retirar un documento exige que su contenido útil viva antes en otro sitio.
+3. **Fechas `AAAA-MM-DD`** en decisiones y bitácora.
+4. **Enlaces relativos** y diagramas Mermaid (renderizan en GitHub).
+5. **Revisión mínima trimestral** o al cerrar versión: enlaces, tablas, pasos y cifras.
+
+## 10. Bitácora
+
+Registro cronológico e inmutable. Las entradas nuevas van al final.
+
+### 2026-12-02 — Formalización del repositorio
+
+- Se crea el repositorio `paso-activo-web` y se renombra `PasoActivo — Intervalos & GPS.html` a `index.html` (guion tipográfico y `&` rompen URLs).
+- Se añade la PWA: `manifest.json`, `sw.js` (network-first para HTML), iconos y `_headers`.
+- Los iconos PNG se generan con `scripts/make-icons.ps1`; el método anterior (screenshot de Chrome headless) recortaba el 192/180.
+- Se adopta Conventional Commits 1.0.0 con `scripts/commit-msg.js` y `.githooks/commit-msg`, sin dependencias.
+- `RESUMEN.md` se sustituye por `docs/arquitectura.md` y `docs/despliegue.md`, con índice en `docs/README.md`.
+- Versión inicial **1.0.0**; `APP_VERSION` visible en Ajustes.
+

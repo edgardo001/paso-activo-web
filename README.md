@@ -52,6 +52,7 @@ Los niveles 1–6 incluyen 5 min de calentamiento y 5 min de enfriamiento (omiti
 ├── scripts/
 │   └── make-icons.ps1    # Regenera los PNG desde el diseño del SVG
 ├── docs/
+│   ├── README.md         # Índice de la documentación
 │   ├── arquitectura.md   # Funcionamiento interno
 │   └── despliegue.md     # Cloudflare Pages, SW y verificación
 ├── CHANGELOG.md          # Historial de versiones
@@ -62,6 +63,31 @@ Los niveles 1–6 incluyen 5 min de calentamiento y 5 min de enfriamiento (omiti
 ```
 
 Sin dependencias, sin `node_modules` y sin paso de compilación.
+
+---
+
+## Documentación
+
+Índice completo en **[docs/README.md](docs/README.md)**.
+
+| Documento | Para qué |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Reglas de código y convenciones para agentes. |
+| [MEMORY.md](MEMORY.md) | Decisiones, esquemas de datos y errores resueltos. |
+| [docs/arquitectura.md](docs/arquitectura.md) | Cómo funciona por dentro (con diagramas). |
+| [docs/despliegue.md](docs/despliegue.md) | Publicación, caché del SW y verificación. |
+| [CHANGELOG.md](CHANGELOG.md) | Historial de versiones. |
+
+### Mantenimiento
+
+La documentación se actualiza **en el mismo commit o PR** que el cambio:
+
+- Funcionalidad visible → `README.md` y `CHANGELOG.md`.
+- Regla, convención o comando → `AGENTS.md`.
+- Decisión, esquema de datos o bug resuelto → `MEMORY.md` (entrada fechada).
+- Flujo interno o de publicación → `docs/`.
+
+No se elimina documentación sin migrar antes su contenido útil. Detalle y cadencia en [docs/README.md#mantenimiento](docs/README.md#mantenimiento).
 
 ---
 
