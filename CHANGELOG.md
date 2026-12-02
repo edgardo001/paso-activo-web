@@ -4,6 +4,14 @@ Todos los cambios notables de **PasoActivo**.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
+## [1.1.0] - 2026-12-02
+
+### Añadido
+
+- Banner de instalación PWA con soporte `beforeinstallprompt` (Chrome/Android/Edge) e instrucciones para iOS.
+- Banner de actualización cuando hay una nueva versión del Service Worker disponible.
+- Detección de modo standalone para no mostrar el aviso de instalación si ya está instalada.
+
 ## [1.0.2] - 2026-12-02
 
 ### Añadido

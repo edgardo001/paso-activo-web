@@ -143,3 +143,11 @@ Registro cronológico e inmutable. Las entradas nuevas van al final.
 - `RESUMEN.md` se sustituye por `docs/arquitectura.md` y `docs/despliegue.md`, con índice en `docs/README.md`.
 - Versión inicial **1.0.0**; `APP_VERSION` visible en Ajustes.
 
+
+### 2026-12-02 - PWA install, confeti y hardening (1.0.1–1.1.0)
+
+- Se añade botón de pantalla completa, bloqueo de orientación vertical y capa de bloqueo de pantalla durante la sesión.
+- Se añaden interruptores de sonido/voz y vibración con botones de prueba; fanfarria de éxito y vibración al finalizar.
+- Se corrige persistencia de hitos (se guardan al registrarse) y el SW solo cachea respuestas HTTP correctas.
+- Se añade celebración con confeti (120 piezas, animación CSS, sin dependencias) al completar el entrenamiento (1.0.2).
+- Se implementa banner de instalación PWA (eforeinstallprompt + instrucciones iOS) y banner de actualización del SW (1.1.0).

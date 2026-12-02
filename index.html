@@ -574,6 +574,79 @@
     }
 
     /* ==========================================================================
+       5d. BANNERS PWA (instalación y actualización)
+       ========================================================================== */
+    .pwa-banner {
+      display: none;
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      z-index: 250;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+      color: var(--text-main);
+    }
+
+    .pwa-banner.is-visible {
+      display: flex;
+    }
+
+    .pwa-banner-text {
+      min-width: 0;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      color: var(--text-muted);
+    }
+
+    .pwa-banner-text strong {
+      display: block;
+      font-size: 0.84rem;
+      color: var(--text-main);
+      margin-bottom: 2px;
+    }
+
+    .pwa-banner-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .pwa-banner .btn-sec {
+      padding: 8px 12px;
+      font-size: 0.75rem;
+      border-radius: 10px;
+    }
+
+    .pwa-banner .btn-install {
+      border-color: rgba(16, 185, 129, 0.55);
+      color: #059669;
+    }
+
+    body:not(.light-theme) .pwa-banner .btn-install {
+      color: #6ee7b7;
+    }
+
+    .pwa-ios-steps {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.82rem;
+      line-height: 1.7;
+      color: var(--text-muted);
+    }
+
+    .pwa-ios-steps strong {
+      color: var(--text-main);
+    }
+
+    /* ==========================================================================
        6. RIGHT SIDEBAR DRAWER (AJUSTES)
        ========================================================================== */
     .drawer-backdrop {
@@ -1368,6 +1441,53 @@
     </div>
   </div>
 
+  <!-- PWA install banner -->
+  <div class="pwa-banner" id="pwaInstallBanner" role="status" aria-live="polite">
+    <div class="pwa-banner-text">
+      <strong>Instalar PasoActivo</strong>
+      <span id="pwaInstallText">Agrega la app a tu pantalla de inicio para usarla sin conexión.</span>
+    </div>
+    <div class="pwa-banner-actions">
+      <button type="button" class="btn-sec btn-install" id="btnPwaInstall">Instalar</button>
+      <button type="button" class="btn-sec" id="btnPwaInstallClose" aria-label="Cerrar aviso de instalación">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- PWA update banner -->
+  <div class="pwa-banner" id="pwaUpdateBanner" role="status" aria-live="polite">
+    <div class="pwa-banner-text">
+      <strong>Nueva versión disponible</strong>
+      <span>Hay una actualización lista. Recarga para aplicarla.</span>
+    </div>
+    <div class="pwa-banner-actions">
+      <button type="button" class="btn-sec btn-install" id="btnPwaUpdate">Recargar</button>
+      <button type="button" class="btn-sec" id="btnPwaUpdateClose" aria-label="Cerrar aviso de actualización">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- iOS install instructions -->
+  <div class="modal-overlay" id="iosInstallModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span class="modal-title">Instalar en iPhone / iPad</span>
+        <button type="button" class="close-btn" id="btnCloseIosInstall" aria-label="Cerrar">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <ol class="pwa-ios-steps">
+          <li>Abre esta página en <strong>Safari</strong>.</li>
+          <li>Toca el botón <strong>Compartir</strong> (cuadrado con flecha hacia arriba).</li>
+          <li>Elige <strong>"Agregar a pantalla de inicio"</strong>.</li>
+          <li>Confirma con <strong>"Agregar"</strong>.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       "use strict";
@@ -1376,7 +1496,7 @@
       var HISTORY_KEY = "pasoactivo_v2_history";
 
       // Sincronizar con el archivo VERSION al publicar (ver AGENTS.md §10).
-      var APP_VERSION = "1.0.2";
+      var APP_VERSION = "1.1.0";
 
       var PRESETS = {
         lvl1: { name: "Nivel 1", runMin: 1, walkMin: 2, rounds: 5 },
@@ -1453,6 +1573,10 @@
       var resetArmTimer = null;
       var resetArmed = false;
       var bgAudioEl = null;
+      var deferredInstallPrompt = null;
+      var swRegistration = null;
+      var swRefreshing = false;
+      var swUpdatePending = false;
 
       var el = {
         metaThemeColor: document.getElementById("metaThemeColor"),
@@ -1509,6 +1633,15 @@
         gpsModal: document.getElementById("gpsModal"),
         btnCloseGpsModal: document.getElementById("btnCloseGpsModal"),
         btnModalFixGps: document.getElementById("btnModalFixGps"),
+        pwaInstallBanner: document.getElementById("pwaInstallBanner"),
+        pwaInstallText: document.getElementById("pwaInstallText"),
+        btnPwaInstall: document.getElementById("btnPwaInstall"),
+        btnPwaInstallClose: document.getElementById("btnPwaInstallClose"),
+        pwaUpdateBanner: document.getElementById("pwaUpdateBanner"),
+        btnPwaUpdate: document.getElementById("btnPwaUpdate"),
+        btnPwaUpdateClose: document.getElementById("btnPwaUpdateClose"),
+        iosInstallModal: document.getElementById("iosInstallModal"),
+        btnCloseIosInstall: document.getElementById("btnCloseIosInstall"),
         modalGpsState: document.getElementById("modalGpsState"),
         modalGpsCoords: document.getElementById("modalGpsCoords"),
         btnExportCsv: document.getElementById("btnExportCsv"),
@@ -2581,6 +2714,28 @@
         if (e.target === el.gpsModal) closeGpsModal();
       });
 
+      el.btnPwaInstallClose.addEventListener("click", function () {
+        el.pwaInstallBanner.classList.remove("is-visible");
+        try { localStorage.setItem("pasoactivo_pwa_install_dismissed", "1"); } catch (e) {}
+      });
+      el.btnPwaUpdateClose.addEventListener("click", function () {
+        el.pwaUpdateBanner.classList.remove("is-visible");
+      });
+      el.btnPwaUpdate.addEventListener("click", function () {
+        swUpdatePending = true;
+        try {
+          if (swRegistration && swRegistration.waiting) {
+            swRegistration.waiting.postMessage({ type: "SKIP_WAITING" });
+            return;
+          }
+        } catch (e) {}
+        try { window.location.reload(); } catch (e) {}
+      });
+      el.btnCloseIosInstall.addEventListener("click", closeIosInstallModal);
+      el.iosInstallModal.addEventListener("click", function (e) {
+        if (e.target === el.iosInstallModal) closeIosInstallModal();
+      });
+
       el.btnExportCsv.addEventListener("click", function () {
         var lines = ["idx,evento,fase,ronda,segundos_transcurridos,timestamp,latitud,longitud,precision_m,tramo_m,acumulado_m"];
         state.waypoints.forEach(function (w) {
@@ -2664,19 +2819,118 @@
       }
       render();
       startLoop();
-    });
-
-    /* ========================================================================
-       PWA: registro del Service Worker (aislado: nunca debe bloquear la app)
-       ======================================================================== */
-    if ("serviceWorker" in navigator && location.protocol !== "file:") {
-      window.addEventListener("load", function () {
+      /* ========================================================================
+         PWA: instalación y actualización
+         ======================================================================== */
+      function isStandalone() {
         try {
-          navigator.serviceWorker.register("./sw.js").catch(function () {});
-        } catch (err) {}
-      });
-    }
+          if (window.matchMedia("(display-mode: standalone)").matches) return true;
+          if (window.matchMedia("(display-mode: fullscreen)").matches) return true;
+          if (window.navigator.standalone === true) return true;
+        } catch (e) {}
+        return false;
+      }
+
+      function isIos() {
+        try {
+          return /iphone|ipad|ipod/i.test(window.navigator.userAgent || "");
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function installDismissed() {
+        try { return localStorage.getItem("pasoactivo_pwa_install_dismissed") === "1"; } catch (e) { return false; }
+      }
+
+      function showInstallBanner() {
+        if (isStandalone() || installDismissed()) return;
+        el.pwaInstallBanner.classList.add("is-visible");
+      }
+
+      function hideInstallBanner() {
+        el.pwaInstallBanner.classList.remove("is-visible");
+      }
+
+      function openIosInstallModal() {
+        el.iosInstallModal.classList.add("open");
+      }
+
+      function closeIosInstallModal() {
+        el.iosInstallModal.classList.remove("open");
+      }
+
+      function showUpdateBanner() {
+        el.pwaUpdateBanner.classList.add("is-visible");
+      }
+
+      if (!isStandalone()) {
+        if (isIos()) {
+          showInstallBanner();
+          el.btnPwaInstall.addEventListener("click", openIosInstallModal);
+        } else {
+          window.addEventListener("beforeinstallprompt", function (e) {
+            try { e.preventDefault(); } catch (err) {}
+            deferredInstallPrompt = e;
+            showInstallBanner();
+          });
+          el.btnPwaInstall.addEventListener("click", function () {
+            if (!deferredInstallPrompt) {
+              openIosInstallModal();
+              return;
+            }
+            try {
+              deferredInstallPrompt.prompt();
+              var choice = deferredInstallPrompt.userChoice;
+              if (choice && typeof choice.then === "function") {
+                choice.then(function (result) {
+                  deferredInstallPrompt = null;
+                  if (result && result.outcome === "accepted") hideInstallBanner();
+                }).catch(function () {});
+              } else {
+                deferredInstallPrompt = null;
+              }
+            } catch (e) {}
+          });
+        }
+
+        window.addEventListener("appinstalled", function () {
+          deferredInstallPrompt = null;
+          hideInstallBanner();
+        });
+      }
+
+      if ("serviceWorker" in navigator && location.protocol !== "file:") {
+        window.addEventListener("load", function () {
+          try {
+            navigator.serviceWorker.register("./sw.js").then(function (reg) {
+              swRegistration = reg;
+              try { reg.update(); } catch (e) {}
+              if (reg.waiting && navigator.serviceWorker.controller) {
+                showUpdateBanner();
+              }
+              reg.addEventListener("updatefound", function () {
+                var newSW = reg.installing;
+                if (!newSW) return;
+                newSW.addEventListener("statechange", function () {
+                  if (newSW.state === "installed" && navigator.serviceWorker.controller) {
+                    showUpdateBanner();
+                  }
+                });
+              });
+            }).catch(function () {});
+            navigator.serviceWorker.addEventListener("controllerchange", function () {
+              if (!swUpdatePending) return;
+              if (swRefreshing) return;
+              swRefreshing = true;
+              try { window.location.reload(); } catch (e) {}
+            });
+          } catch (err) {}
+        });
+      }
+    });
   </script>
 </body>
 </html>
+
 
