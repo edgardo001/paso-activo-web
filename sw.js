@@ -81,10 +81,14 @@ self.addEventListener("fetch", function (event) {
     event.respondWith(
       fetch(request)
         .then(function (response) {
-          var copy = response.clone();
-          caches.open(CACHE_VERSION).then(function (cache) {
-            cache.put(request, copy);
-          });
+          // Solo se cachean respuestas correctas: guardar un 404/500 dejaría
+          // la app sirviendo un error desde caché cuando vuelva la red.
+          if (response && response.ok) {
+            var copy = response.clone();
+            caches.open(CACHE_VERSION).then(function (cache) {
+              cache.put(request, copy);
+            });
+          }
           return response;
         })
         .catch(function () {
