@@ -21,7 +21,7 @@ Contexto operativo para cualquier agente que modifique este repositorio. Léelo 
 | `icon.svg` / `icon-*.png` / `apple-touch-icon.png` | Iconos. |
 | `_headers` | Cabeceras de Cloudflare Pages. |
 | `README.md`, `MEMORY.md` | Documentación. |
-| `docs/` | `arquitectura.md` (interno) y `despliegue.md` (publicación). |
+| `docs/` | Índice (`README.md`), `arquitectura.md` (interno) y `despliegue.md` (publicación). |
 
 ## 3. Comandos
 
@@ -85,6 +85,7 @@ El preset `custom` **no** genera calentamiento/enfriamiento: empieza en el prime
 - [ ] Si tocaste `sw.js`, desregistra el SW o usa "Update on reload" en DevTools y confirma que carga sin red.
 - [ ] Consola sin errores ni advertencias nuevas.
 - [ ] Sin scroll vertical/horizontal en viewport 360×640.
+- [ ] Documentación actualizada según el cambio (ver §11).
 
 ## 8. Despliegue
 
@@ -135,5 +136,28 @@ Al publicar una versión:
 | Ruptura de compatibilidad (breaking, `!`) | **MAJOR** |
 | Nueva funcionalidad (`feat`) | **MINOR** |
 | Corrección o ajuste (`fix`, `docs`, `perf`, …) | **PATCH** |
+
+## 11. Documentación viva
+
+La documentación forma parte del entregable. **No se acepta un cambio que deje la documentación desactualizada.** Índice y reglas completas: `docs/README.md`.
+
+| Archivo | Responsabilidad |
+|---|---|
+| `README.md` | Lo que ve quien usa el proyecto: funcionalidades, niveles, uso local, despliegue. |
+| `AGENTS.md` | Lo que necesita quien escribe código: reglas, estructura, comandos, chequeos. |
+| `MEMORY.md` | Lo que no debe redescubrirse: decisiones, esquemas, errores resueltos, bitácora. |
+| `docs/arquitectura.md` | Cómo funciona por dentro (flujos y diagramas Mermaid). |
+| `docs/despliegue.md` | Cómo se publica y cómo se depura producción. |
+| `CHANGELOG.md` | Qué cambió en cada versión. |
+
+Reglas:
+
+1. Actualiza el documento afectado **en el mismo commit/PR** que el cambio.
+2. `MEMORY.md` es acumulativa: añade entradas fechadas (`AAAA-MM-DD`), no reescribas el historial.
+3. No borres documentación sin migrar antes su contenido útil (así se retiró `RESUMEN.md` a `docs/`).
+4. Usa enlaces relativos, tablas y bloques Mermaid; todo debe renderizar en GitHub.
+5. Al cerrar una versión, verifica `VERSION`, `CHANGELOG.md` y que no queden secciones obsoletas.
+6. Revisión completa mínima cada trimestre (o al cerrar versión): enlaces, tablas, pasos y capturas.
+
 
 

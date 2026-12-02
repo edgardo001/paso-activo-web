@@ -21,4 +21,4 @@ Primera versión publicable.
 - Modo claro / oscuro y layout móvil a `100dvh`.
 - PWA instalable: `manifest.json`, `sw.js`, iconos y `apple-touch-icon`.
 - Despliegue estático para Cloudflare Pages con `_headers` y `.nojekyll`.
-- Documentación (`README`, `AGENTS`, `MEMORY`, `docs/`) y Conventional Commits con hook local.
+- Documentación (`README`, `AGENTS`, `MEMORY`, `docs/`) con índice en `docs/README.md`, Conventional Commits con hook local y protocolo de actualización.
