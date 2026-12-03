@@ -21,7 +21,7 @@ Contexto operativo para cualquier agente que modifique este repositorio. Léelo 
 | `icon.svg` / `icon-*.png` / `apple-touch-icon.png` | Iconos. |
 | `_headers` | Cabeceras de Cloudflare Pages. |
 | `README.md`, `MEMORY.md` | Documentación. |
-| `docs/` | Índice (`README.md`), `arquitectura.md` (interno) y `despliegue.md` (publicación). |
+| `docs/` | Índice (`README.md`), `arquitectura.md` (interno), `despliegue.md` (publicación) y `spects/` (planes y checklists de tareas). |
 
 ## 3. Comandos
 
@@ -158,6 +158,20 @@ Reglas:
 4. Usa enlaces relativos, tablas y bloques Mermaid; todo debe renderizar en GitHub.
 5. Al cerrar una versión, verifica `VERSION`, `CHANGELOG.md` y que no queden secciones obsoletas.
 6. Revisión completa mínima cada trimestre (o al cerrar versión): enlaces, tablas, pasos y capturas.
+
+## 12. Trabajo por tareas (`docs/spects/`) y ciclo EGM
+
+Para evitar pérdida de contexto, puntos ciegos y regresiones, todo trabajo no trivial sigue el ciclo **EGM (Elephant-Goldfish Model)** + registro en `docs/spects/`:
+
+1. **Planificación y revisión previa con EGM (antes de desarrollar)**:
+   - Crea o actualiza `docs/spects/AAAA-MM-DD-nombre.md` con el plan y su checklist de tareas (`- [ ] ...`).
+   - Revisa el plan/especificación con un subagente **Goldfish** (sin contexto previo de la conversación) para detectar supuestos ocultos o casos borde antes de escribir código.
+2. **Ejecución por tareas**:
+   - Al iniciar una tarea, márcala como `[/]` (en progreso) y, **apenas termine**, márcala como `[x]` antes de pasar a la siguiente.
+   - Si una sesión se interrumpe, el agente que retome debe leer primero el archivo activo en `docs/spects/` para continuar desde el último ítem completado.
+3. **Auditoría final con EGM (al terminar el desarrollo)**:
+   - Antes de dar por cerrado el trabajo, audita el código modificado con un subagente **Goldfish** sin contexto previo para verificar corrección, regresiones y posibles mejoras.
+
 
 
 

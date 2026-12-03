@@ -39,7 +39,7 @@ Registro persistente de decisiones, esquemas de datos y errores ya resueltos. Ac
 ### `pasoactivo_v2_history` — últimas 15 sesiones (array, más reciente primero)
 
 ```js
-{ id, date, preset, durationSec, distanceM, waypointsCount }
+{ id, date, startTime, endTime, preset, durationSec, distanceM, waypointsCount }
 ```
 
 Se recorta con `if (list.length > 15) list = list.slice(0, 15)`.
@@ -151,3 +151,30 @@ Registro cronológico e inmutable. Las entradas nuevas van al final.
 - Se corrige persistencia de hitos (se guardan al registrarse) y el SW solo cachea respuestas HTTP correctas.
 - Se añade celebración con confeti (120 piezas, animación CSS, sin dependencias) al completar el entrenamiento (1.0.2).
 - Se implementa banner de instalación PWA (eforeinstallprompt + instrucciones iOS) y banner de actualización del SW (1.1.0).
+
+## 11. Deuda técnica
+
+Registro de mejoras pendientes con impacto técnico o de producto. No borrar entradas: al resolver, completar Fecha de cierre y anotar la resolución.
+
+| ID | Deuda | Criticidad | Fecha de creación | Fecha de cierre | Estado | Notas |
+|---|---|---|---|---|---|---|
+| DT-001 | Pantalla de bienvenida para usuarios nuevos | Media | 2026-12-02 | 2026-12-02 | Cerrada | Modal de bienvenida en primer ingreso, con botón "Ver bienvenida" en Ajustes. Clave `pasoactivo_v2_welcome_seen` en localStorage. |
+
+### 2026-12-02 - Bienvenida y usabilidad del sidebar (1.2.0)
+
+- Se implementa DT-001: modal de bienvenida en primer ingreso, omisible y reabrible desde Ajustes.
+- Se añade indicador "Desliza para ver más" en el sidebar cuando hay contenido oculto por scroll.
+
+### 2026-12-03 — Mejoras tras pruebas en terreno (1.3.0)
+
+- **Audio y voz**: `AudioContext` compartido, onda `triangle` y ganancia `0.85` en `playTone()`/`playSuccess()` para superar el volumen de música; `speak()` evita encolar cuando `document.hidden` y ejecuta `resume()` en primer plano.
+- **Vibración**: patrones hápticos reforzados en inicio, pausa, reanudación, bloqueo y cambios de fase.
+- **UX en movimiento**: botón de bloqueo grande (`#btnStageLock`) en `timer-stage` y botón **Terminar** (`#btnFinish`) con confirmación en dos toques para guardar sesiones finalizadas antes de tiempo.
+- **Historial**: se registran y muestran `startTime` y `endTime` (`HH:MM`).
+- **GPS en segundo plano**: se reemplaza el filtro fijo `d <= 250 m` por un umbral dinámico basado en el tiempo entre lecturas (`Math.max(250, 50 + dtSec * 12)`) y se añade `computeWaypointDistanceM()` como respaldo al cerrar/guardar sesión.
+
+### 2026-12-03 — Flujo de trabajo por tareas y checklists (`docs/spects/`)
+
+- Se adopta el trabajo por tareas registradas en `docs/spects/AAAA-MM-DD-nombre.md` antes de implementar, marcando cada paso (`[/]` / `[x]`) al completarse para permitir reanudación ante interrupciones o relevo entre agentes.
+- Se establece como obligatorio el ciclo **EGM (Elephant-Goldfish Model)**: revisión previa del plan con subagente sin contexto antes de desarrollar, y auditoría final del código con subagente sin contexto al terminar.
+- Se documenta la regla en `AGENTS.md` (§12), `docs/spects/README.md` y `docs/README.md`, y se crea el primer plan/checklist en `docs/spects/2026-12-03-mejoras-egm.md`.

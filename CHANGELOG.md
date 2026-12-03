@@ -4,6 +4,31 @@ Todos los cambios notables de **PasoActivo**.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
+## [1.3.0] - 2026-12-03
+
+### Añadido
+
+- Botón de bloqueo de pantalla de mayor tamaño en el panel central (`timer-stage`), debajo del cronómetro y las sugerencias.
+- Botón **Terminar** con confirmación en dos toques para finalizar una sesión activa o pausada antes de tiempo y guardarla en el historial.
+- Registro y visualización de hora de inicio (`startTime`) y hora de término (`endTime`) en el historial de sesiones.
+
+### Mejorado
+
+- Señales sonoras (`playTone` y `playSuccess`) con `AudioContext` reutilizable, forma de onda `triangle` y ganancia `0.85` para escucharse sobre música con audífonos, además de patrones tonales diferenciados por fase.
+- `speak()` omite encolar locuciones si el documento está oculto/bloqueado (evitando bloqueos de `speechSynthesis`) y llama a `resume()` en primer plano.
+- Patrones hápticos (`navigator.vibrate`) reforzados en cambios de fase, inicio, pausa, reanudación, bloqueo y cuenta regresiva.
+
+### Corregido
+
+- Cálculo de distancia GPS en segundo plano: el umbral de salto ahora se ajusta dinámicamente según el tiempo transcurrido entre lecturas (`max(250, 50 + dt * 12)`) y se respalda con la suma de tramos entre waypoints válidos (`computeWaypointDistanceM`), evitando subcálculos tras bloqueos de pantalla.
+
+## [1.2.0] - 2026-12-02
+
+### Añadido
+
+- Pantalla de bienvenida para usuarios nuevos con explicación de la app y acceso desde Ajustes (DT-001).
+- Indicador de desplazamiento en el sidebar de Ajustes cuando hay más contenido.
+
 ## [1.1.0] - 2026-12-02
 
 ### Añadido

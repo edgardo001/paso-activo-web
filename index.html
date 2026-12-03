@@ -921,6 +921,26 @@
       user-select: none;
     }
 
+    .drawer-scroll-hint {
+      position: sticky;
+      bottom: -16px;
+      margin: 0 -16px calc(-1 * max(16px, env(safe-area-inset-bottom)));
+      padding: 18px 16px max(12px, env(safe-area-inset-bottom));
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: linear-gradient(to bottom, rgba(0,0,0,0), var(--bg-drawer) 45%);
+      pointer-events: none;
+    }
+
+    .drawer-scroll-hint.is-visible {
+      display: flex;
+    }
+
     /* ==========================================================================
        7. GPS & HISTORY MODAL
        ========================================================================== */
@@ -1370,9 +1390,21 @@
         </svg>
         <span>Fijar GPS</span>
       </button>
+      <button type="button" class="btn-sec tool-wide" id="btnShowWelcome">
+        <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="16" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+        <span>Ver bienvenida</span>
+      </button>
     </div>
 
     <p class="app-version">PasoActivo <span id="appVersion"></span></p>
+    <div class="drawer-scroll-hint" id="drawerScrollHint" aria-hidden="true">
+      <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      <span>Desliza para ver más</span>
+    </div>
   </aside>
 
   <!-- GPS & History Modal -->
@@ -1441,6 +1473,35 @@
     </div>
   </div>
 
+  <!-- Welcome modal -->
+  <div class="modal-overlay" id="welcomeModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span class="modal-title">Bienvenido a PasoActivo</span>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0 0 10px;font-size:0.84rem;line-height:1.55;color:var(--text-muted);">
+          Tu entrenador de intervalos de running, simple y privado. Funciona offline y no necesita cuenta.
+        </p>
+        <div style="display:grid;gap:8px;">
+          <div style="background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:12px;padding:10px 12px;">
+            <div style="font-weight:700;font-size:0.82rem;margin-bottom:2px;">Para qué sirve</div>
+            <div style="font-size:0.76rem;color:var(--text-muted);line-height:1.45;">Alterna trote y caminata con niveles guiados, avisos de voz/tono y registro de tu sesión.</div>
+          </div>
+          <div style="background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:12px;padding:10px 12px;">
+            <div style="font-weight:700;font-size:0.82rem;margin-bottom:2px;">Cómo empezar</div>
+            <div style="font-size:0.76rem;color:var(--text-muted);line-height:1.45;">Elige un nivel en Ajustes, pulsa INICIAR y sigue las fases. El GPS es opcional; si lo niegas, el cronómetro funciona igual.</div>
+          </div>
+          <div style="background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:12px;padding:10px 12px;">
+            <div style="font-weight:700;font-size:0.82rem;margin-bottom:2px;">Consejo útil</div>
+            <div style="font-size:0.76rem;color:var(--text-muted);line-height:1.45;">Activa "Ida y Vuelta" para recibir un aviso al 50 % del tiempo y saber cuándo regresar.</div>
+          </div>
+        </div>
+        <button type="button" class="btn-primary" id="btnWelcomeClose" style="width:100%;margin-top:12px;">Comenzar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- PWA install banner -->
   <div class="pwa-banner" id="pwaInstallBanner" role="status" aria-live="polite">
     <div class="pwa-banner-text">
@@ -1494,9 +1555,10 @@
 
       var STORAGE_KEY = "pasoactivo_v2_state";
       var HISTORY_KEY = "pasoactivo_v2_history";
+      var WELCOME_KEY = "pasoactivo_v2_welcome_seen";
 
       // Sincronizar con el archivo VERSION al publicar (ver AGENTS.md §10).
-      var APP_VERSION = "1.1.0";
+      var APP_VERSION = "1.2.0";
 
       var PRESETS = {
         lvl1: { name: "Nivel 1", runMin: 1, walkMin: 2, rounds: 5 },
@@ -1598,6 +1660,7 @@
         btnCloseSettings: document.getElementById("btnCloseSettings"),
         drawerBackdrop: document.getElementById("drawerBackdrop"),
         settingsDrawer: document.getElementById("settingsDrawer"),
+        drawerScrollHint: document.getElementById("drawerScrollHint"),
         appVersion: document.getElementById("appVersion"),
         teleDist: document.getElementById("teleDist"),
         teleNext: document.getElementById("teleNext"),
@@ -1630,6 +1693,9 @@
         btnTestHaptics: document.getElementById("btnTestHaptics"),
         btnTestAudio: document.getElementById("btnTestAudio"),
         btnPingGps: document.getElementById("btnPingGps"),
+        btnShowWelcome: document.getElementById("btnShowWelcome"),
+        welcomeModal: document.getElementById("welcomeModal"),
+        btnWelcomeClose: document.getElementById("btnWelcomeClose"),
         gpsModal: document.getElementById("gpsModal"),
         btnCloseGpsModal: document.getElementById("btnCloseGpsModal"),
         btnModalFixGps: document.getElementById("btnModalFixGps"),
@@ -2480,9 +2546,18 @@
         render();
       }
 
+      function updateDrawerScrollHint() {
+        var d = el.settingsDrawer;
+        var h = el.drawerScrollHint;
+        if (!d || !h) return;
+        var canScroll = d.scrollHeight - d.scrollTop - d.clientHeight > 8;
+        h.classList.toggle("is-visible", canScroll);
+      }
+
       function openDrawer() {
         el.drawerBackdrop.classList.add("open");
         el.settingsDrawer.classList.add("open");
+        setTimeout(updateDrawerScrollHint, 60);
       }
 
       function closeDrawer() {
@@ -2538,6 +2613,15 @@
 
       function closeGpsModal() {
         el.gpsModal.classList.remove("open");
+      }
+
+      function openWelcomeModal() {
+        el.welcomeModal.classList.add("open");
+      }
+
+      function closeWelcomeModal() {
+        el.welcomeModal.classList.remove("open");
+        try { localStorage.setItem(WELCOME_KEY, "1"); } catch (e) {}
       }
 
       function triggerDownload(filename, content, mime) {
@@ -2598,6 +2682,8 @@
       el.btnOpenSettings.addEventListener("click", openDrawer);
       el.btnCloseSettings.addEventListener("click", closeDrawer);
       el.drawerBackdrop.addEventListener("click", closeDrawer);
+      el.settingsDrawer.addEventListener("scroll", updateDrawerScrollHint);
+      window.addEventListener("resize", updateDrawerScrollHint);
 
       el.btnStartPause.addEventListener("click", toggleStartPause);
       el.btnPrev.addEventListener("click", function () { jumpSegment(-1); });
@@ -2736,6 +2822,15 @@
         if (e.target === el.iosInstallModal) closeIosInstallModal();
       });
 
+      el.btnWelcomeClose.addEventListener("click", closeWelcomeModal);
+      el.welcomeModal.addEventListener("click", function (e) {
+        if (e.target === el.welcomeModal) closeWelcomeModal();
+      });
+      el.btnShowWelcome.addEventListener("click", function () {
+        closeDrawer();
+        openWelcomeModal();
+      });
+
       el.btnExportCsv.addEventListener("click", function () {
         var lines = ["idx,evento,fase,ronda,segundos_transcurridos,timestamp,latitud,longitud,precision_m,tramo_m,acumulado_m"];
         state.waypoints.forEach(function (w) {
@@ -2819,6 +2914,12 @@
       }
       render();
       startLoop();
+      try {
+        if (localStorage.getItem(WELCOME_KEY) !== "1") {
+          openWelcomeModal();
+        }
+      } catch (e) {}
+
       /* ========================================================================
          PWA: instalación y actualización
          ======================================================================== */
@@ -2932,5 +3033,6 @@
   </script>
 </body>
 </html>
+
 
 
