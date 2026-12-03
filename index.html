@@ -249,10 +249,25 @@
       border-radius: 12px;
       padding: 8px 10px;
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 6px;
+      /* 5 columnas ajustadas a su contenido: con 1fr iguales, a 320 px se
+         recortaban "0.00 km" y "Trote 1m". */
+      grid-template-columns: repeat(5, auto);
+      justify-content: space-between;
+      column-gap: 4px;
+      row-gap: 6px;
       text-align: center;
       flex-shrink: 0;
+    }
+
+    /* Ítem de telemetría pulsable (Kcal): mismo aspecto que los demás */
+    .tele-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      margin: 0;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
     }
 
     .tele-item {
@@ -280,6 +295,22 @@
 
     .tele-val.turn-active {
       color: var(--turn-text);
+    }
+
+    /* Pantallas muy estrechas (≈320 px): 5 columnas solo caben con letra algo menor */
+    @media (max-width: 340px) {
+      .telemetry-bar {
+        padding: 8px 8px;
+      }
+
+      .tele-label {
+        font-size: 0.6rem;
+        letter-spacing: 0.02em;
+      }
+
+      .tele-val {
+        font-size: 0.78rem;
+      }
     }
 
     /* ==========================================================================
@@ -1059,6 +1090,21 @@
       width: 100%;
     }
 
+    .weight-grid .weight-note {
+      grid-column: span 2;
+      margin: 0;
+      font-size: 0.68rem;
+      line-height: 1.35;
+      color: var(--text-muted);
+      text-align: left;
+      justify-self: stretch;
+    }
+
+    .weight-grid .weight-note.is-error {
+      color: var(--accent-danger);
+      font-weight: 700;
+    }
+
     .custom-field input {
       width: 100%;
       background: var(--bg-elevated);
@@ -1155,6 +1201,26 @@
     .btn-sec.toggle-disabled {
       opacity: 0.5;
       cursor: not-allowed;
+    }
+
+    .app-credit {
+      margin: 2px 0 0;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      opacity: 0.8;
+    }
+
+    .app-credit a {
+      color: inherit;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .app-credit a:hover,
+    .app-credit a:focus-visible {
+      color: var(--text-main);
     }
 
     .app-version {
@@ -1337,6 +1403,25 @@
       display: none;
     }
 
+    .hist-limit-note {
+      margin: -2px 0 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--accent-warmup);
+    }
+
+    .hist-limit-note:empty {
+      display: none;
+    }
+
+    .btn-sec.share-all-btn {
+      flex-direction: row;
+      gap: 8px;
+      width: 100%;
+      font-size: 0.8rem;
+    }
+
     .export-row {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1425,7 +1510,8 @@
 
     .hist-actions {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      /* 6 acciones en 2 filas de 3: con 6 columnas no caben los textos a 320 px */
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 4px;
     }
 
@@ -1574,16 +1660,16 @@
       </div>
       <div class="tele-item">
         <div class="tele-label">Ritmo</div>
-        <div class="tele-val" id="telePace">--:-- /km</div>
+        <div class="tele-val" id="telePace">--:--</div>
       </div>
       <div class="tele-item">
         <div class="tele-label" id="teleTurnTitle">Duración</div>
         <div class="tele-val" id="teleTurnVal">25:00</div>
       </div>
-      <div class="tele-item">
-        <div class="tele-label">Ritmo</div>
-        <div class="tele-val" id="telePace">--:--</div>
-      </div>
+      <button type="button" class="tele-item tele-btn" id="teleKcalBtn" title="Configura tu peso en Ajustes para estimar las calorías" aria-label="Kcal: sin peso configurado. Abrir Ajustes">
+        <div class="tele-label">Kcal</div>
+        <div class="tele-val" id="teleKcal">--</div>
+      </button>
     </section>
 
     <!-- Main Focused Timer -->
@@ -1758,6 +1844,17 @@
     </div>
 
     <div class="cfg-section">
+      <span class="cfg-label">Perfil</span>
+      <div class="custom-grid weight-grid">
+        <div class="custom-field">
+          <label for="inpWeight">Peso (kg)</label>
+          <input type="text" id="inpWeight" inputmode="decimal" autocomplete="off" maxlength="5" placeholder="--" />
+        </div>
+        <p class="weight-note" id="weightNote" aria-live="polite">Para estimar calorías (aprox. ±20–30 %). Solo se guarda en este teléfono.</p>
+      </div>
+    </div>
+
+    <div class="cfg-section">
       <span class="cfg-label">Opciones y Apariencia</span>
 
       <label class="toggle-row" for="chkLightTheme">
@@ -1802,6 +1899,15 @@
           <span class="toggle-sub">Audio silencioso + pantalla bloqueo</span>
         </div>
         <input type="checkbox" id="chkKeepBg" class="hidden-input" checked />
+        <span class="switch-box"></span>
+      </label>
+
+      <label class="toggle-row" for="chkAnalytics">
+        <div class="toggle-info">
+          <span class="toggle-title">Estadísticas de uso anónimas</span>
+          <span class="toggle-sub">Google Analytics para mejorar la app. Sin GPS, peso ni datos personales. Desactivado por defecto.</span>
+        </div>
+        <input type="checkbox" id="chkAnalytics" class="hidden-input" />
         <span class="switch-box"></span>
       </label>
     </div>
@@ -1861,9 +1967,18 @@
         </svg>
         <span>Ver bienvenida</span>
       </button>
+      <button type="button" class="btn-sec tool-wide" id="btnForceUpdate" title="Descarga de nuevo la última versión de la app. Tu historial y tus ajustes se conservan.">
+        <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <polyline points="1 20 1 14 7 14"></polyline>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+        </svg>
+        <span id="forceUpdateLabel" aria-live="polite">Forzar actualización</span>
+      </button>
     </div>
 
     <p class="app-version">PasoActivo <span id="appVersion"></span></p>
+    <p class="app-credit">Creado por <a href="https://edgardovasquez.cl" target="_blank" rel="noopener noreferrer">Edgardo Vasquez</a></p>
     <div class="drawer-scroll-hint" id="drawerScrollHint" aria-hidden="true">
       <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
       <span>Desliza para ver más</span>
@@ -1930,13 +2045,25 @@
           </button>
         </div>
 
+        <button type="button" class="btn-sec share-all-btn" id="btnShareAll">
+          <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="18" cy="5" r="3"></circle>
+            <circle cx="6" cy="12" r="3"></circle>
+            <circle cx="18" cy="19" r="3"></circle>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+          </svg>
+          <span id="shareAllLabel">Compartir historial completo (para IA)</span>
+        </button>
+
         <div>
           <div class="cfg-label" style="margin-bottom:6px;">Hitos de la Sesión Actual (<span id="hitoCount">0</span>)</div>
           <div class="hito-list" id="hitoList"></div>
         </div>
 
         <div>
-          <div class="cfg-label" style="margin-bottom:6px;">Historial Guardado</div>
+          <div class="cfg-label" style="margin-bottom:6px;">Historial Guardado (<span id="histCount">0</span> de <span id="histMax">60</span>)</div>
+          <p class="hist-limit-note" id="histLimitNote" aria-live="polite"></p>
           <div class="hist-list" id="historyList"></div>
         </div>
       </div>
@@ -2195,6 +2322,11 @@
         waterMlPorToque: 100,
         waterMlDesdeRelleno: null, // null = estado anterior a los rellenos; normalizeWater() lo deriva
         waterRellenos: 0,
+        weightKg: null,          // kg; null = sin configurar (no se muestran calorías)
+        finishedVo2Min: null,    // esfuerzo de la sesión terminada (ml/kg), congelado al terminar
+        finishedKcalMethod: null,
+        finishedSessionId: null, // id de la entrada de historial de la última sesión terminada
+        analyticsConsent: false, // estadísticas de uso (GA4): solo si la persona lo activa
         waypoints: []
       };
 
@@ -2248,6 +2380,10 @@
         teleNext: document.getElementById("teleNext"),
         teleTurnTitle: document.getElementById("teleTurnTitle"),
         teleTurnVal: document.getElementById("teleTurnVal"),
+        teleKcal: document.getElementById("teleKcal"),
+        teleKcalBtn: document.getElementById("teleKcalBtn"),
+        inpWeight: document.getElementById("inpWeight"),
+        weightNote: document.getElementById("weightNote"),
         phaseBadge: document.getElementById("phaseBadge"),
         roundIndicator: document.getElementById("roundIndicator"),
         clockDigits: document.getElementById("clockDigits"),
@@ -2272,6 +2408,7 @@
         chkRoundTrip: document.getElementById("chkRoundTrip"),
         chkOledLock: document.getElementById("chkOledLock"),
         chkKeepBg: document.getElementById("chkKeepBg"),
+        chkAnalytics: document.getElementById("chkAnalytics"),
         chkHaptics: document.getElementById("chkHaptics"),
         hapticsRow: document.getElementById("hapticsRow"),
         hapticsSub: document.getElementById("hapticsSub"),
@@ -2280,6 +2417,8 @@
         btnTestAudio: document.getElementById("btnTestAudio"),
         btnPingGps: document.getElementById("btnPingGps"),
         btnShowWelcome: document.getElementById("btnShowWelcome"),
+        btnForceUpdate: document.getElementById("btnForceUpdate"),
+        forceUpdateLabel: document.getElementById("forceUpdateLabel"),
         welcomeModal: document.getElementById("welcomeModal"),
         btnWelcomeClose: document.getElementById("btnWelcomeClose"),
         gpsModal: document.getElementById("gpsModal"),
@@ -2319,6 +2458,11 @@
         modalGpsCoords: document.getElementById("modalGpsCoords"),
         btnExportCsv: document.getElementById("btnExportCsv"),
         btnExportJson: document.getElementById("btnExportJson"),
+        btnShareAll: document.getElementById("btnShareAll"),
+        histCount: document.getElementById("histCount"),
+        histMax: document.getElementById("histMax"),
+        histLimitNote: document.getElementById("histLimitNote"),
+        shareAllLabel: document.getElementById("shareAllLabel"),
         btnExportGpx: document.getElementById("btnExportGpx"),
         btnCopySummary: document.getElementById("btnCopySummary"),
         copyBtnLabel: document.getElementById("copyBtnLabel"),
@@ -2994,7 +3138,7 @@
         }
       }
 
-      function recordWaypoint(eventType, seg, elapsedSec) {
+      function recordWaypoint(eventType, seg, elapsedSec, extra) {
         var prevDist = state.waypoints.length > 0 ? state.waypoints[state.waypoints.length - 1].cumDistM : 0;
         var splitDist = Math.max(0, state.distanceMeters - prevDist);
         state.waypoints.push({
@@ -3010,6 +3154,12 @@
           splitDistM: Math.round(splitDist),
           cumDistM: Math.round(state.distanceMeters)
         });
+        if (extra) {
+          var wpNew = state.waypoints[state.waypoints.length - 1];
+          for (var ek in extra) {
+            if (Object.prototype.hasOwnProperty.call(extra, ek)) wpNew[ek] = extra[ek];
+          }
+        }
         // Persistir de inmediato: sin esto, recargar la página a mitad de sesión
         // (p. ej. con GPS denegado) descartaría los hitos ya registrados.
         saveState();
@@ -3099,11 +3249,480 @@
         try {
           var raw = localStorage.getItem(HISTORY_KEY);
           var list = raw ? JSON.parse(raw) : [];
-          if (!Array.isArray(list) || !list[0]) return;
+          if (!Array.isArray(list) || !list[0] || list[0].id !== state.finishedSessionId) return;
           list[0].waterMlConsumidos = state.waterMlConsumidos;
           list[0].waterMlTotal = state.waterMlTotal;
           list[0].waterRellenos = state.waterRellenos;
           localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+        } catch (e) {}
+      }
+
+      /* ========================================================================
+         CALORÍAS ESTIMADAS (ver docs/spects/2026-12-03-calorias.md)
+         Derivado de los hitos y de los segmentos del plan: sin contador de tiempo.
+         Esfuerzo = Σ VO2·min (ml/kg), independiente del peso.
+         kcal (brutas) = esfuerzo · peso · 5 / 1000.
+         ======================================================================== */
+      var WEIGHT_MIN_KG = 30;
+      var WEIGHT_MAX_KG = 250;
+      var KCAL_MET = { run: 7.0, walk: 4.3, warmup: 3.5, cooldown: 3.0 }; // Compendium
+      var KCAL_SPEED_MIN = 50;        // m/min: por debajo, parada o GPS perdido -> MET
+      var KCAL_SPEED_MAX = 300;       // m/min (18 km/h): por encima, salto de GPS -> MET
+      var KCAL_RUN_EQ_FROM = 134;     // m/min: desde aquí, ecuación ACSM de carrera
+      var KCAL_WALK_EQ_UNTIL = 100;   // m/min: hasta aquí, ecuación de caminata; entre ambos decide la fase
+      var KCAL_MIN_GPS_SEC = 30;
+      var KCAL_MIN_GPS_DIST = 30;
+      var WP_JUMP_EVENTS = { SALTAR_SIGUIENTE: true, VOLVER_ANTERIOR: true };
+      var WP_MARK_EVENTS = { CAMBIO_FASE: true, PUNTO_RETORNO: true };
+
+      function normalizeWeight() {
+        var w = Number(state.weightKg);
+        if (state.weightKg === null || state.weightKg === undefined || !isFinite(w) ||
+            w < WEIGHT_MIN_KG || w > WEIGHT_MAX_KG) {
+          state.weightKg = null; // nunca se inventa un peso
+          return;
+        }
+        state.weightKg = Math.round(w * 10) / 10;
+      }
+
+      // "72", "72.5" o "72,5" -> número; "" -> "vacío"; cualquier otra cosa -> null.
+      function parseWeightInput(text) {
+        var t = String(text === null || text === undefined ? "" : text).trim();
+        if (t === "") return "vacío";
+        if (!/^\d{2,3}(?:[.,]\d)?$/.test(t)) return null;
+        var n = Number(t.replace(",", "."));
+        if (!isFinite(n) || n < WEIGHT_MIN_KG || n > WEIGHT_MAX_KG) return null;
+        return Math.round(n * 10) / 10;
+      }
+
+      function parseWpTs(w) {
+        var t = w ? Date.parse(w.timestamp) : NaN;
+        return isFinite(t) ? t : null;
+      }
+
+      function addEffortInterval(res, p0, p1, distM, segs) {
+        var dur = p1 - p0;
+        if (dur <= 0) return;
+        var speed = distM / (dur / 60);
+        var gpsOk = dur >= KCAL_MIN_GPS_SEC && distM >= KCAL_MIN_GPS_DIST &&
+          speed >= KCAL_SPEED_MIN && speed <= KCAL_SPEED_MAX;
+        for (var i = 0; i < segs.length; i++) {
+          var sg = segs[i];
+          var o = Math.min(p1, sg.endSec) - Math.max(p0, sg.startSec);
+          if (o <= 0) continue;
+          var bt = res.byType[sg.type] || (res.byType[sg.type] = { sec: 0, distM: 0, gpsSec: 0, vo2Min: 0 });
+          bt.sec += o;
+          bt.distM += distM * (o / dur);
+          var vo2;
+          if (gpsOk) {
+            var useRun = speed >= KCAL_RUN_EQ_FROM || (speed >= KCAL_WALK_EQ_UNTIL && sg.type === "run");
+            vo2 = useRun ? 0.2 * speed + 3.5 : 0.1 * speed + 3.5;
+            res.gpsSec += o;
+            bt.gpsSec += o;
+          } else {
+            vo2 = (KCAL_MET[sg.type] || 3.5) * 3.5;
+            res.metSec += o;
+          }
+          res.vo2Min += vo2 * (o / 60);
+          bt.vo2Min += vo2 * (o / 60);
+        }
+      }
+
+      // Recorre los hitos y devuelve { vo2Min, gpsSec, metSec, method }.
+      function computeSessionEffort() {
+        var res = { vo2Min: 0, gpsSec: 0, metSec: 0, method: "tiempo", byType: {} };
+        if (!segments.length || state.status === "idle") return res;
+        var src = state.waypoints || [];
+        var pts = [];
+        for (var i = 0; i < src.length; i++) {
+          var w = src[i];
+          if (!w || typeof w.elapsedSec !== "number" || !isFinite(w.elapsedSec)) continue;
+          var last = pts[pts.length - 1];
+          // Hitos de recuperación tras pantalla bloqueada: mismo instante -> quedarse con el último.
+          if (last && WP_MARK_EVENTS[w.event] && WP_MARK_EVENTS[last.event] && last.timestamp === w.timestamp) {
+            pts[pts.length - 1] = w;
+            continue;
+          }
+          pts.push(w);
+        }
+        if (!pts.length && state.status === "running") {
+          pts.push({ event: "INICIO", elapsedSec: 0, cumDistM: 0, timestamp: null });
+        }
+        if (state.status === "running") {
+          pts.push({ event: "VIVO", elapsedSec: getElapsedSec(), cumDistM: Math.round(state.distanceMeters), timestamp: null });
+        }
+
+        var paused = false;
+        var cursor = null;
+        for (var j = 0; j < pts.length - 1; j++) {
+          var a = pts[j];
+          var b = pts[j + 1];
+          if (a.event === "PAUSA") paused = true;
+          else if (a.event === "REANUDAR" || a.event === "INICIO") paused = false;
+          cursor = cursor === null || WP_JUMP_EVENTS[a.event] ? a.elapsedSec : Math.max(cursor, a.elapsedSec);
+          if (paused || a.event === "FIN_SESION") continue;
+          var p0 = cursor;
+          var p1;
+          if (WP_JUMP_EVENTS[b.event]) {
+            if (typeof b.fromSec === "number" && isFinite(b.fromSec)) {
+              p1 = b.fromSec;
+            } else {
+              var ta = parseWpTs(a);
+              var tb = parseWpTs(b);
+              p1 = ta !== null && tb !== null ? p0 + Math.max(0, (tb - ta) / 1000) : p0;
+            }
+          } else {
+            p1 = b.elapsedSec;
+          }
+          p1 = Math.min(Math.max(p1, p0), totalDurationSec);
+          if (p1 <= p0) continue;
+          var dist = Math.max(0, (b.cumDistM || 0) - (a.cumDistM || 0));
+          addEffortInterval(res, p0, p1, dist, segments);
+        }
+        res.method = res.gpsSec > 0 && res.metSec > 0 ? "mixto" : (res.gpsSec > 0 ? "gps" : "tiempo");
+        return res;
+      }
+
+      function getCurrentEffort() {
+        if (state.status === "finished" && typeof state.finishedVo2Min === "number") {
+          return { vo2Min: state.finishedVo2Min, method: state.finishedKcalMethod || "tiempo" };
+        }
+        return computeSessionEffort();
+      }
+
+      function kcalFromVo2Min(vo2Min, kg) {
+        if (typeof kg !== "number" || !isFinite(kg) || typeof vo2Min !== "number") return null;
+        return Math.round(vo2Min * kg * 5 / 1000);
+      }
+
+      function getCurrentKcal() {
+        if (state.weightKg === null) return null;
+        return kcalFromVo2Min(getCurrentEffort().vo2Min, state.weightKg);
+      }
+
+      var KCAL_METHOD_TEXT = { gps: "por velocidad GPS", tiempo: "por tiempo (sin GPS)", mixto: "GPS y tiempo" };
+
+      function updateKcalUi() {
+        if (!el.teleKcal) return;
+        var text;
+        var title;
+        if (state.weightKg === null) {
+          text = "--";
+          title = "Configura tu peso en Ajustes para estimar las calorías";
+        } else {
+          var eff = getCurrentEffort();
+          var kcal = kcalFromVo2Min(eff.vo2Min, state.weightKg);
+          text = String(kcal);
+          title = "Calorías estimadas (aprox. ±20–30 %), " + (KCAL_METHOD_TEXT[eff.method] || "por tiempo");
+        }
+        if (el.teleKcal.textContent !== text) el.teleKcal.textContent = text;
+        if (el.teleKcalBtn.title !== title) {
+          el.teleKcalBtn.title = title;
+          el.teleKcalBtn.setAttribute("aria-label", "Kcal: " + text + ". " + title);
+        }
+      }
+
+      // Con la sesión terminada, un cambio de peso actualiza la entrada recién guardada.
+      function syncFinishedSessionKcal() {
+        if (state.status !== "finished" || typeof state.finishedVo2Min !== "number") return;
+        try {
+          var raw = localStorage.getItem(HISTORY_KEY);
+          var list = raw ? JSON.parse(raw) : [];
+          // Solo la entrada de ESTA sesión (puede haberse eliminado del historial).
+          if (!Array.isArray(list) || !list[0] || list[0].id !== state.finishedSessionId) return;
+          list[0].kcal = kcalFromVo2Min(list[0].kcalVo2Min, state.weightKg);
+          applyWeightToAnalysis(list[0].analisis, state.weightKg);
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+        } catch (e) {}
+      }
+
+      function setWeightNote(text, isError) {
+        if (!el.weightNote) return;
+        el.weightNote.textContent = text;
+        el.weightNote.classList.toggle("is-error", !!isError);
+      }
+
+      var WEIGHT_NOTE_DEFAULT = "Para estimar calorías (aprox. ±20–30 %). Solo se guarda en este teléfono.";
+
+      function applyWeightInput() {
+        var parsed = parseWeightInput(el.inpWeight.value);
+        if (parsed === null) {
+          setWeightNote("Peso no válido: usa un valor entre " + WEIGHT_MIN_KG + " y " + WEIGHT_MAX_KG + " kg.", true);
+          el.inpWeight.value = state.weightKg === null ? "" : String(state.weightKg).replace(".", ",");
+          return;
+        }
+        state.weightKg = parsed === "vacío" ? null : parsed;
+        el.inpWeight.value = state.weightKg === null ? "" : String(state.weightKg).replace(".", ",");
+        setWeightNote(WEIGHT_NOTE_DEFAULT, false);
+        saveState();
+        syncFinishedSessionKcal();
+        updateKcalUi();
+      }
+
+      /* ========================================================================
+         ANÁLISIS PROCESADO Y EXPORTACIÓN PARA AGENTES DE IA
+         Cada sesión guarda un "analisis" con métricas ya calculadas (por fase),
+         para que un agente de IA no tenga que reinterpretar los hitos crudos.
+         ======================================================================== */
+      var ANALYSIS_SCHEMA_VERSION = 1;
+      var PHASE_TYPE_NAMES = { warmup: "calentamiento", run: "trote", walk: "caminata", cooldown: "enfriamiento" };
+      var PHASE_ORDER = ["warmup", "run", "walk", "cooldown"];
+
+      function round1(n) { return Math.round(n * 10) / 10; }
+
+      function paceText(secPerKm) {
+        if (!secPerKm || !isFinite(secPerKm)) return null;
+        var m = Math.floor(secPerKm / 60);
+        var sRest = Math.round(secPerKm - m * 60);
+        if (sRest === 60) { m += 1; sRest = 0; }
+        return m + ":" + (sRest < 10 ? "0" : "") + sRest;
+      }
+
+      // Métricas de velocidad: solo si hay distancia suficiente para que tengan sentido.
+      function speedMetrics(sec, distM) {
+        if (!(sec > 0) || !(distM >= 30)) return { velocidad_kmh: null, ritmo_min_km: null };
+        return {
+          velocidad_kmh: round1((distM / 1000) / (sec / 3600)),
+          ritmo_min_km: paceText(sec / (distM / 1000))
+        };
+      }
+
+      function buildSessionAnalysis(effort, weightKg) {
+        var activeSec = 0;
+        var fases = [];
+        PHASE_ORDER.forEach(function (t) {
+          var bt = effort.byType[t];
+          if (!bt || bt.sec <= 0) return;
+          activeSec += bt.sec;
+          var sm = speedMetrics(bt.sec, bt.distM);
+          fases.push({
+            tipo: PHASE_TYPE_NAMES[t],
+            segundos: Math.round(bt.sec),
+            distancia_m: Math.round(bt.distM),
+            velocidad_kmh: sm.velocidad_kmh,
+            ritmo_min_km: sm.ritmo_min_km,
+            segundos_con_gps_valido: Math.round(bt.gpsSec),
+            esfuerzo_vo2_ml_kg: round1(bt.vo2Min),
+            kcal: kcalFromVo2Min(bt.vo2Min, weightKg)
+          });
+        });
+        var totalDist = 0;
+        fases.forEach(function (f) { totalDist += f.distancia_m; });
+        var sm = speedMetrics(activeSec, totalDist);
+        var vo2Rounded = round1(effort.vo2Min);
+        return {
+          version_esquema: ANALYSIS_SCHEMA_VERSION,
+          tiempo_activo_s: Math.round(activeSec),
+          tiempo_en_pausa_s: Math.round((state.totalPausedMs || 0) / 1000),
+          distancia_m: Math.round(totalDist),
+          velocidad_media_kmh: sm.velocidad_kmh,
+          ritmo_medio_min_km: sm.ritmo_min_km,
+          kcal_estimadas: kcalFromVo2Min(vo2Rounded, weightKg),
+          esfuerzo_vo2_ml_kg: vo2Rounded,
+          metodo_kcal: effort.method,
+          fases: fases
+        };
+      }
+
+      function currentPlanInfo() {
+        return {
+          nivel: PRESETS[state.preset] ? PRESETS[state.preset].name : "A medida",
+          trote_min: state.preset === "custom" ? state.runMin : null,
+          caminata_min: state.preset === "custom" ? state.walkMin : null,
+          rondas: state.preset === "custom" ? state.rounds : null,
+          sin_calentamiento: !!state.skipWarmup,
+          ida_y_vuelta: !!state.roundTrip,
+          duracion_planificada_s: totalDurationSec
+        };
+      }
+
+      // Con la sesión terminada, un cambio de peso recalcula las kcal guardadas (total y por fase).
+      function applyWeightToAnalysis(an, weightKg) {
+        if (!an) return;
+        an.kcal_estimadas = kcalFromVo2Min(an.esfuerzo_vo2_ml_kg, weightKg);
+        (an.fases || []).forEach(function (f) { f.kcal = kcalFromVo2Min(f.esfuerzo_vo2_ml_kg, weightKg); });
+      }
+
+      var KCAL_NOTE = "Calorías brutas estimadas con ecuaciones ACSM (por velocidad GPS) o MET del Compendium " +
+        "(por tiempo), margen aprox. ±20–30 %.";
+
+      var AI_EXPORT_DESCRIPTION =
+        "Registro de entrenamientos de intervalos de running (trote/caminata) de la app PasoActivo. " +
+        "Cada sesión trae 'analisis' con métricas ya procesadas: tiempo activo (sin pausas ni fases saltadas), " +
+        "distancia, velocidad y ritmo medios, y desglose por fase (calentamiento, trote, caminata, enfriamiento). " +
+        "Unidades en el nombre del campo (_s segundos, _m metros, _kmh km/h, ritmo en min:seg por km). " +
+        KCAL_NOTE + " 'hitos' es la traza cruda: eventos con posición en el plan (elapsedSec), hora ISO, " +
+        "coordenadas y distancia acumulada (cumDistM). 'duracion_plan_s' es la posición alcanzada en el plan " +
+        "e incluye las fases saltadas; usa 'analisis.tiempo_activo_s' para el tiempo real de ejercicio.";
+
+      function sessionForExport(h) {
+        return {
+          id: h.id,
+          fecha: h.date,
+          hora_inicio: h.startTime || null,
+          hora_fin: h.endTime || null,
+          nivel: h.preset,
+          plan: h.plan || null,
+          completada: h.completedFull !== false,
+          duracion_plan_s: h.durationSec,
+          distancia_total_m: h.distanceM,
+          analisis: h.analisis || null,
+          kcal_estimadas: typeof h.kcal === "number" ? h.kcal : null,
+          agua: typeof h.waterMlConsumidos === "number" ? {
+            bebida_ml: h.waterMlConsumidos,
+            capacidad_botella_ml: h.waterMlTotal || null,
+            rellenos: h.waterRellenos || 0
+          } : null,
+          hitos: h.waypoints || []
+        };
+      }
+
+      function buildAiExport(sessions) {
+        return {
+          app: "PasoActivo",
+          version_app: APP_VERSION,
+          version_esquema: ANALYSIS_SCHEMA_VERSION,
+          generado: new Date().toISOString(),
+          descripcion: AI_EXPORT_DESCRIPTION,
+          total_sesiones: sessions.length,
+          sesiones: sessions.map(sessionForExport)
+        };
+      }
+
+      // Resumen legible para chats (WhatsApp, Gemini...): una sesión con su desglose.
+      function sessionReportText(h) {
+        var lines = [histSummary(h)];
+        var an = h.analisis;
+        if (an) {
+          lines.push("Activo: " + formatTime(an.tiempo_activo_s) +
+            (an.ritmo_medio_min_km ? " | Ritmo medio: " + an.ritmo_medio_min_km + " min/km" : "") +
+            (an.velocidad_media_kmh ? " | " + an.velocidad_media_kmh + " km/h" : ""));
+          (an.fases || []).forEach(function (f) {
+            lines.push("- " + f.tipo + ": " + formatTime(f.segundos) +
+              (f.distancia_m ? ", " + (f.distancia_m / 1000).toFixed(2) + " km" : "") +
+              (f.ritmo_min_km ? ", " + f.ritmo_min_km + " min/km" : "") +
+              (typeof f.kcal === "number" ? ", ~" + f.kcal + " kcal" : ""));
+          });
+        }
+        return lines.join("\n");
+      }
+
+      function historyReportText(sessions) {
+        var head = "PasoActivo: " + sessions.length + (sessions.length === 1 ? " sesión" : " sesiones") +
+          ". Adjunto el detalle completo en JSON (métricas procesadas por fase y traza de hitos).";
+        var body = sessions.slice(0, 5).map(sessionReportText).join("\n\n");
+        return head + (body ? "\n\n" + body : "") + (sessions.length > 5 ? "\n\n(+" + (sessions.length - 5) + " sesiones más en el adjunto)" : "");
+      }
+
+      /* Compartir con apps del dispositivo (WhatsApp, Gemini, correo...) vía Web Share API.
+         Chrome Android no permite compartir archivos .json: se adjunta un .txt con el JSON
+         dentro, que los agentes de IA leen igual. Respaldo: descarga + copiar el texto. */
+      function shareExport(baseName, text, jsonObj, onStatus) {
+        var jsonText = JSON.stringify(jsonObj, null, 2);
+        var status = onStatus || function () {};
+        var fallback = function () {
+          triggerDownload(baseName + ".json", jsonText, "application/json");
+          status("Descargado");
+          copyText(text, function () { status("Descargado y resumen copiado"); });
+        };
+        try {
+          if (navigator.share) {
+            var file = null;
+            try {
+              file = new File([jsonText], baseName + ".txt", { type: "text/plain" });
+            } catch (e) { file = null; }
+            var data = { title: "PasoActivo", text: text };
+            var canFiles = false;
+            try { canFiles = !!(file && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { canFiles = false; }
+            if (canFiles) {
+              data.files = [file];
+            } else {
+              // Sin soporte para adjuntos: el JSON va dentro del texto para no perder los datos.
+              data.text = text + "\n\n" + jsonText;
+            }
+            navigator.share(data).then(function () {
+              status(canFiles ? "Compartido" : "Compartido (JSON en el texto)");
+              trackEvent("compartir_registro", { con_adjunto: canFiles });
+            }).catch(function (err) {
+              // AbortError = la persona cerró el panel: no es un error.
+              if (err && err.name === "AbortError") return;
+              fallback();
+            });
+            return;
+          }
+        } catch (e) {}
+        fallback();
+      }
+
+      /* ========================================================================
+         ESTADÍSTICAS DE USO (Google Analytics 4) — SOLO CON CONSENTIMIENTO
+         Desactivado por defecto (state.analyticsConsent). El script de Google se
+         inyecta solo si la persona lo activa en Ajustes y hay conexión; sin red
+         no hace nada y la app sigue 100 % offline. Nunca se envían GPS, peso ni
+         datos personales: solo vistas y eventos anónimos de uso.
+         ======================================================================== */
+      var GA_MEASUREMENT_ID = "G-HQ7V2L86TR";
+      var gaLoaded = false;
+      var gaPendingOnline = false;
+
+      function gaDisableFlagKey() { return "ga-disable-" + GA_MEASUREMENT_ID; }
+
+      function loadAnalytics() {
+        if (state.analyticsConsent !== true || gaLoaded) return;
+        try {
+          if (location.protocol !== "https:" && location.protocol !== "http:") return;
+          if (navigator.onLine === false) {
+            if (!gaPendingOnline) {
+              gaPendingOnline = true;
+              window.addEventListener("online", function onOnline() {
+                window.removeEventListener("online", onOnline);
+                gaPendingOnline = false;
+                loadAnalytics();
+              });
+            }
+            return;
+          }
+          window[gaDisableFlagKey()] = false;
+          window.dataLayer = window.dataLayer || [];
+          window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+          window.gtag("js", new Date());
+          window.gtag("config", GA_MEASUREMENT_ID, {
+            allow_google_signals: false,
+            allow_ad_personalization_signals: false,
+            app_version: APP_VERSION
+          });
+          var sc = document.createElement("script");
+          sc.async = true;
+          sc.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(GA_MEASUREMENT_ID);
+          sc.addEventListener("error", function () { gaLoaded = false; });
+          document.head.appendChild(sc);
+          gaLoaded = true;
+        } catch (e) {}
+      }
+
+      function disableAnalytics() {
+        try { window[gaDisableFlagKey()] = true; } catch (e) {}
+        // Borrar las cookies _ga* del dominio actual (y del dominio padre si aplica).
+        try {
+          var host = location.hostname;
+          var domains = ["", host, "." + host];
+          var parts = host.split(".");
+          if (parts.length > 2) domains.push("." + parts.slice(-2).join("."));
+          document.cookie.split(";").forEach(function (c) {
+            var name = c.split("=")[0].trim();
+            if (name.indexOf("_ga") !== 0) return;
+            domains.forEach(function (d) {
+              document.cookie = name + "=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/" + (d ? "; domain=" + d : "");
+            });
+          });
+        } catch (e) {}
+      }
+
+      // Evento anónimo; no hace nada si no hay consentimiento o GA no cargó.
+      function trackEvent(name, params) {
+        if (state.analyticsConsent !== true || !gaLoaded) return;
+        try {
+          if (typeof window.gtag === "function") window.gtag("event", name, params || {});
         } catch (e) {}
       }
 
@@ -3205,9 +3824,38 @@
         }
       }
 
+      // 60 sesiones ≈ 1 mes a 2 sesiones diarias. Una sesión típica ocupa ~7 KB
+      // (≈ 420 KB en total); el peor caso (plan A medida de 50 rondas, ~30 KB) cabe igual.
+      var HISTORY_MAX = 60;
+      var HISTORY_WARN_AT = 55;
+
+      // Guarda el historial; si el almacenamiento está lleno, descarta las sesiones más
+      // antiguas hasta que quepa. Así una sesión recién terminada nunca se pierde en silencio.
+      function saveHistoryList(list) {
+        var work = list.slice();
+        while (true) {
+          try {
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(work));
+            return work.length;
+          } catch (e) {
+            if (work.length <= 1) return 0;
+            work.pop();
+          }
+        }
+      }
+
       function setHistory(list) {
+        saveHistoryList(list);
+      }
+
+      // Pide al navegador que no desaloje los datos de la app cuando falte espacio.
+      function requestPersistentStorage() {
         try {
-          localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+          if (navigator.storage && typeof navigator.storage.persist === "function") {
+            navigator.storage.persisted().then(function (already) {
+              if (!already) return navigator.storage.persist();
+            }).catch(function () {});
+          }
         } catch (e) {}
       }
 
@@ -3231,6 +3879,7 @@
           " | Tiempo: " + formatTime(h.durationSec) +
           " | Distancia: " + (h.distanceM / 1000).toFixed(2) + " km" +
           " | Hitos: " + (h.waypointsCount || 0) +
+          (typeof h.kcal === "number" ? " | Calorías: ~" + h.kcal + " kcal" : "") +
           (typeof h.waterMlConsumidos === "number" ? " | Agua: " + h.waterMlConsumidos + " ml" +
             (h.waterRellenos > 0 ? " (" + h.waterRellenos + (h.waterRellenos === 1 ? " relleno)" : " rellenos)") : "") : "")
         );
@@ -3249,6 +3898,11 @@
           endTs = startTs + elapsed * 1000 + (state.totalPausedMs || 0);
           var wpDist = computeWaypointDistanceM(state.waypoints);
           var effectiveDist = Math.max(state.distanceMeters, wpDist);
+          // Esfuerzo congelado al terminar: luego el plan puede editarse y no debe alterarlo.
+          var effort = computeSessionEffort();
+          state.finishedVo2Min = Math.round(effort.vo2Min * 10) / 10;
+          state.finishedKcalMethod = effort.method;
+          state.finishedSessionId = endTs;
           list.unshift({
             id: endTs,
             date: new Date(endTs).toLocaleString("es-CL"),
@@ -3263,10 +3917,21 @@
             waterMlConsumidos: state.waterMlConsumidos,
             waterMlTotal: state.waterMlTotal,
             waterRellenos: state.waterRellenos,
+            kcal: kcalFromVo2Min(state.finishedVo2Min, state.weightKg),
+            kcalVo2Min: state.finishedVo2Min,
+            kcalMethod: state.finishedKcalMethod,
+            plan: currentPlanInfo(),
+            analisis: buildSessionAnalysis(effort, state.weightKg),
             waypoints: state.waypoints.slice()
           });
-          if (list.length > 15) list = list.slice(0, 15);
-          localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+          trackEvent("entrenamiento_terminado", {
+            nivel: list[0].preset,
+            completado: !!list[0].completedFull,
+            minutos_activos: list[0].analisis ? Math.round(list[0].analisis.tiempo_activo_s / 60) : null,
+            metodo_kcal: list[0].kcalMethod
+          });
+          if (list.length > HISTORY_MAX) list = list.slice(0, HISTORY_MAX);
+          saveHistoryList(list);
         } catch (e) {}
       }
 
@@ -3281,11 +3946,13 @@
         el.inpRun.value = state.runMin;
         el.inpWalk.value = state.walkMin;
         el.inpRounds.value = state.rounds;
+        el.inpWeight.value = state.weightKg === null ? "" : String(state.weightKg).replace(".", ",");
         el.chkLightTheme.checked = !!state.lightTheme;
         el.chkSkipWarmup.checked = !!state.skipWarmup;
         el.chkRoundTrip.checked = !!state.roundTrip;
         el.chkOledLock.checked = !!state.oledLock;
         el.chkKeepBg.checked = !!state.keepBg;
+        el.chkAnalytics.checked = state.analyticsConsent === true;
         el.chkSound.checked = !!state.sound;
         el.chkHaptics.checked = !!state.haptics;
         if (!vibrateSupported()) {
@@ -3408,6 +4075,7 @@
         var paceSec = state.distanceMeters > 30 && elapsed > 0 ? elapsed / (state.distanceMeters / 1000) : null;
         el.telePace.textContent = paceSec && isFinite(paceSec) ? formatTime(paceSec) : "--:--";
         el.teleNext.textContent = state.status === "finished" ? "Listo" : (nextSeg ? nextSeg.shortName : "Meta final");
+        updateKcalUi();
 
         if (state.roundTrip) {
           var halfTarget = Math.floor(totalDurationSec / 2);
@@ -3499,6 +4167,8 @@
           state.lastSegmentIndex = 0;
           state.distanceMeters = 0;
           state.waypoints = [];
+          state.finishedVo2Min = null;
+          state.finishedKcalMethod = null;
           state.lastCoords = null;
           gpsOutlierStreak = 0;
           startGeoWatch();
@@ -3507,6 +4177,7 @@
           hideSessionToast();
           var firstSeg = segments[0];
           recordWaypoint("INICIO", firstSeg, 0);
+          trackEvent("entrenamiento_iniciado", { nivel: PRESETS[state.preset] ? PRESETS[state.preset].name : "A medida" });
           playTone([523.25, 659.25], 0.14);
           vibrate([150, 70, 150]);
           speak("Iniciando. " + firstSeg.label.toLowerCase());
@@ -3526,6 +4197,9 @@
           }
           state.pausedAt = null;
           state.status = "running";
+          // Lo recorrido durante la pausa no es distancia de la sesión: el primer fix
+          // tras reanudar arranca de cero en vez de sumar el trayecto de la pausa.
+          state.lastCoords = null;
           startGeoWatch();
           requestWakeLock();
           startBgAudio();
@@ -3550,7 +4224,8 @@
         var refNow = state.status === "paused" && state.pausedAt ? state.pausedAt : Date.now();
         state.startTimestamp = refNow - state.totalPausedMs - targetSec * 1000;
         state.lastSegmentIndex = targetIdx;
-        recordWaypoint(delta > 0 ? "SALTAR_SIGUIENTE" : "VOLVER_ANTERIOR", segments[targetIdx], targetSec);
+        // fromSec = posición antes del salto: permite no contar como ejercicio el tramo saltado.
+        recordWaypoint(delta > 0 ? "SALTAR_SIGUIENTE" : "VOLVER_ANTERIOR", segments[targetIdx], targetSec, { fromSec: elapsed });
         saveState();
         render();
       }
@@ -3577,6 +4252,10 @@
         buildPlan();
         var elapsed = getElapsedSec();
         state.finishedElapsedSec = elapsed;
+        // Terminar estando en pausa: esa última pausa también cuenta como tiempo en pausa.
+        if (state.status === "paused" && state.pausedAt) {
+          state.totalPausedMs += Date.now() - state.pausedAt;
+        }
         state.status = "finished";
         state.pausedAt = null;
         stopBgAudio();
@@ -3628,6 +4307,8 @@
         state.distanceMeters = 0;
         state.waypoints = [];
         state.lastCoords = null;
+        state.finishedVo2Min = null;
+        state.finishedKcalMethod = null;
         // En idle, Reiniciar no pide confirmación: no borrar el agua registrada antes de INICIAR.
         if (wasActiveBeforeReset) resetWaterSession();
         gpsOutlierStreak = 0;
@@ -3682,6 +4363,11 @@
 
         el.historyList.innerHTML = "";
         var hist = getHistory();
+        el.histCount.textContent = String(hist.length);
+        el.histMax.textContent = String(HISTORY_MAX);
+        el.histLimitNote.textContent = hist.length >= HISTORY_WARN_AT
+          ? "Cerca del límite: al superar " + HISTORY_MAX + " sesiones se borran las más antiguas. Usa “Compartir historial completo” para guardarlas."
+          : "";
         if (hist.length === 0) {
           el.historyList.innerHTML = '<div class="hito-meta">Sin sesiones anteriores guardadas.</div>';
         } else {
@@ -3710,6 +4396,7 @@
             meta.textContent =
               (h.date || "") + timeRange + " • Tiempo: " + formatTime(h.durationSec) +
               " • Hitos: " + (h.waypointsCount || 0) + (h.completedFull === false ? " • Parcial" : "") +
+              (typeof h.kcal === "number" ? " • ~" + h.kcal + " kcal" : "") +
               (typeof h.waterMlConsumidos === "number" ? " • Agua: " + h.waterMlConsumidos + " ml" +
                 (h.waterRellenos > 0 ? " (" + h.waterRellenos + (h.waterRellenos === 1 ? " relleno)" : " rellenos)") : "") : "");
 
@@ -3721,7 +4408,7 @@
 
             var actions = document.createElement("div");
             actions.className = "hist-actions";
-            [["csv", "CSV"], ["json", "JSON"], ["gpx", "GPX"], ["copy", "Copiar"], ["delete", "Eliminar"]].forEach(function (a) {
+            [["share", "Compartir"], ["csv", "CSV"], ["json", "JSON"], ["gpx", "GPX"], ["copy", "Copiar"], ["delete", "Eliminar"]].forEach(function (a) {
               var b = document.createElement("button");
               b.type = "button";
               b.className = "btn-sec hist-action" + (a[0] === "delete" ? " hist-delete" : "");
@@ -3792,7 +4479,13 @@
         if (action === "csv") {
           triggerDownload("pasoactivo_" + dStr + ".csv", histCsv(h), "text/csv;charset=utf-8;");
         } else if (action === "json") {
-          triggerDownload("pasoactivo_" + dStr + ".json", JSON.stringify(h, null, 2), "application/json");
+          // Métricas procesadas + traza cruda, con la descripción de campos para agentes de IA.
+          triggerDownload("pasoactivo_" + dStr + ".json", JSON.stringify(buildAiExport([h]), null, 2), "application/json");
+        } else if (action === "share") {
+          shareExport("pasoactivo_sesion_" + dStr, sessionReportText(h) + "\n\nAdjunto el detalle en JSON.", buildAiExport([h]), function (msg) {
+            btn.textContent = msg;
+            setTimeout(function () { btn.textContent = "Compartir"; }, 1800);
+          });
         } else if (action === "gpx") {
           triggerDownload("pasoactivo_" + dStr + ".gpx", buildGpx(h.waypoints, h.preset), "application/gpx+xml;charset=utf-8;");
         } else if (action === "copy") {
@@ -4023,6 +4716,16 @@
         render();
       });
 
+      el.chkAnalytics.addEventListener("change", function () {
+        state.analyticsConsent = !!el.chkAnalytics.checked;
+        saveState();
+        if (state.analyticsConsent) {
+          loadAnalytics();
+        } else {
+          disableAnalytics();
+        }
+      });
+
       el.chkKeepBg.addEventListener("change", function () {
         state.keepBg = el.chkKeepBg.checked;
         if (state.status === "running") {
@@ -4111,28 +4814,6 @@
         if (e.target === el.iosInstallModal) closeIosInstallModal();
       });
 
-      el.gpsModal.addEventListener("click", function (e) {
-        if (e.target === el.gpsModal) closeGpsModal();
-      });
-
-      el.btnPwaInstallClose.addEventListener("click", function () {
-        el.pwaInstallBanner.classList.remove("is-visible");
-        try { localStorage.setItem("pasoactivo_pwa_install_dismissed", "1"); } catch (e) {}
-      });
-      el.btnPwaUpdateClose.addEventListener("click", function () {
-        el.pwaUpdateBanner.classList.remove("is-visible");
-      });
-      el.btnPwaUpdate.addEventListener("click", function () {
-        swUpdatePending = true;
-        try {
-          if (swRegistration && swRegistration.waiting) {
-            swRegistration.waiting.postMessage({ type: "SKIP_WAITING" });
-            return;
-          }
-        } catch (e) {}
-        try { window.location.reload(); } catch (e) {}
-      });
-      el.btnCloseIosInstall.addEventListener("click", closeIosInstallModal);
       el.iosInstallModal.addEventListener("click", function (e) {
         if (e.target === el.iosInstallModal) closeIosInstallModal();
       });
@@ -4329,6 +5010,23 @@
       document.addEventListener("keydown", function (e) {
         if (e.key === "Escape" && el.waterModal.classList.contains("open")) closeWaterModal();
       });
+      el.inpWeight.addEventListener("change", applyWeightInput);
+      el.inpWeight.addEventListener("keydown", function (e) {
+        // Solo blur: dispara "change" una vez. Llamar también a applyWeightInput aquí hacía
+        // que el segundo "change" borrara el mensaje de error recién mostrado.
+        if (e.key === "Enter") { e.preventDefault(); el.inpWeight.blur(); }
+      });
+      el.teleKcalBtn.addEventListener("click", function () {
+        openDrawer();
+        setTimeout(function () {
+          try { el.inpWeight.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {}
+          // Solo se enfoca si falta el peso: con peso, abrir el teclado en plena sesión molesta.
+          if (state.weightKg === null) {
+            try { el.inpWeight.focus({ preventScroll: true }); } catch (e) {}
+          }
+          try { updateDrawerScrollHint(); } catch (e) {}
+        }, 280);
+      });
       el.btnShowWelcome.addEventListener("click", function () {
         closeDrawer();
         openWelcomeModal();
@@ -4355,9 +5053,32 @@
         triggerDownload("pasoactivo_" + dStr + ".csv", lines.join("\n"), "text/csv;charset=utf-8;");
       });
 
+      el.btnShareAll.addEventListener("click", function () {
+        var hist = getHistory();
+        var label = el.shareAllLabel;
+        var setLabel = function (msg) {
+          label.textContent = msg;
+          setTimeout(function () { label.textContent = "Compartir historial completo (para IA)"; }, 2200);
+        };
+        if (!hist.length) { setLabel("Aún no hay sesiones guardadas"); return; }
+        var dStr = new Date().toISOString().slice(0, 10);
+        shareExport("pasoactivo_historial_" + dStr, historyReportText(hist), buildAiExport(hist), setLabel);
+      });
+
       el.btnExportJson.addEventListener("click", function () {
         var dStr = new Date().toISOString().slice(0, 10);
-        triggerDownload("pasoactivo_" + dStr + ".json", JSON.stringify(state, null, 2), "application/json");
+        // El peso es un dato de salud: no viaja en la exportación. Sí la estimación de kcal.
+        var exportData = JSON.parse(JSON.stringify(state));
+        delete exportData.weightKg;
+        exportData.kcalEstimadas = getCurrentKcal();
+        if (state.status === "running" || state.status === "paused") {
+          exportData.analisis = buildSessionAnalysis(computeSessionEffort(), state.weightKg);
+        } else if (state.status === "finished") {
+          var lastSaved = getHistory()[0];
+          exportData.analisis = lastSaved && lastSaved.analisis ? lastSaved.analisis : null;
+        }
+        exportData.descripcion = AI_EXPORT_DESCRIPTION;
+        triggerDownload("pasoactivo_" + dStr + ".json", JSON.stringify(exportData, null, 2), "application/json");
       });
 
       el.btnExportGpx.addEventListener("click", function () {
@@ -4374,7 +5095,8 @@
           " | Distancia: " +
           (state.distanceMeters / 1000).toFixed(2) +
           " km | Hitos: " +
-          state.waypoints.length;
+          state.waypoints.length +
+          (getCurrentKcal() !== null ? " | Calorías: ~" + getCurrentKcal() + " kcal" : "");
         try {
           if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
             navigator.clipboard.writeText(txt).catch(function () {});
@@ -4411,12 +5133,16 @@
       initViewportMetrics();
       loadState();
       normalizeWater();
+      normalizeWeight();
+      if (state.analyticsConsent !== true) state.analyticsConsent = false;
       updateWaterUi();
       applyTheme();
       if (el.appVersion) el.appVersion.textContent = "v" + APP_VERSION;
       updateFullscreenUi();
       lockPortrait();
       syncConfigControls();
+      loadAnalytics();
+      requestPersistentStorage();
       updateConfigLock();
       updateGpsUi();
       buildPlan();
@@ -4433,6 +5159,8 @@
           state.distanceMeters = 0;
           state.waypoints = [];
           state.lastCoords = null;
+          state.finishedVo2Min = null;
+          state.finishedKcalMethod = null;
           resetWaterSession();
           saveState();
         }
@@ -4487,6 +5215,115 @@
       function openIosInstallModal() {
         el.iosInstallModal.classList.add("open");
       }
+
+      /* ========================================================================
+         ACTUALIZACIÓN FORZADA (Ajustes > Forzar actualización)
+         Comprueba la red antes de tocar nada: borrar la caché sin conexión dejaría
+         la app sin poder abrirse offline. localStorage (historial, ajustes, sesión
+         en curso) no se toca; el cronómetro usa reloj absoluto y sobrevive a la recarga.
+         ======================================================================== */
+      var FORCE_UPDATE_LABEL = "Forzar actualización";
+      var forceUpdateArmed = false;
+      var forceUpdateBusy = false;
+      var forceUpdateTimer = null;
+
+      function setForceUpdateLabel(text, revertMs) {
+        el.forceUpdateLabel.textContent = text;
+        clearTimeout(forceUpdateTimer);
+        if (revertMs) {
+          forceUpdateTimer = setTimeout(function () {
+            forceUpdateArmed = false;
+            el.btnForceUpdate.classList.remove("danger-arm");
+            el.forceUpdateLabel.textContent = FORCE_UPDATE_LABEL;
+          }, revertMs);
+        }
+      }
+
+      function failForceUpdate(text) {
+        forceUpdateBusy = false;
+        forceUpdateArmed = false;
+        el.btnForceUpdate.disabled = false;
+        el.btnForceUpdate.classList.remove("danger-arm");
+        setForceUpdateLabel(text, 4000);
+      }
+
+      function hardReload() {
+        try { window.location.reload(); } catch (e) {}
+      }
+
+      function forceAppUpdate() {
+        forceUpdateBusy = true;
+        el.btnForceUpdate.disabled = true;
+        el.btnForceUpdate.classList.remove("danger-arm");
+        setForceUpdateLabel("Comprobando conexión…");
+        saveState();
+
+        var online = true;
+        try { online = navigator.onLine !== false; } catch (e) {}
+        if (!online || typeof window.fetch !== "function") {
+          if (!online) { failForceUpdate("Sin conexión: no se cambió nada"); return; }
+          hardReload();
+          return;
+        }
+
+        // 1) El servidor responde: sin esto no se borra nada.
+        fetch("./sw.js?check=" + Date.now(), { cache: "no-store" })
+          .then(function (res) {
+            if (!res || !res.ok) throw new Error("http");
+          })
+          .then(function () {
+            setForceUpdateLabel("Descargando la última versión…");
+            // 2) Refrescar la caché HTTP del navegador con las versiones del servidor.
+            var urls = ["./", "./index.html", "./sw.js", "./manifest.json"];
+            return Promise.all(urls.map(function (u) {
+              return fetch(u, { cache: "reload" }).catch(function () { return null; });
+            }));
+          }, function (err) {
+            failForceUpdate("Sin conexión con el servidor: no se cambió nada");
+            throw err;
+          })
+          .then(function () {
+            // 3) Desregistrar el Service Worker.
+            try {
+              if ("serviceWorker" in navigator && navigator.serviceWorker.getRegistrations) {
+                return navigator.serviceWorker.getRegistrations().then(function (regs) {
+                  return Promise.all(regs.map(function (r) { return r.unregister(); }));
+                }).catch(function () {});
+              }
+            } catch (e) {}
+          })
+          .then(function () {
+            // 4) Borrar solo las cachés de esta app.
+            try {
+              if (window.caches && caches.keys) {
+                return caches.keys().then(function (keys) {
+                  return Promise.all(keys.filter(function (k) {
+                    return k.indexOf("pasoactivo") === 0;
+                  }).map(function (k) { return caches.delete(k); }));
+                }).catch(function () {});
+              }
+            } catch (e) {}
+          })
+          .then(function () {
+            setForceUpdateLabel("Recargando…");
+            hardReload();
+          })
+          .catch(function () {
+            // Fallo en la comprobación de red: ya se avisó y no se tocó nada.
+          });
+      }
+
+      el.btnForceUpdate.addEventListener("click", function () {
+        if (forceUpdateBusy) return;
+        if (!forceUpdateArmed) {
+          forceUpdateArmed = true;
+          el.btnForceUpdate.classList.add("danger-arm");
+          setForceUpdateLabel("Toca otra vez para recargar", 3500);
+          return;
+        }
+        clearTimeout(forceUpdateTimer);
+        forceAppUpdate();
+      });
 
       function closeIosInstallModal() {
         el.iosInstallModal.classList.remove("open");
