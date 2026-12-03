@@ -135,7 +135,7 @@ El audio de fondo es opcional (`state.keepBg`).
 | Clave | Contenido |
 |---|---|
 | `pasoactivo_v2_state` | Sesión en curso completa (ver `MEMORY.md` §2). |
-| `pasoactivo_v2_history` | Últimas 15 sesiones (array, más reciente primero). |
+| `pasoactivo_v2_history` | Últimas 60 sesiones (`HISTORY_MAX`; array, más reciente primero). Si falta espacio, `saveHistoryList` descarta las más antiguas hasta que quepa la nueva. |
 
 Exportaciones desde el estado actual: CSV (una fila por hito), JSON (objeto `state`) y resumen al portapapeles. Las descargas usan `Blob` + `URL.createObjectURL`, siempre con `revokeObjectURL` a 1 s.
 
@@ -170,7 +170,32 @@ flowchart TD
 | Pitidos finales | últimos 3 s |
 | Aviso ida y vuelta | `totalDurationSec / 2` |
 | Refresco de UI | 250 ms |
-| Historial máximo | 15 sesiones |
+| Historial máximo | 60 sesiones (`HISTORY_MAX`, ≈ 1 mes a 2 sesiones/día); aviso desde 55 |
+
+## 9b. Calorías y análisis procesado
+
+Las calorías se **derivan** de los hitos y de los segmentos del plan. No hay contador de tiempo, igual que el motor de tiempo. El detalle está en [`spects/2026-12-03-calorias.md`](spects/2026-12-03-calorias.md).
+
+```mermaid
+flowchart LR
+  W[state.waypoints] --> C[computeSessionEffort]
+  S[segments del plan] --> C
+  C -->|por intervalo: GPS válido?| G[ACSM por velocidad]
+  C -->|si no| M[MET por tipo de fase]
+  G --> E[esfuerzo VO2·min por fase]
+  M --> E
+  E -->|× peso × 5/1000| K[kcal]
+  E --> A[buildSessionAnalysis]
+  A --> H[historial: analisis]
+  H --> X[buildAiExport / shareExport]
+```
+
+- **Pausas:** una bandera explícita (`PAUSA`/`REANUDAR`) excluye el tiempo en pausa, aunque se salte una fase durante ella.
+- **Saltos de fase:** los hitos de salto guardan `fromSec`, la posición antes del salto, así que el tramo saltado no cuenta.
+- **Pantalla bloqueada:** los `CAMBIO_FASE` de recuperación que comparten instante se colapsan, y un cursor monótono evita contar dos veces.
+- **Sesión terminada:** el esfuerzo se congela en `state.finishedVo2Min`. Un cambio de peso recalcula las kcal de la última entrada.
+- **Exportar para IA:** `buildAiExport` incluye una `descripcion` de los campos y unidades, el `analisis` por sesión (desglose por fase) y los hitos crudos.
+- **Compartir:** `shareExport` usa la Web Share API. Adjunta un `.txt` con el JSON, porque Chrome Android no comparte `.json`. Si no hay soporte, descarga el archivo y copia el resumen.
 
 ## 10. Limitaciones conocidas
 
