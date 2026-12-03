@@ -8,14 +8,26 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Añadido
 
+- **Estadísticas de uso opcionales (Google Analytics 4, `G-HQ7V2L86TR`)**, solo con consentimiento: interruptor en Ajustes, desactivado por defecto. Envía vistas y eventos anónimos (inicio y fin de sesión, compartir), sin GPS, peso ni datos personales. Sin conexión no hace nada.
+- **Calorías estimadas**: campo "Kcal" en la telemetría y en el historial. Se calculan por velocidad GPS de cada fase (ACSM) o por tiempo (MET), con el peso configurado en **Ajustes > Perfil**. Excluyen pausas y fases saltadas, y no cuentan dos veces el tiempo tras un bloqueo de pantalla.
+- **Análisis procesado por sesión** (tiempo activo, distancia, velocidad, ritmo y kcal por fase) guardado en el historial e incluido en las exportaciones JSON, con la descripción de campos para agentes de IA.
+- **Compartir** una sesión o el historial completo con WhatsApp, Gemini u otras apps del dispositivo (Web Share API): resumen de texto más archivo con el JSON completo. Si no hay soporte, se descarga el archivo y se copia el resumen.
+- Crédito al creador en Ajustes y en el README: "Creado por Edgardo Vasquez", con enlace a https://edgardovasquez.cl.
+- **Ajustes > Forzar actualización**: descarga de nuevo la última versión y limpia el Service Worker y las cachés de la app, tras confirmar con dos toques. Si no hay conexión no toca nada. El historial, los ajustes y la sesión en curso se conservan.
 - Botella de agua: un toque suma la cantidad por toque configurable (por defecto 100 ml) y la pulsación larga abre un panel propio, sin diálogos del navegador. El panel muestra el nivel de la botella y tiene el botón **Rellenar botella**, accesos rápidos +50/+100/+200/+500 ml, una cantidad personalizada para sumar o restar, la capacidad (50–5000 ml) y la cantidad por toque (10–1000 ml). Su diseño usa los mismos componentes que el panel de ajustes. El historial guarda el total bebido, la capacidad y el número de rellenos.
 
 ### Corregido
 
+- Si el almacenamiento estaba lleno, la sesión recién terminada se perdía sin aviso. Ahora se descartan las sesiones más antiguas hasta que quepa.
+- GPS: lo recorrido durante una pausa ya no se suma como distancia al reanudar.
+- La barra de telemetría se recortaba a 320 px; ahora sus columnas se ajustan al contenido.
+- La barra de telemetría mostraba dos campos "Ritmo": el bloque se había duplicado con el mismo `id="telePace"`, de modo que el segundo nunca se actualizaba y ocupaba una fila extra.
+- Los manejadores de los avisos de instalación y actualización estaban registrados dos veces: "Recargar" enviaba `SKIP_WAITING` por duplicado.
 - Android: al abrir la app, los botones inferiores podían quedar ocultos bajo la barra de navegación del sistema hasta entrar y salir de pantalla completa. La altura útil y el margen inferior ahora se miden con JS al arrancar y se vuelven a medir ante cambios.
 
 ### Cambiado
 
+- El historial guarda **60 sesiones** (antes 15), muestra "N de 60" y avisa desde la 55 para exportar. Además, se pide al navegador almacenamiento persistente.
 - El botón "Mantén pulsado para desbloquear" usa el mismo diseño de píldora que el botón "Bloquear pantalla".
 
 ## [1.3.0] - 2026-12-03
