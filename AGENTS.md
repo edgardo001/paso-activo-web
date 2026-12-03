@@ -148,6 +148,7 @@ Al publicar una versión:
 | Ruptura de compatibilidad (breaking, `!`) | **MAJOR** |
 | Nueva funcionalidad (`feat`) | **MINOR** |
 | Corrección o ajuste (`fix`, `docs`, `perf`, …) | **PATCH** |
+| **Cada commit** (para forzar refresh PWA) | **PATCH** |
 
 ## 11. Documentación viva
 
