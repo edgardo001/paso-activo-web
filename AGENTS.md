@@ -41,6 +41,12 @@ No hay tests automatizados. La verificación es manual (ver §7).
 5. **Reloj absoluto**: el tiempo se calcula con `Date.now() - startTimestamp - totalPausedMs`. Nunca uses un contador incremental (`setInterval` solo refresca la UI, no mide).
 6. **Layout a la altura real del viewport** sin scroll global ni desbordes horizontales en móvil. Usa `var(--app-h, 100dvh)` para alturas de pantalla completa y `max(…, env(safe-area-inset-bottom), var(--safe-bottom, 0px))` para el margen inferior. Ambas variables las mide `syncViewportMetrics()`. Respetar `env(safe-area-inset-*)`.
 7. **Sin dependencias externas** (ni CDN, ni fuentes remotas, ni librerías). La app debe cargar 100 % offline.
+   - **Única excepción, decidida por el usuario (2026-12-03):** Google Analytics 4 (`G-HQ7V2L86TR`, el mismo de edgardovasquez.cl), **solo con consentimiento**.
+     - `state.analyticsConsent` es `false` por defecto y se activa con el interruptor de Ajustes.
+     - `loadAnalytics()` inyecta el script solo si hay consentimiento y conexión. Ninguna función de la app puede depender de él.
+     - `trackEvent()` no hace nada si no hay consentimiento.
+     - **Nunca** envíes GPS, peso ni datos personales: solo eventos anónimos (nivel, duración, método).
+     - Si quitas el consentimiento, `disableAnalytics()` activa el flag `ga-disable-*` y borra las cookies `_ga*`.
 8. **Compatibilidad amplia**: el JS está escrito en estilo ES5 (`var`, funciones clásicas) dentro de `"use strict"`. Mantén ese estilo salvo que se acuerde lo contrario.
 9. **Persistencia**: no renombres las claves `pasoactivo_v2_state` ni `pasoactivo_v2_history` sin migración explícita desde la clave antigua.
 
@@ -61,6 +67,14 @@ Bloques separados por comentarios de banner (`/* ===== ... ===== */`), en este o
    - Render (`render` cada 250 ms) y controles.
    - Audio, voz, Wake Lock y MediaSession.
    - Exportación CSV / JSON / portapapeles.
+   - Calorías (`computeSessionEffort`, `getCurrentEffort`, `kcalFromVo2Min`, `updateKcalUi`). Es un cálculo **derivado** de los hitos y los `segments`, sin contador.
+     - Los saltos guardan `fromSec`. Al reanudar, `lastCoords = null`.
+     - `state.weightKg` vale `null` si no está configurado; nunca inventes un peso.
+     - `state.finishedVo2Min` congela el esfuerzo al terminar.
+   - Análisis y exportación para IA (`buildSessionAnalysis`, `buildAiExport`, `sessionReportText`, `shareExport`).
+     - Cada entrada del historial guarda `plan` y `analisis`, con `version_esquema`. Si cambias los campos, sube `ANALYSIS_SCHEMA_VERSION` y actualiza `AI_EXPORT_DESCRIPTION`.
+     - Para compartir se adjunta `.txt`, no `.json`: Chrome Android rechaza `.json` en la Web Share API.
+     - El JSON de la sesión en curso omite `weightKg`.
    - Botella de agua (`#btnWater` y modal `#waterModal`). No uses `prompt()`/`alert()`: toda entrada va en modales propios.
      - Un toque llama a `quickAddWater()`, que suma `waterMlPorToque`. Con la botella vacía, o si solo quedaba una parte, abre el modal con un aviso.
      - Una pulsación larga de 500 ms, el menú contextual o Shift+Enter llaman a `openWaterModal()`.
@@ -87,6 +101,7 @@ El preset `custom` **no** genera calentamiento/enfriamiento: empieza en el prime
 - El Service Worker es **network-first para navegaciones/HTML** y **cache-first para estáticos**. No lo cambies a cache-first global: dejaría a los usuarios atrapados en versiones viejas.
 - Al publicar cambios, **sube `CACHE_VERSION`** en `sw.js`.
 - Rutas siempre **relativas** (`./`) para que funcione tanto en raíz de dominio como en subruta.
+- **Ajustes > Forzar actualización** (`forceAppUpdate()`) sirve de escape para quien quede con una versión vieja. Confirma con dos toques y **comprueba la red antes de borrar nada**. Luego refresca la caché HTTP, desregistra el SW y borra solo las cachés `pasoactivo*`. Nunca toca `localStorage`. No le quites la comprobación de red: sin conexión, la app quedaría sin poder abrirse offline.
 
 ## 7. Checklist antes de dar algo por terminado
 
