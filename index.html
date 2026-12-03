@@ -624,6 +624,16 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    .lock-unlock .lock-icon {
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      margin-right: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     .lock-fill {
       position: absolute;
       top: 0;
@@ -637,6 +647,7 @@
 
     .lock-unlock-label {
       position: relative;
+      flex-grow: 1;
     }
 
     .lock-unlock.is-pressing {
@@ -1504,6 +1515,10 @@
     </div>
     <p class="lock-tip" id="lockTip"></p>
     <button type="button" class="lock-unlock" id="btnUnlock">
+      <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+        <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+      </svg>
       <span class="lock-fill" id="lockFill"></span>
       <span class="lock-unlock-label">Mantén pulsado para desbloquear</span>
     </button>
