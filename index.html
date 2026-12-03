@@ -24,6 +24,7 @@
       --bg-drawer: #0f1523;
       --bg-modal: #101726;
       --border-subtle: rgba(255, 255, 255, 0.1);
+      --border-strong: rgba(255, 255, 255, 0.32);
       --text-main: #f8fafc;
       --text-muted: #94a3b8;
       --stage-glow: rgba(255, 255, 255, 0.04);
@@ -48,6 +49,7 @@
       --bg-drawer: #f8fafc;
       --bg-modal: #ffffff;
       --border-subtle: rgba(15, 23, 42, 0.12);
+      --border-strong: rgba(15, 23, 42, 0.38);
       --text-main: #0f172a;
       --text-muted: #475569;
       --stage-glow: rgba(15, 23, 42, 0.03);
@@ -171,6 +173,9 @@
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
       color: var(--text-main);
+      min-width: 44px;
+      min-height: 44px;
+      justify-content: center;
       border-radius: 10px;
       padding: 7px 9px;
       font-size: 0.78rem;
@@ -230,7 +235,7 @@
       border-radius: 12px;
       padding: 8px 10px;
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 6px;
       text-align: center;
       flex-shrink: 0;
@@ -333,6 +338,35 @@
       min-height: 2.2em;
     }
 
+    .stage-lock-btn {
+      margin-top: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 10px 20px;
+      min-height: 46px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+      transition: transform 0.1s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .stage-lock-btn:active {
+      transform: scale(0.97);
+    }
+
+    .stage-lock-btn .svg-icon-lock {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
     .progress-wrap {
       width: 100%;
     }
@@ -399,8 +433,8 @@
 
     .secondary-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
     }
 
     .btn-sec {
@@ -408,29 +442,57 @@
       border: 1px solid var(--border-subtle);
       color: var(--text-main);
       border-radius: 12px;
-      padding: 11px 6px;
-      font-size: 0.8rem;
+      padding: 8px 4px;
+      font-size: 0.72rem;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 3px;
       text-align: center;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .btn-sec:active {
+    .btn-sec:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-sec {
+      min-height: 46px;
+    }
+
+    .btn-sec:active:not(:disabled) {
       background: var(--bg-elevated);
       transform: scale(0.97);
+    }
+
+    .btn-sec.btn-finish:not(:disabled) {
+      border-color: rgba(239, 68, 68, 0.5);
+      color: var(--accent-danger);
+      background: rgba(239, 68, 68, 0.1);
+    }
+
+    .btn-sec.finish-arm {
+      border-color: var(--accent-danger);
+      color: #ffffff;
+      background: var(--accent-danger);
     }
 
     .btn-sec.danger-arm {
       border-color: var(--accent-danger);
       color: #ef4444;
       background: rgba(239, 68, 68, 0.14);
+    }
+
+    body.light-theme .btn-sec.btn-finish:not(:disabled),
+    body.light-theme .btn-sec.danger-arm {
+      color: #b91c1c;
+      border-color: rgba(185, 28, 28, 0.6);
     }
 
     /* ==========================================================================
@@ -456,6 +518,17 @@
 
     body.light-theme .lock-screen {
       background: rgba(238, 242, 248, 0.88);
+    }
+
+    .lock-screen.oled-lock {
+      background: #000000;
+    }
+
+    .lock-screen.oled-lock .lock-tip,
+    .lock-screen.oled-lock .lock-sub {
+      background: transparent;
+      border-color: #1f2937;
+      color: #9ca3af;
     }
 
     .lock-screen.is-visible {
@@ -504,6 +577,30 @@
       letter-spacing: -0.03em;
       font-variant-numeric: tabular-nums;
       color: var(--text-main);
+    }
+
+    .lock-readout .lock-meta-line {
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      text-transform: none;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .lock-tip {
+      max-width: 290px;
+      margin: 0;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.82rem;
+      line-height: 1.4;
+      color: var(--text-main);
+      min-height: 2.6em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .lock-unlock {
@@ -632,6 +729,59 @@
 
     body:not(.light-theme) .pwa-banner .btn-install {
       color: #6ee7b7;
+    }
+
+    .session-toast {
+      display: none;
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      top: max(12px, env(safe-area-inset-top));
+      z-index: 280;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 14px;
+      background: var(--bg-surface);
+      border: 1px solid var(--accent-run);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+      color: var(--text-main);
+    }
+
+    .session-toast.is-visible {
+      display: flex;
+    }
+
+    .session-toast-text {
+      min-width: 0;
+      font-size: 0.8rem;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .session-toast-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .session-toast .btn-toast-open {
+      padding: 9px 12px;
+      font-size: 0.75rem;
+      border-color: rgba(16, 185, 129, 0.55);
+      color: #059669;
+      min-height: 40px;
+    }
+
+    body:not(.light-theme) .session-toast .btn-toast-open {
+      color: #6ee7b7;
+    }
+
+    .session-toast-close {
+      width: 40px;
+      height: 40px;
     }
 
     .pwa-ios-steps {
@@ -764,6 +914,28 @@
 
     .preset-btn.preset-wide .preset-desc {
       margin-top: 0;
+    }
+
+    .config-lock-note {
+      display: none;
+      margin: 0 0 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--pill-bg);
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      line-height: 1.4;
+    }
+
+    .config-lock-note.is-visible {
+      display: block;
+    }
+
+    .preset-btn:disabled,
+    .custom-field input:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
 
     .preset-name {
@@ -959,6 +1131,11 @@
       display: flex;
     }
 
+    /* La bienvenida de primer ingreso debe quedar por encima de los banners PWA. */
+    #welcomeModal {
+      z-index: 320;
+    }
+
     .modal-card {
       width: 100%;
       max-width: 440px;
@@ -999,7 +1176,7 @@
 
     .export-row {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 6px;
     }
 
@@ -1041,6 +1218,88 @@
 
     body:not(.light-theme) .hito-link {
       color: var(--accent-walk);
+    }
+
+    .hist-card {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .hist-head {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      color: var(--text-main);
+      text-align: left;
+      padding: 9px 10px;
+      cursor: pointer;
+      display: block;
+      font: inherit;
+    }
+
+    .hist-head .hito-top {
+      margin-bottom: 3px;
+    }
+
+    .hist-head:active {
+      background: var(--bg-elevated);
+    }
+
+    .hist-card.is-open .hist-head {
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .hist-detail {
+      display: none;
+      padding: 9px 10px;
+      gap: 8px;
+      flex-direction: column;
+    }
+
+    .hist-card.is-open .hist-detail {
+      display: flex;
+    }
+
+    .hist-actions {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .hist-action {
+      padding: 7px 2px;
+      font-size: 0.66rem;
+      min-height: 38px;
+      border-radius: 8px;
+    }
+
+    .hist-delete {
+      color: var(--accent-danger);
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    body.light-theme .hist-delete {
+      color: #b91c1c;
+    }
+
+    .hist-wps {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 160px;
+      overflow-y: auto;
+    }
+
+    .hist-wp {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .hist-wp .hito-link {
+      margin-top: 0;
     }
 
     .hidden-input {
@@ -1123,20 +1382,14 @@
         <button type="button" class="icon-btn" id="btnFullscreen" title="Pantalla completa" aria-label="Pantalla completa" aria-pressed="false">
           <span id="fsIconWrap"></span>
         </button>
-        <button type="button" class="icon-btn" id="btnLock" title="Bloquear pantalla" aria-label="Bloquear pantalla">
-          <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="4" y="11" width="16" height="10" rx="2"></rect>
-            <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
-          </svg>
-        </button>
-        <button type="button" class="icon-btn" id="btnGpsModal" title="GPS e Historial">
+        <button type="button" class="icon-btn" id="btnGpsModal" title="GPS e Historial" aria-label="Abrir GPS e historial">
           <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
             <circle cx="12" cy="10" r="3"></circle>
           </svg>
           <span id="gpsStatusText" class="icon-label">GPS</span>
         </button>
-        <button type="button" class="icon-btn" id="btnOpenSettings" title="Configuración">
+        <button type="button" class="icon-btn" id="btnOpenSettings" title="Configuración" aria-label="Abrir configuración">
           <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -1157,8 +1410,16 @@
         <div class="tele-val" id="teleNext">Trote 1m</div>
       </div>
       <div class="tele-item">
+        <div class="tele-label">Ritmo</div>
+        <div class="tele-val" id="telePace">--:-- /km</div>
+      </div>
+      <div class="tele-item">
         <div class="tele-label" id="teleTurnTitle">Duración</div>
         <div class="tele-val" id="teleTurnVal">25:00</div>
+      </div>
+      <div class="tele-item">
+        <div class="tele-label">Ritmo</div>
+        <div class="tele-val" id="telePace">--:--</div>
       </div>
     </section>
 
@@ -1172,6 +1433,13 @@
       <div class="clock-wrap">
         <div class="clock-digits" id="clockDigits">05:00</div>
         <p class="phase-tip" id="phaseTip">Paso firme y decidido, balanceando los brazos de forma natural.</p>
+        <button type="button" class="stage-lock-btn" id="btnStageLock" title="Bloquear pantalla" aria-label="Bloquear pantalla">
+          <svg class="svg-icon-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+          </svg>
+          <span>Bloquear pantalla</span>
+        </button>
       </div>
 
       <div class="progress-wrap">
@@ -1203,6 +1471,13 @@
             <line x1="19" y1="5" x2="19" y2="19"></line>
           </svg>
         </button>
+        <button type="button" class="btn-sec btn-finish" id="btnFinish" disabled>
+          <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+            <line x1="4" y1="22" x2="4" y2="15"></line>
+          </svg>
+          <span id="finishBtnLabel">Terminar</span>
+        </button>
         <button type="button" class="btn-sec" id="btnReset">
           <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="23 4 23 10 17 10"></polyline>
@@ -1225,7 +1500,9 @@
     <div class="lock-readout">
       <span id="lockPhase">Calentamiento</span>
       <strong id="lockTime">05:00</strong>
+      <span class="lock-meta-line" id="lockMeta">Ronda 1/5 • 0.00 km</span>
     </div>
+    <p class="lock-tip" id="lockTip"></p>
     <button type="button" class="lock-unlock" id="btnUnlock">
       <span class="lock-fill" id="lockFill"></span>
       <span class="lock-unlock-label">Mantén pulsado para desbloquear</span>
@@ -1253,6 +1530,7 @@
 
     <div class="cfg-section">
       <span class="cfg-label">Plan de Intervalos</span>
+      <p class="config-lock-note" id="configLockNote">El plan está bloqueado mientras la sesión está activa. Termina o reinicia para cambiarlo.</p>
       <div class="preset-grid" id="presetGrid">
         <button type="button" class="preset-btn active" data-preset="lvl1">
           <span class="preset-name">Nivel 1</span>
@@ -1333,6 +1611,15 @@
         <span class="switch-box"></span>
       </label>
 
+      <label class="toggle-row" for="chkOledLock">
+        <div class="toggle-info">
+          <span class="toggle-title">Bloqueo OLED (negro puro)</span>
+          <span class="toggle-sub">Ahorra batería; muestra ronda y distancia</span>
+        </div>
+        <input type="checkbox" id="chkOledLock" class="hidden-input" />
+        <span class="switch-box"></span>
+      </label>
+
       <label class="toggle-row" for="chkKeepBg">
         <div class="toggle-info">
           <span class="toggle-title">Activo en segundo plano</span>
@@ -1408,10 +1695,10 @@
   </aside>
 
   <!-- GPS & History Modal -->
-  <div class="modal-overlay" id="gpsModal">
+  <div class="modal-overlay" id="gpsModal" role="dialog" aria-modal="true" aria-labelledby="gpsModalTitle">
     <div class="modal-card">
       <div class="modal-head">
-        <span class="modal-title">
+        <span class="modal-title" id="gpsModalTitle">
           <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
             <circle cx="12" cy="10" r="3"></circle>
@@ -1451,6 +1738,13 @@
             </svg>
             <span>JSON</span>
           </button>
+          <button type="button" class="btn-sec" id="btnExportGpx">
+            <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+              <circle cx="12" cy="10" r="3"></circle>
+            </svg>
+            <span>GPX</span>
+          </button>
           <button type="button" class="btn-sec" id="btnCopySummary">
             <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
@@ -1474,10 +1768,10 @@
   </div>
 
   <!-- Welcome modal -->
-  <div class="modal-overlay" id="welcomeModal">
+  <div class="modal-overlay" id="welcomeModal" role="dialog" aria-modal="true" aria-labelledby="welcomeModalTitle">
     <div class="modal-card">
       <div class="modal-head">
-        <span class="modal-title">Bienvenido a PasoActivo</span>
+        <span class="modal-title" id="welcomeModalTitle">Bienvenido a PasoActivo</span>
       </div>
       <div class="modal-body">
         <p style="margin:0 0 10px;font-size:0.84rem;line-height:1.55;color:var(--text-muted);">
@@ -1499,6 +1793,20 @@
         </div>
         <button type="button" class="btn-primary" id="btnWelcomeClose" style="width:100%;margin-top:12px;">Comenzar</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Aviso de sesión guardada -->
+  <div class="session-toast" id="sessionToast" role="status" aria-live="polite">
+    <span class="session-toast-text" id="sessionToastText">Sesión guardada en el historial</span>
+    <div class="session-toast-actions">
+      <button type="button" class="btn-sec btn-toast-open" id="btnSessionToastOpen">Ver resumen</button>
+      <button type="button" class="icon-btn session-toast-close" id="btnSessionToastClose" aria-label="Cerrar aviso de sesión">
+        <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
     </div>
   </div>
 
@@ -1527,10 +1835,10 @@
   </div>
 
   <!-- iOS install instructions -->
-  <div class="modal-overlay" id="iosInstallModal">
+  <div class="modal-overlay" id="iosInstallModal" role="dialog" aria-modal="true" aria-labelledby="iosInstallTitle">
     <div class="modal-card">
       <div class="modal-head">
-        <span class="modal-title">Instalar en iPhone / iPad</span>
+        <span class="modal-title" id="iosInstallTitle">Instalar en iPhone / iPad</span>
         <button type="button" class="close-btn" id="btnCloseIosInstall" aria-label="Cerrar">
           <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -1558,7 +1866,7 @@
       var WELCOME_KEY = "pasoactivo_v2_welcome_seen";
 
       // Sincronizar con el archivo VERSION al publicar (ver AGENTS.md §10).
-      var APP_VERSION = "1.2.0";
+      var APP_VERSION = "1.3.0";
 
       var PRESETS = {
         lvl1: { name: "Nivel 1", runMin: 1, walkMin: 2, rounds: 5 },
@@ -1610,6 +1918,7 @@
         lightTheme: false,
         skipWarmup: false,
         roundTrip: false,
+        oledLock: false,
         keepBg: true,
         sound: true,
         haptics: true,
@@ -1617,6 +1926,7 @@
         startTimestamp: null,
         pausedAt: null,
         totalPausedMs: 0,
+        finishedElapsedSec: null,
         lastAnnouncedSec: -1,
         turnAnnounced: false,
         lastSegmentIndex: -1,
@@ -1635,6 +1945,14 @@
       var resetArmTimer = null;
       var resetArmed = false;
       var bgAudioEl = null;
+      var sharedAudioCtx = null;
+      var toneUntilTs = 0;
+      var speakTimer = null;
+      var finishArmTimer = null;
+      var finishArmed = false;
+      var sessionToastTimer = null;
+      var gpsOutlierStreak = 0;
+      var last10sSegIndex = -1;
       var deferredInstallPrompt = null;
       var swRegistration = null;
       var swRefreshing = false;
@@ -1647,10 +1965,12 @@
         btnQuickTheme: document.getElementById("btnQuickTheme"),
         btnFullscreen: document.getElementById("btnFullscreen"),
         fsIconWrap: document.getElementById("fsIconWrap"),
-        btnLock: document.getElementById("btnLock"),
+        btnStageLock: document.getElementById("btnStageLock"),
         lockScreen: document.getElementById("lockScreen"),
         lockPhase: document.getElementById("lockPhase"),
         lockTime: document.getElementById("lockTime"),
+        lockMeta: document.getElementById("lockMeta"),
+        lockTip: document.getElementById("lockTip"),
         btnUnlock: document.getElementById("btnUnlock"),
         lockFill: document.getElementById("lockFill"),
         quickThemeIconWrap: document.getElementById("quickThemeIconWrap"),
@@ -1663,6 +1983,7 @@
         drawerScrollHint: document.getElementById("drawerScrollHint"),
         appVersion: document.getElementById("appVersion"),
         teleDist: document.getElementById("teleDist"),
+        telePace: document.getElementById("telePace"),
         teleNext: document.getElementById("teleNext"),
         teleTurnTitle: document.getElementById("teleTurnTitle"),
         teleTurnVal: document.getElementById("teleTurnVal"),
@@ -1676,15 +1997,19 @@
         btnStartPause: document.getElementById("btnStartPause"),
         btnPrev: document.getElementById("btnPrev"),
         btnNext: document.getElementById("btnNext"),
+        btnFinish: document.getElementById("btnFinish"),
+        finishBtnLabel: document.getElementById("finishBtnLabel"),
         btnReset: document.getElementById("btnReset"),
         resetBtnLabel: document.getElementById("resetBtnLabel"),
         presetGrid: document.getElementById("presetGrid"),
+        configLockNote: document.getElementById("configLockNote"),
         inpRun: document.getElementById("inpRun"),
         inpWalk: document.getElementById("inpWalk"),
         inpRounds: document.getElementById("inpRounds"),
         chkLightTheme: document.getElementById("chkLightTheme"),
         chkSkipWarmup: document.getElementById("chkSkipWarmup"),
         chkRoundTrip: document.getElementById("chkRoundTrip"),
+        chkOledLock: document.getElementById("chkOledLock"),
         chkKeepBg: document.getElementById("chkKeepBg"),
         chkHaptics: document.getElementById("chkHaptics"),
         hapticsRow: document.getElementById("hapticsRow"),
@@ -1698,6 +2023,10 @@
         btnWelcomeClose: document.getElementById("btnWelcomeClose"),
         gpsModal: document.getElementById("gpsModal"),
         btnCloseGpsModal: document.getElementById("btnCloseGpsModal"),
+        sessionToast: document.getElementById("sessionToast"),
+        sessionToastText: document.getElementById("sessionToastText"),
+        btnSessionToastOpen: document.getElementById("btnSessionToastOpen"),
+        btnSessionToastClose: document.getElementById("btnSessionToastClose"),
         btnModalFixGps: document.getElementById("btnModalFixGps"),
         pwaInstallBanner: document.getElementById("pwaInstallBanner"),
         pwaInstallText: document.getElementById("pwaInstallText"),
@@ -1712,6 +2041,7 @@
         modalGpsCoords: document.getElementById("modalGpsCoords"),
         btnExportCsv: document.getElementById("btnExportCsv"),
         btnExportJson: document.getElementById("btnExportJson"),
+        btnExportGpx: document.getElementById("btnExportGpx"),
         btnCopySummary: document.getElementById("btnCopySummary"),
         copyBtnLabel: document.getElementById("copyBtnLabel"),
         hitoCount: document.getElementById("hitoCount"),
@@ -1807,9 +2137,9 @@
           el.lockFill.style.transition = "none";
           el.lockFill.style.width = "0%";
           try {
-            el.btnLock.focus({ preventScroll: true });
+            el.btnStageLock.focus({ preventScroll: true });
           } catch (e) {
-            try { el.btnLock.focus(); } catch (e2) {}
+            try { el.btnStageLock.focus(); } catch (e2) {}
           }
         }
       }
@@ -1838,6 +2168,7 @@
         lockTimer = setTimeout(function () {
           lockTimer = null;
           setLocked(false);
+          vibrate([80]);
           playTone([660, 880], 0.12);
           speak("Pantalla desbloqueada");
         }, LOCK_HOLD_MS);
@@ -1921,25 +2252,50 @@
       /* ========================================================================
          TONES & SPANISH SPEECH SYNTHESIS
          ======================================================================== */
+      function getAudioContext() {
+        try {
+          var AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          if (!sharedAudioCtx || sharedAudioCtx.state === "closed") {
+            sharedAudioCtx = new AudioCtx();
+          }
+          if (sharedAudioCtx.state === "suspended" && typeof sharedAudioCtx.resume === "function") {
+            sharedAudioCtx.resume().catch(function () {});
+          }
+          return sharedAudioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+
       function playTone(freqs, durationSec) {
         if (!state.sound) return;
         try {
-          var AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          var ctx = new AudioCtx();
-          var now = ctx.currentTime;
-          freqs.forEach(function (f, idx) {
-            var osc = ctx.createOscillator();
-            var gain = ctx.createGain();
-            osc.type = "sine";
-            osc.frequency.setValueAtTime(f, now + idx * (durationSec + 0.04));
-            gain.gain.setValueAtTime(0.18, now + idx * (durationSec + 0.04));
-            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * (durationSec + 0.04) + durationSec);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(now + idx * (durationSec + 0.04));
-            osc.stop(now + idx * (durationSec + 0.04) + durationSec);
-          });
+          var ctx = getAudioContext();
+          if (!ctx) return;
+          var schedule = function () {
+            var now = ctx.currentTime;
+            toneUntilTs = Date.now() + Math.ceil(freqs.length * (durationSec + 0.045) * 1000);
+            freqs.forEach(function (f, idx) {
+              var osc = ctx.createOscillator();
+              var gain = ctx.createGain();
+              var start = now + idx * (durationSec + 0.045);
+              osc.type = "triangle";
+              osc.frequency.setValueAtTime(f, start);
+              gain.gain.setValueAtTime(0.0001, start);
+              gain.gain.linearRampToValueAtTime(0.85, start + 0.006);
+              gain.gain.exponentialRampToValueAtTime(0.001, start + durationSec);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(start);
+              osc.stop(start + durationSec + 0.01);
+            });
+          };
+          if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+            ctx.resume().then(schedule).catch(function () {});
+          } else {
+            schedule();
+          }
         } catch (e) {}
       }
 
@@ -1949,30 +2305,36 @@
       function playSuccess() {
         if (!state.sound) return;
         try {
-          var AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          var ctx = new AudioCtx();
-          var now = ctx.currentTime;
-          var notes = [
-            { f: 523.25, t: 0.0, d: 0.2 },
-            { f: 659.25, t: 0.18, d: 0.2 },
-            { f: 783.99, t: 0.36, d: 0.2 },
-            { f: 1046.5, t: 0.54, d: 0.7 }
-          ];
-          notes.forEach(function (n) {
-            var osc = ctx.createOscillator();
-            var gain = ctx.createGain();
-            var start = now + n.t;
-            osc.type = "triangle";
-            osc.frequency.setValueAtTime(n.f, start);
-            gain.gain.setValueAtTime(0.0001, start);
-            gain.gain.exponentialRampToValueAtTime(0.22, start + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.001, start + n.d);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(start);
-            osc.stop(start + n.d + 0.02);
-          });
+          var ctx = getAudioContext();
+          if (!ctx) return;
+          var schedule = function () {
+            var now = ctx.currentTime;
+            var notes = [
+              { f: 523.25, t: 0.0, d: 0.2 },
+              { f: 659.25, t: 0.18, d: 0.2 },
+              { f: 783.99, t: 0.36, d: 0.2 },
+              { f: 1046.5, t: 0.54, d: 0.7 }
+            ];
+            notes.forEach(function (n) {
+              var osc = ctx.createOscillator();
+              var gain = ctx.createGain();
+              var start = now + n.t;
+              osc.type = "triangle";
+              osc.frequency.setValueAtTime(n.f, start);
+              gain.gain.setValueAtTime(0.0001, start);
+              gain.gain.linearRampToValueAtTime(0.85, start + 0.015);
+              gain.gain.exponentialRampToValueAtTime(0.001, start + n.d);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(start);
+              osc.stop(start + n.d + 0.02);
+            });
+          };
+          if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+            ctx.resume().then(schedule).catch(function () {});
+          } else {
+            schedule();
+          }
         } catch (e) {}
       }
 
@@ -2006,12 +2368,29 @@
       function speak(text) {
         if (!state.sound) return;
         try {
+          // Los navegadores móviles bloquean speechSynthesis con pantalla bloqueada/segundo plano;
+          // evitamos encolar locuciones obsoletas y confiamos en los tonos diferenciados y la vibración.
+          if (document.hidden) return;
           if (!("speechSynthesis" in window)) return;
-          window.speechSynthesis.cancel();
-          var u = new SpeechSynthesisUtterance(text);
-          u.lang = "es-ES";
-          u.rate = 1.05;
-          window.speechSynthesis.speak(u);
+          // cancel() + speak() en el mismo tick hace que algunos móviles se
+          // traguen la locución. Se cancela solo si hay audio pendiente y se
+          // deja pasar un instante antes de hablar.
+          if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+            window.speechSynthesis.cancel();
+          }
+          clearTimeout(speakTimer);
+          var waitMs = Math.max(0, toneUntilTs - Date.now()) + 90;
+          speakTimer = setTimeout(function () {
+            try {
+              if (typeof window.speechSynthesis.resume === "function") {
+                window.speechSynthesis.resume();
+              }
+              var u = new SpeechSynthesisUtterance(text);
+              u.lang = "es-ES";
+              u.rate = 1.05;
+              window.speechSynthesis.speak(u);
+            } catch (e) {}
+          }, waitMs);
         } catch (e) {}
       }
 
@@ -2123,7 +2502,9 @@
 
       function getElapsedSec() {
         if (state.status === "idle") return 0;
-        if (state.status === "finished") return totalDurationSec;
+        if (state.status === "finished") {
+          return typeof state.finishedElapsedSec === "number" ? state.finishedElapsedSec : totalDurationSec;
+        }
         var refNow = state.status === "paused" && state.pausedAt ? state.pausedAt : Date.now();
         var ms = refNow - state.startTimestamp - state.totalPausedMs;
         return Math.max(0, Math.floor(ms / 1000));
@@ -2181,20 +2562,50 @@
         }
       }
 
+      function computeWaypointDistanceM(waypoints) {
+        if (!Array.isArray(waypoints) || waypoints.length < 2) return 0;
+        var total = 0;
+        var prev = null;
+        for (var i = 0; i < waypoints.length; i++) {
+          var w = waypoints[i];
+          if (w && typeof w.lat === "number" && typeof w.lng === "number") {
+            if (prev) {
+              var segDist = haversineMeters(prev.lat, prev.lng, w.lat, w.lng);
+              if (segDist >= 2) total += segDist;
+            }
+            prev = w;
+          }
+        }
+        return total;
+      }
+
       function handleGeoPosition(pos) {
         try {
           var c = pos.coords;
+          var fixTs = pos.timestamp || Date.now();
           state.gpsStatus = "ok";
           state.gpsAccuracy = c.accuracy;
 
           if (c.accuracy <= 55) {
             if (state.status === "running" && state.lastCoords) {
               var d = haversineMeters(state.lastCoords.lat, state.lastCoords.lng, c.latitude, c.longitude);
-              if (d >= 2 && d <= 250) {
+              var dtSec = state.lastCoords.ts ? Math.max(1, (fixTs - state.lastCoords.ts) / 1000) : 10;
+              var maxJump = Math.min(5000, 45 + dtSec * 12);
+              if (d >= 2 && d <= maxJump) {
                 state.distanceMeters += d;
+                state.lastCoords = { lat: c.latitude, lng: c.longitude, ts: fixTs };
+                gpsOutlierStreak = 0;
+              } else if (d > maxJump) {
+                gpsOutlierStreak += 1;
+                if (gpsOutlierStreak >= 2 && c.accuracy <= 30) {
+                  state.lastCoords = { lat: c.latitude, lng: c.longitude, ts: fixTs };
+                  gpsOutlierStreak = 0;
+                }
               }
+            } else {
+              state.lastCoords = { lat: c.latitude, lng: c.longitude, ts: fixTs };
+              gpsOutlierStreak = 0;
             }
-            state.lastCoords = { lat: c.latitude, lng: c.longitude };
           }
           updateGpsUi();
           saveState();
@@ -2221,6 +2632,15 @@
         } catch (e) {
           handleGeoError();
         }
+      }
+
+      function stopGeoWatch() {
+        try {
+          if (geoWatchId !== null && "geolocation" in navigator) {
+            navigator.geolocation.clearWatch(geoWatchId);
+          }
+        } catch (e) {}
+        geoWatchId = null;
       }
 
       function pingSingleGps() {
@@ -2282,9 +2702,60 @@
               }
             }
           }
+          // El estado de señal GPS debe revalidarse en cada carga de página.
+          state.gpsStatus = "idle";
+          state.gpsAccuracy = null;
         } catch (e) {
           try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
         }
+      }
+
+      function formatClockHHMM(ts) {
+        var d = new Date(ts);
+        var hh = String(d.getHours());
+        var mm = String(d.getMinutes());
+        if (hh.length < 2) hh = "0" + hh;
+        if (mm.length < 2) mm = "0" + mm;
+        return hh + ":" + mm;
+      }
+
+      function getHistory() {
+        try {
+          var raw = localStorage.getItem(HISTORY_KEY);
+          var list = raw ? JSON.parse(raw) : [];
+          return Array.isArray(list) ? list : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function setHistory(list) {
+        try {
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+        } catch (e) {}
+      }
+
+      function histCsv(h) {
+        var lines = ["idx,evento,fase,ronda,segundos_transcurridos,timestamp,latitud,longitud,precision_m,tramo_m,acumulado_m"];
+        (h.waypoints || []).forEach(function (w) {
+          lines.push([
+            w.idx, w.event, '"' + w.phase + '"', w.round, w.elapsedSec, w.timestamp,
+            w.lat !== null && w.lat !== undefined ? w.lat : "",
+            w.lng !== null && w.lng !== undefined ? w.lng : "",
+            w.accuracyM !== null && w.accuracyM !== undefined ? w.accuracyM : "",
+            w.splitDistM, w.cumDistM
+          ].join(","));
+        });
+        return lines.join("\n");
+      }
+
+      function histSummary(h) {
+        return (
+          "PasoActivo (" + h.preset + ") - " + h.date +
+          " | Tiempo: " + formatTime(h.durationSec) +
+          " | Distancia: " + (h.distanceM / 1000).toFixed(2) + " km" +
+          " | Hitos: " + (h.waypointsCount || 0)
+        );
       }
 
       function saveSessionToHistory() {
@@ -2292,13 +2763,26 @@
           var raw = localStorage.getItem(HISTORY_KEY);
           var list = raw ? JSON.parse(raw) : [];
           if (!Array.isArray(list)) list = [];
+          var endTs = Date.now();
+          var elapsed = getElapsedSec();
+          var startTs = state.startTimestamp || (endTs - elapsed * 1000);
+          // Hora de término real de la sesión medida por el reloj del entrenamiento.
+          // Evita que una sesión recuperada horas después muestre un término falso.
+          endTs = startTs + elapsed * 1000 + (state.totalPausedMs || 0);
+          var wpDist = computeWaypointDistanceM(state.waypoints);
+          var effectiveDist = Math.max(state.distanceMeters, wpDist);
           list.unshift({
-            id: Date.now(),
-            date: new Date().toLocaleString("es-CL"),
+            id: endTs,
+            date: new Date(endTs).toLocaleString("es-CL"),
+            startTime: formatClockHHMM(startTs),
+            endTime: formatClockHHMM(endTs),
             preset: PRESETS[state.preset] ? PRESETS[state.preset].name : "Sesión",
-            durationSec: getElapsedSec(),
-            distanceM: Math.round(state.distanceMeters),
-            waypointsCount: state.waypoints.length
+            durationSec: elapsed,
+            distanceM: Math.round(effectiveDist),
+            waypointsCount: state.waypoints.length,
+            plannedDurationSec: totalDurationSec,
+            completedFull: elapsed >= totalDurationSec,
+            waypoints: state.waypoints.slice()
           });
           if (list.length > 15) list = list.slice(0, 15);
           localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
@@ -2319,6 +2803,7 @@
         el.chkLightTheme.checked = !!state.lightTheme;
         el.chkSkipWarmup.checked = !!state.skipWarmup;
         el.chkRoundTrip.checked = !!state.roundTrip;
+        el.chkOledLock.checked = !!state.oledLock;
         el.chkKeepBg.checked = !!state.keepBg;
         el.chkSound.checked = !!state.sound;
         el.chkHaptics.checked = !!state.haptics;
@@ -2332,21 +2817,43 @@
         }
       }
 
+      function sessionConfigLocked() {
+        return state.status === "running" || state.status === "paused";
+      }
+
+      function updateConfigLock() {
+        var locked = sessionConfigLocked();
+        var btns = el.presetGrid.querySelectorAll(".preset-btn");
+        btns.forEach(function (b) {
+          b.disabled = locked;
+        });
+        el.inpRun.disabled = locked;
+        el.inpWalk.disabled = locked;
+        el.inpRounds.disabled = locked;
+        el.chkSkipWarmup.disabled = locked;
+        el.configLockNote.classList.toggle("is-visible", locked);
+      }
+
       function render() {
         buildPlan();
         var elapsed = getElapsedSec();
 
         if (state.status === "running" && elapsed >= totalDurationSec) {
           elapsed = totalDurationSec;
+          state.finishedElapsedSec = totalDurationSec;
           state.status = "finished";
           stopBgAudio();
           releaseWakeLock();
+          stopGeoWatch();
+          state.distanceMeters = Math.max(state.distanceMeters, computeWaypointDistanceM(state.waypoints));
           recordWaypoint("FIN_SESION", segments[segments.length - 1], elapsed);
           saveSessionToHistory();
+          showSessionToast();
           playSuccess();
           triggerConfetti();
           vibrate([200, 100, 200, 100, 420]);
           speak("Entrenamiento completado. Excelente trabajo.");
+          updateConfigLock();
           saveState();
         }
 
@@ -2357,10 +2864,19 @@
 
         if (state.status === "running") {
           if (state.lastSegmentIndex !== info.index) {
+            var prevSegIdx = state.lastSegmentIndex;
+            // Si el navegador suspendió la pestaña, pueden haberse cruzado varias
+            // fases. Registrar las intermedias evita perder hitos y distancia.
+            if (prevSegIdx >= 0 && info.index - prevSegIdx > 1) {
+              for (var crossed = prevSegIdx + 1; crossed < info.index; crossed++) {
+                recordWaypoint("CAMBIO_FASE", segments[crossed], segments[crossed].startSec);
+              }
+            }
             state.lastSegmentIndex = info.index;
             recordWaypoint("CAMBIO_FASE", seg, elapsed);
-            playTone(seg.type === "run" ? [660, 880] : [520, 440], 0.14);
-            vibrate(seg.type === "run" ? [110, 70, 110] : [240]);
+            var toneSeq = seg.type === "run" ? [660, 880, 1046.5] : (seg.type === "cooldown" ? [587.33, 440, 349.23] : [520, 440]);
+            playTone(toneSeq, 0.14);
+            vibrate(seg.type === "run" ? [220, 90, 220] : (seg.type === "walk" ? [350] : [180, 80, 180]));
             var roundTxt = seg.round > 0 ? "Ronda " + seg.round + " de " + seg.totalRounds + ". " : "";
             var voiceTip = seg.type === "run" ? ". Zancada corta y ritmo cómodo." : (seg.type === "walk" ? ". Paso activo." : "");
             speak(roundTxt + seg.label.toLowerCase() + voiceTip);
@@ -2371,29 +2887,37 @@
           if (state.roundTrip && !state.turnAnnounced && elapsed >= halfSec && elapsed < totalDurationSec) {
             state.turnAnnounced = true;
             recordWaypoint("PUNTO_RETORNO", seg, elapsed);
-            playTone([440, 554.37, 659.25, 880], 0.12);
-            vibrate([140, 90, 140, 90, 140]);
+            playTone([440, 554.37, 659.25, 880], 0.14);
+            vibrate([160, 90, 160, 90, 220]);
             speak("Mitad del camino. Date la vuelta hacia casa.");
           }
 
           if (elapsed !== state.lastAnnouncedSec && segRemaining <= 3 && segRemaining > 0) {
             state.lastAnnouncedSec = elapsed;
-            playTone([740], 0.08);
-            vibrate([45]);
+            playTone([740], 0.09);
+            vibrate([70]);
           } else if (elapsed !== state.lastAnnouncedSec && segRemaining === 10) {
             state.lastAnnouncedSec = elapsed;
-            vibrate([60, 80, 60]);
+            playTone([620, 620], 0.08);
+            vibrate([100, 80, 100]);
             speak("Diez segundos");
           }
         }
 
         var activeColor = state.status === "finished" ? "#10b981" : seg.color;
+        // En modo claro los acentos originales pierden contraste sobre blanco.
+        if (state.lightTheme) {
+          var lightMap = { "#d97706": "#b45309", "#f59e0b": "#b45309", "#10b981": "#047857", "#0ea5e9": "#0369a1", "#a855f7": "#7e22ce" };
+          activeColor = lightMap[activeColor] || activeColor;
+        }
         document.documentElement.style.setProperty("--phase-color", activeColor);
 
         var pName = PRESETS[state.preset] ? PRESETS[state.preset].name : "A medida";
         el.sessionSummaryLabel.textContent = pName + " • " + formatDurationSummary(totalDurationSec);
 
         el.teleDist.textContent = (state.distanceMeters / 1000).toFixed(2) + " km";
+        var paceSec = state.distanceMeters > 30 && elapsed > 0 ? elapsed / (state.distanceMeters / 1000) : null;
+        el.telePace.textContent = paceSec && isFinite(paceSec) ? formatTime(paceSec) : "--:--";
         el.teleNext.textContent = state.status === "finished" ? "Listo" : (nextSeg ? nextSeg.shortName : "Meta final");
 
         if (state.roundTrip) {
@@ -2415,7 +2939,10 @@
 
         if (state.status === "finished") {
           el.phaseBadge.textContent = "COMPLETADO";
-          el.roundIndicator.textContent = state.rounds + " rondas finalizadas";
+          el.roundIndicator.textContent =
+            elapsed < totalDurationSec
+              ? "Finalizada en " + formatTime(elapsed)
+              : state.rounds + " rondas finalizadas";
           el.clockDigits.textContent = "00:00";
           el.phaseTip.textContent = "Sesión terminada. Hidrátate y estira suavemente pantorrillas y cuádriceps.";
         } else {
@@ -2430,6 +2957,11 @@
         el.progressFill.style.width = pct.toFixed(1) + "%";
         el.elapsedLabel.textContent = "Transcurrido: " + formatTime(elapsed);
         el.remainingLabel.textContent = "Restante: " + formatTime(Math.max(0, totalDurationSec - elapsed));
+
+        var isActive = state.status === "running" || state.status === "paused";
+        el.btnPrev.disabled = !isActive;
+        el.btnNext.disabled = !isActive;
+        el.btnFinish.disabled = !isActive;
 
         el.btnStartPause.classList.remove("is-running");
         if (state.status === "running") {
@@ -2447,6 +2979,13 @@
           el.lockPhase.textContent = state.status === "finished" ? "Completado" : seg.label;
           el.lockTime.textContent =
             state.status === "finished" ? "00:00" : (state.status === "paused" ? "PAUSA" : formatTime(segRemaining));
+          el.lockTip.textContent =
+            state.status === "finished"
+              ? "Sesión terminada. Hidrátate y estira suavemente pantorrillas y cuádriceps."
+              : getDynamicTip(seg, elapsed);
+          el.lockMeta.textContent =
+            (seg.round > 0 ? "Ronda " + seg.round + "/" + seg.totalRounds + " • " : "") +
+            (state.distanceMeters / 1000).toFixed(2) + " km";
         }
       }
 
@@ -2457,29 +2996,37 @@
 
       function toggleStartPause() {
         buildPlan();
+        getAudioContext();
         if (state.status === "idle" || state.status === "finished") {
           state.status = "running";
           state.startTimestamp = Date.now();
           state.pausedAt = null;
           state.totalPausedMs = 0;
+          state.finishedElapsedSec = null;
           state.turnAnnounced = false;
           state.lastSegmentIndex = 0;
           state.distanceMeters = 0;
           state.waypoints = [];
+          state.lastCoords = null;
+          gpsOutlierStreak = 0;
           startGeoWatch();
           requestWakeLock();
           startBgAudio();
+          hideSessionToast();
           var firstSeg = segments[0];
           recordWaypoint("INICIO", firstSeg, 0);
-          playTone([523.25, 659.25], 0.12);
+          playTone([523.25, 659.25], 0.14);
+          vibrate([150, 70, 150]);
           speak("Iniciando. " + firstSeg.label.toLowerCase());
         } else if (state.status === "running") {
           state.status = "paused";
           state.pausedAt = Date.now();
           stopBgAudio();
           releaseWakeLock();
+          stopGeoWatch();
           var elap = getElapsedSec();
           recordWaypoint("PAUSA", getSegmentAt(elap).seg, elap);
+          vibrate([180]);
           speak("Pausado");
         } else if (state.status === "paused") {
           if (state.pausedAt) {
@@ -2492,8 +3039,10 @@
           startBgAudio();
           var elap2 = getElapsedSec();
           recordWaypoint("REANUDAR", getSegmentAt(elap2).seg, elap2);
+          vibrate([120, 60, 120]);
           speak("Reanudando");
         }
+        updateConfigLock();
         saveState();
         render();
       }
@@ -2514,10 +3063,54 @@
         render();
       }
 
+      function finishWorkout() {
+        if (state.status !== "running" && state.status !== "paused") return;
+        if (!finishArmed) {
+          finishArmed = true;
+          el.finishBtnLabel.textContent = "¿Guardar?";
+          el.btnFinish.classList.add("finish-arm");
+          clearTimeout(finishArmTimer);
+          finishArmTimer = setTimeout(function () {
+            finishArmed = false;
+            el.finishBtnLabel.textContent = "Terminar";
+            el.btnFinish.classList.remove("finish-arm");
+          }, 3000);
+          return;
+        }
+        finishArmed = false;
+        clearTimeout(finishArmTimer);
+        el.finishBtnLabel.textContent = "Terminar";
+        el.btnFinish.classList.remove("finish-arm");
+
+        buildPlan();
+        var elapsed = getElapsedSec();
+        state.finishedElapsedSec = elapsed;
+        state.status = "finished";
+        state.pausedAt = null;
+        stopBgAudio();
+        releaseWakeLock();
+        stopGeoWatch();
+        state.distanceMeters = Math.max(state.distanceMeters, computeWaypointDistanceM(state.waypoints));
+        recordWaypoint("FIN_SESION", getSegmentAt(elapsed).seg, elapsed);
+        saveSessionToHistory();
+        showSessionToast();
+        playSuccess();
+        triggerConfetti();
+        vibrate([200, 100, 200, 100, 420]);
+        speak("Entrenamiento finalizado. Excelente trabajo.");
+        updateConfigLock();
+        saveState();
+        render();
+      }
+
       function resetWorkout() {
+        finishArmed = false;
+        clearTimeout(finishArmTimer);
+        el.finishBtnLabel.textContent = "Terminar";
+        el.btnFinish.classList.remove("finish-arm");
         if (!resetArmed && state.status !== "idle") {
           resetArmed = true;
-          el.resetBtnLabel.textContent = "¿Confirmar?";
+          el.resetBtnLabel.textContent = "¿Descartar?";
           el.btnReset.classList.add("danger-arm");
           clearTimeout(resetArmTimer);
           resetArmTimer = setTimeout(function () {
@@ -2536,12 +3129,18 @@
         state.startTimestamp = null;
         state.pausedAt = null;
         state.totalPausedMs = 0;
+        state.finishedElapsedSec = null;
         state.turnAnnounced = false;
         state.lastSegmentIndex = -1;
         state.distanceMeters = 0;
         state.waypoints = [];
+        state.lastCoords = null;
+        gpsOutlierStreak = 0;
         stopBgAudio();
         releaseWakeLock();
+        stopGeoWatch();
+        hideSessionToast();
+        updateConfigLock();
         saveState();
         render();
       }
@@ -2587,22 +3186,125 @@
         }
 
         el.historyList.innerHTML = "";
-        try {
-          var raw = localStorage.getItem(HISTORY_KEY);
-          var hist = raw ? JSON.parse(raw) : [];
-          if (!Array.isArray(hist) || hist.length === 0) {
-            el.historyList.innerHTML = '<div class="hito-meta">Sin sesiones anteriores guardadas.</div>';
-          } else {
-            hist.forEach(function (h) {
-              var item = document.createElement("div");
-              item.className = "hito-card";
-              item.innerHTML =
-                '<div class="hito-top"><span>' + h.preset + "</span><span>" + (h.distanceM / 1000).toFixed(2) + " km</span></div>" +
-                '<div class="hito-meta">' + h.date + " • Tiempo: " + formatTime(h.durationSec) + " • Hitos: " + h.waypointsCount + "</div>";
-              el.historyList.appendChild(item);
+        var hist = getHistory();
+        if (hist.length === 0) {
+          el.historyList.innerHTML = '<div class="hito-meta">Sin sesiones anteriores guardadas.</div>';
+        } else {
+          hist.forEach(function (h) {
+            var card = document.createElement("div");
+            card.className = "hito-card hist-card";
+
+            var head = document.createElement("button");
+            head.type = "button";
+            head.className = "hist-head";
+            head.setAttribute("data-hist-id", String(h.id));
+            head.setAttribute("aria-expanded", "false");
+
+            var top = document.createElement("span");
+            top.className = "hito-top";
+            var left = document.createElement("span");
+            left.textContent = h.preset || "Sesión";
+            var right = document.createElement("span");
+            right.textContent = ((h.distanceM || 0) / 1000).toFixed(2) + " km";
+            top.appendChild(left);
+            top.appendChild(right);
+
+            var meta = document.createElement("span");
+            meta.className = "hito-meta";
+            var timeRange = h.startTime && h.endTime ? " • " + h.startTime + "–" + h.endTime : "";
+            meta.textContent =
+              (h.date || "") + timeRange + " • Tiempo: " + formatTime(h.durationSec) +
+              " • Hitos: " + (h.waypointsCount || 0) + (h.completedFull === false ? " • Parcial" : "");
+
+            head.appendChild(top);
+            head.appendChild(meta);
+
+            var detail = document.createElement("div");
+            detail.className = "hist-detail";
+
+            var actions = document.createElement("div");
+            actions.className = "hist-actions";
+            [["csv", "CSV"], ["json", "JSON"], ["gpx", "GPX"], ["copy", "Copiar"], ["delete", "Eliminar"]].forEach(function (a) {
+              var b = document.createElement("button");
+              b.type = "button";
+              b.className = "btn-sec hist-action" + (a[0] === "delete" ? " hist-delete" : "");
+              b.setAttribute("data-hist-action", a[0]);
+              b.setAttribute("data-hist-id", String(h.id));
+              b.textContent = a[1];
+              actions.appendChild(b);
             });
+
+            var wps = document.createElement("div");
+            wps.className = "hist-wps";
+            if (!h.waypoints || h.waypoints.length === 0) {
+              wps.innerHTML = '<div class="hito-meta">Esta sesión no guardó hitos (versión anterior).</div>';
+            } else {
+              h.waypoints.forEach(function (w) {
+                var row = document.createElement("div");
+                row.className = "hist-wp";
+                var label = document.createElement("span");
+                label.textContent = formatTime(w.elapsedSec) + " • " + w.event + " • " + w.phase;
+                row.appendChild(label);
+                if (typeof w.lat === "number" && typeof w.lng === "number") {
+                  var link = document.createElement("a");
+                  link.className = "hito-link";
+                  link.href = "https://maps.google.com/?q=" + w.lat + "," + w.lng;
+                  link.target = "_blank";
+                  link.rel = "noopener";
+                  link.textContent = "Mapa";
+                  row.appendChild(link);
+                }
+                wps.appendChild(row);
+              });
+            }
+
+            detail.appendChild(actions);
+            detail.appendChild(wps);
+            card.appendChild(head);
+            card.appendChild(detail);
+            el.historyList.appendChild(card);
+          });
+        }
+      }
+
+      function handleHistoryAction(action, id, btn) {
+        var hist = getHistory();
+        var index = -1;
+        for (var i = 0; i < hist.length; i++) {
+          if (String(hist[i].id) === String(id)) {
+            index = i;
+            break;
           }
-        } catch (e) {}
+        }
+        if (index < 0) return;
+        var h = hist[index];
+
+        if (action === "delete") {
+          if (btn.getAttribute("data-armed") !== "1") {
+            btn.setAttribute("data-armed", "1");
+            btn.textContent = "¿Eliminar?";
+            return;
+          }
+          hist.splice(index, 1);
+          setHistory(hist);
+          renderModalData();
+          return;
+        }
+
+        var dStr = new Date().toISOString().slice(0, 10);
+        if (action === "csv") {
+          triggerDownload("pasoactivo_" + dStr + ".csv", histCsv(h), "text/csv;charset=utf-8;");
+        } else if (action === "json") {
+          triggerDownload("pasoactivo_" + dStr + ".json", JSON.stringify(h, null, 2), "application/json");
+        } else if (action === "gpx") {
+          triggerDownload("pasoactivo_" + dStr + ".gpx", buildGpx(h.waypoints, h.preset), "application/gpx+xml;charset=utf-8;");
+        } else if (action === "copy") {
+          copyText(histSummary(h), function () {
+            var prev = btn.textContent;
+            btn.textContent = "Copiado";
+            setTimeout(function () { btn.textContent = prev; }, 1500);
+          });
+        }
       }
 
       function openGpsModal() {
@@ -2615,6 +3317,18 @@
         el.gpsModal.classList.remove("open");
       }
 
+      function showSessionToast() {
+        clearTimeout(sessionToastTimer);
+        el.sessionToast.classList.add("is-visible");
+        sessionToastTimer = setTimeout(hideSessionToast, 9000);
+      }
+
+      function hideSessionToast() {
+        clearTimeout(sessionToastTimer);
+        sessionToastTimer = null;
+        el.sessionToast.classList.remove("is-visible");
+      }
+
       function openWelcomeModal() {
         el.welcomeModal.classList.add("open");
       }
@@ -2622,6 +3336,31 @@
       function closeWelcomeModal() {
         el.welcomeModal.classList.remove("open");
         try { localStorage.setItem(WELCOME_KEY, "1"); } catch (e) {}
+        if (!isStandalone() && isIos()) showInstallBanner();
+      }
+
+      function buildGpx(waypoints, name) {
+        var pts = (waypoints || []).filter(function (w) {
+          return w && typeof w.lat === "number" && typeof w.lng === "number";
+        });
+        var out = '<?xml version="1.0" encoding="UTF-8"?>\n';
+        out += '<gpx version="1.1" creator="PasoActivo" xmlns="http://www.topografix.com/GPX/1/1">\n';
+        out += "  <trk>\n    <name>" + escapeXml(name || "PasoActivo") + "</name>\n    <trkseg>\n";
+        pts.forEach(function (w) {
+          var ts = w.timestamp || new Date().toISOString();
+          out += '      <trkpt lat="' + w.lat + '" lon="' + w.lng + '">';
+          out += "<time>" + ts + "</time>";
+          out += "<name>" + escapeXml(w.event + " " + w.phase) + "</name>";
+          out += "</trkpt>\n";
+        });
+        out += "    </trkseg>\n  </trk>\n</gpx>\n";
+        return out;
+      }
+
+      function escapeXml(value) {
+        return String(value == null ? "" : value).replace(/[<>&"']/g, function (c) {
+          return { "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" }[c];
+        });
       }
 
       function triggerDownload(filename, content, mime) {
@@ -2635,6 +3374,26 @@
           a.click();
           document.body.removeChild(a);
           setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        } catch (e) {}
+      }
+
+      function copyText(text, onDone) {
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            navigator.clipboard.writeText(text).then(function () {
+              if (onDone) onDone();
+            }).catch(function () {});
+          } else {
+            var ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+            if (onDone) onDone();
+          }
         } catch (e) {}
       }
 
@@ -2660,7 +3419,8 @@
         if (isFullscreen()) lockPortrait();
       });
 
-      el.btnLock.addEventListener("click", function () {
+      el.btnStageLock.addEventListener("click", function () {
+        vibrate([80]);
         setLocked(true);
       });
       el.btnUnlock.addEventListener("pointerdown", startUnlockPress);
@@ -2688,9 +3448,11 @@
       el.btnStartPause.addEventListener("click", toggleStartPause);
       el.btnPrev.addEventListener("click", function () { jumpSegment(-1); });
       el.btnNext.addEventListener("click", function () { jumpSegment(1); });
+      el.btnFinish.addEventListener("click", finishWorkout);
       el.btnReset.addEventListener("click", resetWorkout);
 
       el.presetGrid.addEventListener("click", function (e) {
+        if (sessionConfigLocked()) return;
         var btn = e.target.closest(".preset-btn");
         if (!btn) return;
         var key = btn.getAttribute("data-preset");
@@ -2707,14 +3469,18 @@
       });
 
       function onCustomInput() {
+        if (sessionConfigLocked()) {
+          syncConfigControls();
+          return;
+        }
         state.preset = "custom";
         var rVal = parseFloat(el.inpRun.value);
         var wVal = parseFloat(el.inpWalk.value);
         var rndVal = parseInt(el.inpRounds.value, 10);
 
-        state.runMin = !isNaN(rVal) && rVal > 0 ? rVal : 0.1;
-        state.walkMin = !isNaN(wVal) && wVal > 0 ? wVal : 0.1;
-        state.rounds = !isNaN(rndVal) && rndVal >= 1 ? rndVal : 1;
+        state.runMin = !isNaN(rVal) && rVal > 0 ? Math.min(120, rVal) : 0.1;
+        state.walkMin = !isNaN(wVal) && wVal > 0 ? Math.min(120, wVal) : 0.1;
+        state.rounds = !isNaN(rndVal) && rndVal >= 1 ? Math.min(50, rndVal) : 1;
 
         var btns = el.presetGrid.querySelectorAll(".preset-btn");
         btns.forEach(function (b) {
@@ -2744,6 +3510,10 @@
       });
 
       el.chkSkipWarmup.addEventListener("change", function () {
+        if (sessionConfigLocked()) {
+          el.chkSkipWarmup.checked = !!state.skipWarmup;
+          return;
+        }
         state.skipWarmup = el.chkSkipWarmup.checked;
         saveState();
         render();
@@ -2795,6 +3565,28 @@
       el.btnModalFixGps.addEventListener("click", pingSingleGps);
 
       el.btnGpsModal.addEventListener("click", openGpsModal);
+      el.historyList.addEventListener("click", function (e) {
+        var actionBtn = e.target.closest("[data-hist-action]");
+        if (actionBtn) {
+          handleHistoryAction(
+            actionBtn.getAttribute("data-hist-action"),
+            actionBtn.getAttribute("data-hist-id"),
+            actionBtn
+          );
+          return;
+        }
+        var head = e.target.closest(".hist-head");
+        if (head) {
+          var card = head.parentElement;
+          var open = card.classList.toggle("is-open");
+          head.setAttribute("aria-expanded", open ? "true" : "false");
+        }
+      });
+      el.btnSessionToastOpen.addEventListener("click", function () {
+        hideSessionToast();
+        openGpsModal();
+      });
+      el.btnSessionToastClose.addEventListener("click", hideSessionToast);
       el.btnCloseGpsModal.addEventListener("click", closeGpsModal);
       el.gpsModal.addEventListener("click", function (e) {
         if (e.target === el.gpsModal) closeGpsModal();
@@ -2857,6 +3649,11 @@
         triggerDownload("pasoactivo_" + dStr + ".json", JSON.stringify(state, null, 2), "application/json");
       });
 
+      el.btnExportGpx.addEventListener("click", function () {
+        var dStr = new Date().toISOString().slice(0, 10);
+        triggerDownload("pasoactivo_" + dStr + ".gpx", buildGpx(state.waypoints, "PasoActivo"), "application/gpx+xml;charset=utf-8;");
+      });
+
       el.btnCopySummary.addEventListener("click", function () {
         var txt =
           "PasoActivo (" +
@@ -2906,7 +3703,25 @@
       updateFullscreenUi();
       lockPortrait();
       syncConfigControls();
+      updateConfigLock();
       updateGpsUi();
+      buildPlan();
+      if (state.status === "running") {
+        var sinceStartMs = state.startTimestamp ? Date.now() - state.startTimestamp - (state.totalPausedMs || 0) : 0;
+        // Sesión abandonada: más de 6 h por encima de lo planificado. No se
+        // autofinaliza con una hora de término falsa; se limpia el cronómetro.
+        if (!state.startTimestamp || sinceStartMs > (totalDurationSec + 6 * 3600) * 1000) {
+          state.status = "idle";
+          state.startTimestamp = null;
+          state.pausedAt = null;
+          state.totalPausedMs = 0;
+          state.finishedElapsedSec = null;
+          state.distanceMeters = 0;
+          state.waypoints = [];
+          state.lastCoords = null;
+          saveState();
+        }
+      }
       if (state.status === "running") {
         startGeoWatch();
         requestWakeLock();
@@ -2946,6 +3761,7 @@
 
       function showInstallBanner() {
         if (isStandalone() || installDismissed()) return;
+        if (el.welcomeModal.classList.contains("open")) return;
         el.pwaInstallBanner.classList.add("is-visible");
       }
 
