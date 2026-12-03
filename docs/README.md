@@ -13,6 +13,7 @@
 | [MEMORY](../MEMORY.md) | Decisiones, esquemas de `localStorage`, errores ya resueltos y bitácora. | Antes de cambiar datos o resolver un bug. |
 | [arquitectura](arquitectura.md) | Flujo de datos, motor de tiempo, plan, GPS, audio y PWA, con diagramas Mermaid. | Para entender el *cómo*. |
 | [despliegue](despliegue.md) | Flujo Git, Cloudflare Pages, dominio, rollback y verificación posterior. | Para publicar o depurar producción. |
+| [spects/](spects/README.md) | Planes y checklists de tareas activas/completadas (`AAAA-MM-DD-*.md`). | Antes de implementar o al retomar tras una interrupción. |
 | [CHANGELOG](../CHANGELOG.md) | Historial de versiones (Keep a Changelog + SemVer). | Para saber qué cambió y cuándo. |
 | [VERSION](../VERSION) | Versión actual, en texto plano. | Al publicar una versión. |
 
