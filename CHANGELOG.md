@@ -6,13 +6,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
-### Corregido
-
-- Botella de agua: el indicador ya no queda sobre la pantalla de bloqueo ni sobre los modales (ahora es un botón dentro del panel del cronómetro), con icono de botella correcto, validación de entradas no numéricas, etiqueta sincronizada al recargar, reinicio del consumo entre sesiones y sin el aviso falso de "Sesión guardada".
-
 ### Añadido
 
-- Modal propio de la botella de agua (sin diálogos del navegador): accesos rápidos +100/+200/+250/+500 ml, cantidad personalizada para sumar o restar y capacidad configurable (50–5000 ml). El historial guarda también la capacidad (`waterMlTotal`).
+- Botella de agua: un toque suma la cantidad por toque configurable (por defecto 100 ml) y la pulsación larga abre un panel propio, sin diálogos del navegador. El panel muestra el nivel de la botella y tiene el botón **Rellenar botella**, accesos rápidos +50/+100/+200/+500 ml, una cantidad personalizada para sumar o restar, la capacidad (50–5000 ml) y la cantidad por toque (10–1000 ml). Su diseño usa los mismos componentes que el panel de ajustes. El historial guarda el total bebido, la capacidad y el número de rellenos.
 
 ### Cambiado
 

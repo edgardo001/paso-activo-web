@@ -61,10 +61,18 @@ Bloques separados por comentarios de banner (`/* ===== ... ===== */`), en este o
    - Render (`render` cada 250 ms) y controles.
    - Audio, voz, Wake Lock y MediaSession.
    - Exportación CSV / JSON / portapapeles.
-
-   - Botella de agua (`#btnWater` → modal `#waterModal`): `registrarAgua(ml)`, `setWaterTotal(ml)`, `normalizeWater()`, `updateWaterUi()`, `openWaterModal()` / `closeWaterModal()`. No uses `prompt()`/`alert()`: toda entrada va en modales propios.
-     - `state.waterMlTotal`: capacidad (ml, 50–5000, por defecto 500). Persiste entre sesiones.
-     - `state.waterMlConsumidos`: ml bebidos en la sesión actual. Se reinicia al descartar o al iniciar tras una sesión terminada. Se guarda en el historial junto con `waterMlTotal`.
+   - Botella de agua (`#btnWater` y modal `#waterModal`). No uses `prompt()`/`alert()`: toda entrada va en modales propios.
+     - Un toque llama a `quickAddWater()`, que suma `waterMlPorToque`. Con la botella vacía, o si solo quedaba una parte, abre el modal con un aviso.
+     - Una pulsación larga de 500 ms, el menú contextual o Shift+Enter llaman a `openWaterModal()`.
+     - Mientras el modal está abierto, el botón ignora clicks. El fondo del modal solo lo cierra si la pulsación empezó en el fondo, para evitar el click fantasma de iOS.
+     - Otras funciones: `registrarAgua(ml)` (devuelve los ml aplicados), `rellenarBotella()`, `getWaterRemaining()`, `setWaterTotal(ml)`, `normalizeWater()`, `resetWaterSession()`, `updateWaterUi()`, `parseMl()` (estricto) y `syncFinishedSessionWater()`.
+     - `state.waterMlTotal`: capacidad en ml (50–5000, por defecto 500). Persiste entre sesiones.
+     - `state.waterMlPorToque`: ml que suma un toque (10–1000, por defecto 100). Persiste entre sesiones.
+     - `state.waterMlConsumidos`: total de ml bebidos en la sesión. Puede superar la capacidad.
+     - `state.waterMlDesdeRelleno` y `state.waterRellenos`: lo bebido de la botella actual y el número de rellenos. El nivel es `getWaterRemaining()`.
+     - Reinicio: el consumo vuelve a 0 al descartar una sesión activa, en la limpieza de una sesión abandonada y al iniciar tras una sesión terminada. En idle, Reiniciar lo conserva.
+     - Lo que se registra en el estado `finished` actualiza la última entrada del historial.
+     - El modal reutiliza los componentes del drawer (`cfg-section`, `custom-grid`, `export-row`, `btn-sec`, `progress-track`). No le crees estilos paralelos.
 
 ### Modelo de segmentos
 
@@ -125,7 +133,7 @@ No añadas `commitlint`, `husky` ni dependencias de Node: el validador es `scrip
 
 ## 10. Versionado (SemVer)
 
-Versión actual: **1.0.0** (fuente de verdad: archivo `VERSION`).
+Versión actual: ver el archivo `VERSION` (fuente de verdad).
 
 Al publicar una versión:
 

@@ -32,7 +32,8 @@ Registro persistente de decisiones, esquemas de datos y errores ya resueltos. Ac
   lastAnnouncedSec, turnAnnounced,           // anti-repetición de avisos
   lastSegmentIndex,
   distanceMeters, lastCoords, gpsAccuracy, gpsStatus,
-  waterMlTotal, waterMlConsumidos,          // botella de agua (capacidad persiste entre sesiones)
+  waterMlTotal, waterMlConsumidos, waterMlPorToque, // botella de agua (capacidad y ml por toque persisten)
+  waterMlDesdeRelleno, waterRellenos,       // nivel de la botella actual y nº de rellenos de la sesión
   waypoints: []                              // hitos de la sesión
 }
 ```
@@ -41,7 +42,7 @@ Registro persistente de decisiones, esquemas de datos y errores ya resueltos. Ac
 
 ```js
 { id, date, startTime, endTime, preset, durationSec, distanceM, waypointsCount,
-  plannedDurationSec, completedFull, waterMlConsumidos, waterMlTotal, waypoints }
+  plannedDurationSec, completedFull, waterMlConsumidos, waterMlTotal, waterRellenos, waypoints }
 ```
 
 Se recorta con `if (list.length > 15) list = list.slice(0, 15)`.
@@ -184,9 +185,22 @@ Registro de mejoras pendientes con impacto técnico o de producto. No borrar ent
 ### 2026-12-03 — Corrección de la botella de agua
 
 - La primera implementación tenía el indicador en `position: fixed; z-index: 1000` (quedaba **sobre la pantalla de bloqueo OLED**, z-index 300), icono de "descarga" con SVG mal cerrado, `parseInt` sin validar (`NaN` es `typeof "number"` y corrompía el estado), etiqueta fija en "500 ml", consumo que se acumulaba entre sesiones y reutilizaba el aviso "Sesión guardada".
-- Ahora es `<button id="btnWater">` con posición absoluta dentro de `timer-stage` (esquina superior derecha) que abre el modal propio `#waterModal`. **No usar `prompt()`/`alert()`**: el usuario los rechazó porque rompen la experiencia. Los botones rápidos y Sumar/Restar cierran el modal; Guardar capacidad lo deja abierto.
+- Ahora es `<button id="btnWater">` con posición absoluta dentro de `timer-stage` (esquina superior derecha) **Comportamiento decidido por el usuario: toque corto = suma `state.waterMlPorToque` (por defecto 100 ml, rango 10–1000); pulsación larga (500 ms) = abre el modal propio `#waterModal`.** Teclado: Enter suma y Shift+Enter abre el modal; el menú contextual también lo abre. Con la botella vacía, el toque abre el modal con un aviso. **No usar `prompt()`/`alert()`**: el usuario los rechazó porque rompen la experiencia. Accesos rápidos del modal: +50/+100/+200/+500 ml (elegidos por el usuario). Los accesos rápidos y Sumar/Restar cierran el modal; Guardar ajustes lo deja abierto.
 - La etiqueta del botón muestra solo lo bebido (`250 ml`): con `consumido/total` chocaba con la píldora de fase en 320 px. La capacidad va en el `title` y en el modal.
 - Los campos del modal usan `font-size: 1rem` para evitar el zoom automático de iOS al enfocarlos.
 - `normalizeWater()` se ejecuta tras `loadState()` y sanea valores antiguos o inválidos. `waterMlConsumidos` vuelve a 0 en `resetWorkout()`, en la limpieza de sesión abandonada y al iniciar tras una sesión `finished`. **En `idle` se conserva** lo registrado antes de pulsar INICIAR.
-- El historial guarda `waterMlConsumidos` y `waterMlTotal`.
+- El historial guarda `waterMlConsumidos`, `waterMlTotal` y `waterRellenos`.
 - El botón de desbloqueo (`.lock-unlock`) usa el mismo diseño de píldora que `.stage-lock-btn` (preferencia del usuario). El candado y el texto llevan `z-index: 1` para quedar sobre `.lock-fill`, y la fuente usa `clamp()` para caber en una línea a 320 px.
+- **Rellenos (decisión del usuario):** `waterMlConsumidos` es el total bebido en la sesión y **no** tiene tope en la capacidad. El nivel de la botella es `waterMlTotal - waterMlDesdeRelleno`. Lo que se suma se limita a lo que queda en la botella; Restar descuenta del total y del nivel. `rellenarBotella()` pone `waterMlDesdeRelleno = 0` y suma 1 a `waterRellenos`. Si la botella está vacía, el toque abre el modal con "Rellenar botella" destacado.
+- **Trampa de migración:** `loadState()` solo copia las claves que ya existen en `state`, así que una clave nueva conserva su valor inicial. Por eso `waterMlDesdeRelleno` arranca en `null`: con `0`, los estados antiguos aparecerían con la botella llena. `normalizeWater()` deriva el valor desde `waterMlConsumidos`.
+- **Diseño del modal:** usa los componentes del drawer (`cfg-section`/`cfg-label`, `custom-grid`/`custom-field`, `export-row`, `btn-sec`, `progress-track`), a pedido del usuario, para que no se vea distinto del resto de la app. No crear estilos propios para controles que ya existen.
+- **Auditoría EGM (2026-12-03), problemas corregidos:**
+  - En iOS, la suelta de la pulsación larga llegaba como click al fondo del modal recién abierto y lo cerraba. Ahora el fondo solo cierra si la pulsación empezó en él (`waterOverlayPressed`).
+  - Una bandera con temporizador de 700 ms dejaba sumar agua si se mantenía el dedo más de 1,2 s o si el menú contextual de Android se adelantaba al temporizador. Ahora el botón ignora clicks mientras el modal está abierto.
+  - Los recortes por botella vacía ahora muestran el aviso "Se sumaron X ml: la botella quedó vacía".
+  - Reducir y restaurar la capacidad ya no pierde el nivel: `waterMlDesdeRelleno` no se acota a la capacidad y `getWaterRemaining()` acota a 0.
+  - `parseMl` es estricto y rechaza "150ml".
+  - En idle, Reiniciar no borra el agua; antes la borraba con un solo toque y sin confirmación.
+  - El agua registrada tras terminar actualiza la última entrada del historial.
+  - El resumen copiable incluye el agua.
+  - El `aria-label` del botón ahora incluye las cifras.

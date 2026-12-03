@@ -78,15 +78,30 @@ La funcionalidad es opcional y no afecta al cronómetro ni a la distancia GPS. S
 Problemas detectados en la primera implementación: el indicador era `position: fixed; z-index: 1000` y quedaba sobre la pantalla de bloqueo y los modales; usaba un icono de "descarga" con el SVG mal cerrado; `parseInt` producía `NaN`; la etiqueta estaba fija en "500 ml"; el consumo no se reiniciaba entre sesiones; reutilizaba el aviso "Sesión guardada"; no tenía pulsación larga y no guardaba `waterMlTotal` en el historial.
 
 - [x] C1: Reemplazar el `div` fijo por `<button id="btnWater">` dentro de `timer-stage` (posición absoluta arriba a la derecha) con icono de botella y estilos con tokens.
-- [x] C2: Validar entradas (`parseMl`, `normalizeWater`) y acotar el consumo a [0, total] y la capacidad a 50–5000 ml.
-- [x] C3: Toque = sumar (un valor negativo resta). Pulsación larga de 600 ms = restar y cambiar la capacidad, descartando el click posterior.
+- [x] C2: ~~Validar entradas y acotar el consumo a [0, total]~~. **Reemplazado por C14:** el total bebido no tiene tope; la capacidad se mantiene en 50–5000 ml.
+- [x] C3: ~~Pulsación larga de 600 ms = restar y cambiar la capacidad~~. **Reemplazado por C13:** pulsación larga de 500 ms = abrir el modal.
 - [x] C4: Sincronizar la etiqueta (`updateWaterUi`) al cargar y en cada cambio.
 - [x] C5: Reiniciar el consumo en `resetWorkout`, en la limpieza de sesión abandonada y al iniciar tras `finished`.
 - [x] C6: Guardar `waterMlTotal` en el historial y quitar el uso indebido de `sessionToast`.
 - [x] C7: Verificar en el navegador (360×640): sin desborde, sin errores en consola, persistencia al recargar, historial, tema claro y bloqueo OLED cubriendo el botón.
 - [x] C8: Actualizar README, MEMORY, CHANGELOG y AGENTS.
 - [x] C9: Auditoría final con subagente Goldfish. Resultado: sin bugs de alta confianza. Se atendieron sus observaciones: solapamiento con la píldora de fase en 320 px (la etiqueta ahora muestra solo lo bebido) y la desactualización de este documento (nota al inicio).
-- [x] C10: A pedido del usuario, reemplazar `prompt()`/`alert()` por el modal propio `#waterModal`: resumen con barra de llenado, accesos rápidos +100/+200/+250/+500 ml, cantidad personalizada (Sumar/Restar), capacidad con validación en línea, y cierre con X, overlay o Escape. Se elimina la pulsación larga.
+- [x] C10: A pedido del usuario, reemplazar `prompt()`/`alert()` por el modal propio `#waterModal`: resumen con barra de llenado, cantidad personalizada (Sumar/Restar), capacidad con validación en línea, y cierre con X, overlay o Escape. *(Los accesos rápidos +100/+200/+250/+500 y la eliminación de la pulsación larga quedaron **reemplazados por C13**: +50/+100/+200/+500 y pulsación larga de 500 ms = modal.)*
 - [x] C11: A pedido del usuario, igualar `.lock-unlock` (desbloqueo) al diseño de píldora de `.stage-lock-btn`, sin que la barra de progreso tape el candado y con el texto en una línea a 320 px.
+- [x] C13: A pedido del usuario: toque corto = suma `waterMlPorToque` (configurable, 100 ml por defecto) y pulsación larga = abre el modal. Se elimina un bloque añadido aparte que volvía a usar `prompt()` en la pulsación larga. Accesos rápidos: +50/+100/+200/+500 ml. Verificado en el navegador: toque, pulsación sin doble acción, Shift+Enter, validación de ajustes, botella llena y persistencia.
+- [x] C14: A pedido del usuario, añadir el concepto de **rellenar**: `waterMlDesdeRelleno`, `waterRellenos`, `rellenarBotella()` y `getWaterRemaining()`. El total bebido no tiene tope y el nivel de la botella es independiente. Se migran estados antiguos (`null` → derivado de lo consumido). El historial muestra "Agua: X ml (N rellenos)".
+- [x] C15: A pedido del usuario, rehacer el modal con los componentes de la app (`cfg-section`, `custom-grid`, `export-row`, `btn-sec`, `progress-track`) en lugar de estilos propios. El aviso de botella vacía se muestra junto a "Rellenar botella".
+- [x] C16: Auditoría EGM con dos subagentes Goldfish: uno de errores y otro de consistencia código/documentación. Correcciones:
+    - click fantasma de iOS al cerrar el fondo del modal;
+    - suma accidental tras una pulsación larga o con el menú contextual de Android;
+    - aviso al recortar la cantidad por botella vacía;
+    - el nivel ya no se pierde al reducir y restaurar la capacidad;
+    - `parseMl` estricto;
+    - en idle, Reiniciar conserva el agua;
+    - el agua registrada tras terminar actualiza el historial;
+    - el resumen copiable incluye el agua;
+    - `aria-label` dinámico;
+    - documentación alineada: C2, C3 y C10 marcados como reemplazados, AGENTS §5 reordenado y versión remitida a `VERSION`.
+  Verificado en el navegador con una pulsación de 2 s seguida de un click tardío, el menú contextual, los recortes, la capacidad reducida y restaurada, Reiniciar en idle y el registro después de terminar.
 - [x] C12: Verificar en el navegador a 360×640 y 320×568 en modo claro y oscuro: flujos del modal, validaciones, Escape y overlay, sin desbordes ni errores de consola.
 
