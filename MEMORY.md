@@ -38,14 +38,14 @@ Registro persistente de decisiones, esquemas de datos y errores ya resueltos. Ac
 }
 ```
 
-### `pasoactivo_v2_history` — últimas 15 sesiones (array, más reciente primero)
+### `pasoactivo_v2_history` — últimas 60 sesiones (array, más reciente primero)
 
 ```js
 { id, date, startTime, endTime, preset, durationSec, distanceM, waypointsCount,
   plannedDurationSec, completedFull, waterMlConsumidos, waterMlTotal, waterRellenos, waypoints }
 ```
 
-Se recorta con `if (list.length > 15) list = list.slice(0, 15)`.
+Se recorta a `HISTORY_MAX` (60) y se guarda con `saveHistoryList`, que ante `QuotaExceededError` descarta las sesiones más antiguas hasta que quepa la nueva. Antes el error se tragaba y la sesión se perdía en silencio.
 
 ## 3. Esquema de un `waypoint`
 
@@ -211,4 +211,52 @@ Registro de mejoras pendientes con impacto técnico o de producto. No borrar ent
 - **Causa probable:** `100dvh` y/o `env(safe-area-inset-bottom)` (con `viewport-fit=cover`) se calculan antes de que se asienten las barras del sistema, y el navegador no los recalcula hasta un cambio forzado del viewport. No se reprodujo en un dispositivo; solo se simuló en emulación.
 - **Solución:** `syncViewportMetrics()` fija `--app-h` (desde `window.innerHeight`, que no cambia con el teclado) y `--safe-bottom`. Este último se mide con una sonda `.safe-area-probe` cuya expresión `env()` se alterna para forzar su reevaluación. Se vuelve a medir a los 150/600/1500/3000 ms, en el primer toque, y en `resize`, `orientationchange`, `pageshow`, `visibilitychange`, `fullscreenchange` y `visualViewport` resize. El CSS usa `var(--app-h, 100dvh)` y `max(…, env(…), var(--safe-bottom, 0px))`, así que sin JS se comporta como antes.
 - **Pendiente:** confirmarlo en el dispositivo Android del usuario. Si persiste, el siguiente paso es comprobar si el problema es la altura o el inset, mostrando `innerHeight` y `--safe-bottom` en pantalla.
+
+### 2026-12-03 — Forzar actualización de la PWA desde Ajustes
+
+- **Petición del usuario:** una recarga forzada de la PWA en la configuración.
+- `#btnForceUpdate`, en `drawer-tools`, confirma con dos toques (clase `danger-arm`). Luego `forceAppUpdate()`:
+  1. comprueba la red con `fetch("./sw.js?check=…", {cache:"no-store"})` y, si falla, no toca nada;
+  2. refresca la caché HTTP (`fetch(u, {cache:"reload"})`);
+  3. desregistra el SW;
+  4. borra las cachés `pasoactivo*`;
+  5. recarga la página.
+- **Hallazgo al probarlo:** el navegador de pruebas acumulaba las cachés v1.3.0–v1.4.2 porque la versión nueva quedaba en espera (`waiting`) y nunca se activaba, ya que el SW no llama a `skipWaiting()` sin la acción del usuario. Tras forzar la actualización quedó solo la caché vigente.
+- **Limpieza:** los manejadores de `btnPwaInstallClose`, `btnPwaUpdateClose`, `btnPwaUpdate`, `btnCloseIosInstall` y del overlay de `gpsModal` estaban duplicados (bloque pegado dos veces). Se eliminó la segunda copia.
+
+### 2026-12-03 — Campo "Ritmo" duplicado en la telemetría
+
+- El commit `7cb8367` duplicó el bloque "Ritmo" de `.telemetry-bar` con el mismo `id="telePace"`. `getElementById` solo devuelve el primero, así que el segundo quedaba fijo en `--:--` y, como la rejilla es de 4 columnas, ocupaba una segunda fila. Se eliminó el duplicado. Lección: tras pegar markup, buscar ids repetidos.
+
+### 2026-12-03 — Calorías, análisis procesado y compartir para IA
+
+- **Decisión del usuario:** método recomendado (ACSM por velocidad GPS, MET por tiempo como respaldo). Las exportaciones deben llevar **toda la información procesada**, porque el usuario se las entrega a un agente de IA, y debe poder compartirlas directamente (WhatsApp, Gemini...).
+- **La revisión Goldfish previa evitó errores serios:** el primer diseño contaba la pausa si se saltaba una fase estando pausado, contaba dos veces el tiempo con los `CAMBIO_FASE` de recuperación tras un bloqueo y calculaba la validez GPS por tipo para toda la sesión, de modo que un corte de GPS bajaba las kcal. Diseño final en `docs/spects/2026-12-03-calorias.md` §3.
+- Verificado a mano con 4 escenarios a 70 kg: sin GPS = 40, con GPS = 42, pausa con salto = 16 y recuperación tras bloqueo = 38 kcal. Coinciden con la app.
+- **Trampa:** en `elapsedSec` los hitos guardan la **posición en el plan**, no el tiempo real. Los saltos la mueven y `durationSec` del historial incluye lo saltado. `analisis.tiempo_activo_s` es el tiempo real.
+- **Trampa:** Chrome Android no permite compartir archivos `.json` con `navigator.share`; se adjunta `.txt` con el JSON dentro.
+- **Trampa de edición:** un `"\n"` dentro de un literal de Python acabó como salto de línea real dentro de un string JS y rompió todo el script. Tras editar `index.html` por script, validar con `node --check` sobre el `<script>` extraído.
+- ~~El historial guarda como máximo 15 sesiones~~. Ahora son 60: ver la entrada "Límite del historial a 60".
+- **Auditoría final de calorías:**
+  - `syncFinishedSessionWater`/`syncFinishedSessionKcal` ahora verifican `list[0].id === state.finishedSessionId`. Antes, si se eliminaba esa entrada, pisaban la sesión anterior.
+  - Privacidad: el JSON omite `weightKg`, pero el peso puede deducirse de `kcal_estimadas` y `esfuerzo_vo2_ml_kg`. Se acepta, porque es el propio usuario quien exporta.
+
+### 2026-12-03 — Google Analytics con consentimiento
+
+- **Petición del usuario:** asociar el GA de edgardovasquez.cl para tener seguimiento. Se le presentaron las opciones porque choca con AGENTS regla 7 y con la promesa de privacidad. **Eligió GA4 con consentimiento** (interruptor en Ajustes, desactivado por defecto).
+- **ID:** `G-HQ7V2L86TR`, tomado del HTML público de edgardovasquez.cl.
+- **Eventos:** `entrenamiento_iniciado {nivel}`, `entrenamiento_terminado {nivel, completado, minutos_activos, metodo_kcal}`, `compartir_registro {con_adjunto}`. Configuración con `allow_google_signals:false` y `allow_ad_personalization_signals:false`.
+- **Verificado:** sin consentimiento no se inyecta ningún script. Con consentimiento carga gtag y crea las cookies `_ga`. Al desactivarlo, `ga-disable-*` = true y las cookies se borran. La prueba local envió una vista real desde `localhost` a la propiedad: conviene filtrar `localhost` en GA.
+- **Pendiente legal (no resuelto por el agente):** la Ley 21.719 de datos personales de Chile entra en vigencia en diciembre de 2026. El consentimiento explícito va en esa dirección, pero el usuario debería revisar si necesita un texto de política de privacidad.
+
+### 2026-12-03 — Límite del historial a 60 sesiones
+
+- **Decisión del usuario:** 60 sesiones, es decir, 2 diarias durante un mes.
+- **Tamaños medidos:** ~2,4 KB una sesión corta de prueba; ~7 KB estimados para un Nivel 1 completo (≈ 420 KB por 60 sesiones); ~30 KB el peor caso (plan A medida de 50 rondas). El límite de `localStorage` es de unos 5 MB.
+- El modal de historial muestra "N de 60" y, desde 55, un aviso para exportar.
+- `requestPersistentStorage()` pide `navigator.storage.persist()` al arrancar para reducir el riesgo de que el navegador borre los datos.
+- **Recordatorio:** en iOS, si se usa desde Safari **sin instalar**, el sistema borra los datos tras 7 días sin uso. Instalada en la pantalla de inicio no ocurre.
+- Verificado:
+  - con 60 sesiones, la 61 entra primera y se descarta la más antigua;
+  - con el almacenamiento lleno simulado, la sesión nueva se guarda descartando las más antiguas.
 
