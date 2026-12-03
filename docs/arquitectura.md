@@ -113,6 +113,7 @@ stateDiagram-v2
 
 - `navigator.geolocation.watchPosition` con `enableHighAccuracy: true`.
 - Se descartan fixes con `accuracy > 55 m` (no actualizan posición ni distancia).
+- La distancia acumulada en tiempo real usa Haversine con un umbral de salto dinámico según el tiempo entre lecturas (`max(250, 50 + dtSec * 12)`), además de un respaldo por suma de tramos entre waypoints válidos (`computeWaypointDistanceM`) al finalizar o guardar en el historial.
 - Distancia entre fixes con **Haversine** (`R = 6371000 m`), sumada en `state.distanceMeters`.
 - Cada hito guarda latitud, longitud, precisión y distancia acumulada; si no hay fix, `lat`/`lng` son `null`.
 - Sin permiso, `gpsStatus` pasa a error y la sesión continúa sin distancia.
