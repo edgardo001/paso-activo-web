@@ -6,6 +6,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-03
+
+> Agrupa lo publicado durante el día como 1.4.0–1.4.3 sin entrada propia en el changelog ni tag. Por SemVer correspondía un aumento MINOR (nuevas funcionalidades), por eso se cierra como 1.5.0.
+
 ### Añadido
 
 - **Estadísticas de uso opcionales (Google Analytics 4, `G-HQ7V2L86TR`)**, solo con consentimiento: interruptor en Ajustes, desactivado por defecto. Envía vistas y eventos anónimos (inicio y fin de sesión, compartir), sin GPS, peso ni datos personales. Sin conexión no hace nada.
