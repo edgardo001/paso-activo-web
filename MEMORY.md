@@ -32,6 +32,7 @@ Registro persistente de decisiones, esquemas de datos y errores ya resueltos. Ac
   lastAnnouncedSec, turnAnnounced,           // anti-repetición de avisos
   lastSegmentIndex,
   distanceMeters, lastCoords, gpsAccuracy, gpsStatus,
+  waterMlTotal, waterMlConsumidos,          // botella de agua (capacidad persiste entre sesiones)
   waypoints: []                              // hitos de la sesión
 }
 ```
@@ -39,7 +40,8 @@ Registro persistente de decisiones, esquemas de datos y errores ya resueltos. Ac
 ### `pasoactivo_v2_history` — últimas 15 sesiones (array, más reciente primero)
 
 ```js
-{ id, date, startTime, endTime, preset, durationSec, distanceM, waypointsCount }
+{ id, date, startTime, endTime, preset, durationSec, distanceM, waypointsCount,
+  plannedDurationSec, completedFull, waterMlConsumidos, waterMlTotal, waypoints }
 ```
 
 Se recorta con `if (list.length > 15) list = list.slice(0, 15)`.
@@ -178,3 +180,13 @@ Registro de mejoras pendientes con impacto técnico o de producto. No borrar ent
 - Se adopta el trabajo por tareas registradas en `docs/spects/AAAA-MM-DD-nombre.md` antes de implementar, marcando cada paso (`[/]` / `[x]`) al completarse para permitir reanudación ante interrupciones o relevo entre agentes.
 - Se establece como obligatorio el ciclo **EGM (Elephant-Goldfish Model)**: revisión previa del plan con subagente sin contexto antes de desarrollar, y auditoría final del código con subagente sin contexto al terminar.
 - Se documenta la regla en `AGENTS.md` (§12), `docs/spects/README.md` y `docs/README.md`, y se crea el primer plan/checklist en `docs/spects/2026-12-03-mejoras-egm.md`.
+
+### 2026-12-03 — Corrección de la botella de agua
+
+- La primera implementación tenía el indicador en `position: fixed; z-index: 1000` (quedaba **sobre la pantalla de bloqueo OLED**, z-index 300), icono de "descarga" con SVG mal cerrado, `parseInt` sin validar (`NaN` es `typeof "number"` y corrompía el estado), etiqueta fija en "500 ml", consumo que se acumulaba entre sesiones y reutilizaba el aviso "Sesión guardada".
+- Ahora es `<button id="btnWater">` con posición absoluta dentro de `timer-stage` (esquina superior derecha) que abre el modal propio `#waterModal`. **No usar `prompt()`/`alert()`**: el usuario los rechazó porque rompen la experiencia. Los botones rápidos y Sumar/Restar cierran el modal; Guardar capacidad lo deja abierto.
+- La etiqueta del botón muestra solo lo bebido (`250 ml`): con `consumido/total` chocaba con la píldora de fase en 320 px. La capacidad va en el `title` y en el modal.
+- Los campos del modal usan `font-size: 1rem` para evitar el zoom automático de iOS al enfocarlos.
+- `normalizeWater()` se ejecuta tras `loadState()` y sanea valores antiguos o inválidos. `waterMlConsumidos` vuelve a 0 en `resetWorkout()`, en la limpieza de sesión abandonada y al iniciar tras una sesión `finished`. **En `idle` se conserva** lo registrado antes de pulsar INICIAR.
+- El historial guarda `waterMlConsumidos` y `waterMlTotal`.
+- El botón de desbloqueo (`.lock-unlock`) usa el mismo diseño de píldora que `.stage-lock-btn` (preferencia del usuario). El candado y el texto llevan `z-index: 1` para quedar sobre `.lock-fill`, y la fuente usa `clamp()` para caber en una línea a 320 px.
