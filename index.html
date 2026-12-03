@@ -1235,106 +1235,92 @@
       font-size: 0.8rem;
     }
 
-    /* Modal de botella de agua */
+    /* Modal de botella de agua: reutiliza cfg-section/cfg-label, custom-grid/custom-field,
+       export-row, btn-sec y progress-track; aquí solo van los ajustes propios. */
     .water-card {
       max-width: 400px;
     }
 
-    .water-summary {
+    .water-level {
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
       border-radius: 12px;
-      padding: 12px;
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
+      gap: 7px;
+    }
+
+    .water-level-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
       gap: 8px;
     }
 
     .water-amount {
-      font-size: 1.6rem;
-      font-weight: 900;
+      font-size: 1.15rem;
+      font-weight: 800;
       font-variant-numeric: tabular-nums;
-      text-align: center;
       color: var(--text-main);
     }
 
     .water-amount-total {
-      font-size: 0.95rem;
+      font-size: 0.78rem;
       font-weight: 700;
       color: var(--text-muted);
     }
 
-    .water-track {
-      height: 8px;
-      border-radius: 999px;
-      background: var(--bg-elevated);
-      overflow: hidden;
-    }
-
-    .water-track-fill {
-      height: 100%;
-      width: 0;
+    .water-level .progress-fill {
       background: var(--accent-walk);
-      border-radius: 999px;
-      transition: width 0.25s ease;
     }
 
-    .water-section-label {
-      font-size: 0.74rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      margin-bottom: -6px;
+    .water-card .btn-sec.water-refill {
+      flex-direction: row;
+      gap: 7px;
     }
 
-    .water-quick-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 6px;
-    }
-
-    .btn-sec.water-quick {
-      font-size: 0.82rem;
-      color: var(--accent-walk);
+    .water-card .btn-sec.water-refill.is-urgent {
       border-color: var(--accent-walk);
+      background: rgba(56, 189, 248, 0.14);
     }
 
-    .water-row {
-      display: flex;
-      gap: 6px;
-      align-items: stretch;
+    /* Los botones dentro de custom-grid ocupan su columna como los campos */
+    .water-card .custom-grid .btn-sec {
+      width: 100%;
+      align-self: end;
     }
 
-    /* 1rem = 16px: evita el zoom automático de iOS al enfocar el campo */
-    .water-input {
-      flex: 1 1 auto;
-      min-width: 0;
-      min-height: 46px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-main);
-      border-radius: 12px;
-      padding: 8px 10px;
+    /* 16px en los campos del modal: evita el zoom automático de iOS al enfocarlos */
+    .water-card .custom-field input {
       font-size: 1rem;
-      font-weight: 700;
-      text-align: center;
     }
 
-    .btn-sec.water-row-btn {
-      flex: 0 0 74px;
-      font-size: 0.8rem;
+    .stage-water-btn.is-empty {
+      border-color: var(--accent-warmup);
+      color: var(--accent-warmup);
     }
 
-    .btn-sec.water-row-btn-wide {
-      flex-basis: 154px;
+    /* Confirmación visual del toque corto en la botella */
+    .stage-water-btn.water-pulse {
+      animation: water-pulse 0.45s ease;
+    }
+
+    @keyframes water-pulse {
+      0% { box-shadow: 0 0 0 0 var(--accent-walk); }
+      100% { box-shadow: 0 0 0 12px transparent; }
     }
 
     .water-msg {
       margin: 0;
-      min-height: 1.2em;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 700;
       color: var(--accent-danger);
       text-align: center;
+    }
+
+    .water-msg:empty {
+      display: none;
     }
 
     .export-row {
@@ -1588,8 +1574,8 @@
 
     <!-- Main Focused Timer -->
     <main class="timer-stage">
-      <!-- Botella de agua: abre el modal #waterModal -->
-      <button type="button" class="stage-water-btn" id="btnWater" title="Agua bebida" aria-label="Botella de agua: registrar mililitros bebidos" aria-haspopup="dialog">
+      <!-- Botella de agua: toque = suma waterMlPorToque; pulsación larga = modal #waterModal -->
+      <button type="button" class="stage-water-btn" id="btnWater" title="Agua bebida" aria-label="Botella de agua: toca para sumar la cantidad por toque; mantén pulsado o pulsa Mayúsculas+Intro para abrir el panel" aria-haspopup="dialog">
         <svg class="svg-icon-water" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M10 2h4v3h-4z"></path>
           <path d="M10 5c0 1.5-3 2.5-3 5v10a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V10c0-2.5-3-3.5-3-5"></path>
@@ -2030,33 +2016,62 @@
         </button>
       </div>
       <div class="modal-body">
-        <div class="water-summary">
-          <div class="water-amount"><span id="waterModalDrank">0</span><span class="water-amount-total"> / <span id="waterModalTotal">500</span> ml</span></div>
-          <div class="water-track" aria-hidden="true"><div class="water-track-fill" id="waterModalFill"></div></div>
+        <div class="cfg-section">
+          <span class="cfg-label">Nivel de la botella</span>
+          <div class="water-level">
+            <div class="water-level-top">
+              <span class="water-amount"><span id="waterModalRemaining">500</span><span class="water-amount-total"> / <span id="waterModalTotal">500</span> ml</span></span>
+              <span class="preset-desc" id="waterModalStats">Bebido: 0 ml</span>
+            </div>
+            <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="waterModalFill"></div></div>
+            <span class="preset-desc" id="waterModalHint">Toque: +100 ml · Mantener pulsado: este panel</span>
+          </div>
+          <button type="button" class="btn-sec water-refill" id="btnWaterRefill">
+            <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-3-6.7"></path>
+              <polyline points="21 3 21 9 15 9"></polyline>
+            </svg>
+            <span>Rellenar botella</span>
+          </button>
+          <p class="water-msg" id="waterModalMsg" role="status" aria-live="polite"></p>
         </div>
 
-        <div class="water-section-label">Añadir rápido</div>
-        <div class="water-quick-grid">
-          <button type="button" class="btn-sec water-quick" data-ml="100">+100 ml</button>
-          <button type="button" class="btn-sec water-quick" data-ml="200">+200 ml</button>
-          <button type="button" class="btn-sec water-quick" data-ml="250">+250 ml</button>
-          <button type="button" class="btn-sec water-quick" data-ml="500">+500 ml</button>
+        <div class="cfg-section">
+          <span class="cfg-label">Añadir rápido</span>
+          <div class="export-row">
+            <button type="button" class="btn-sec water-quick" data-ml="50">+50 ml</button>
+            <button type="button" class="btn-sec water-quick" data-ml="100">+100 ml</button>
+            <button type="button" class="btn-sec water-quick" data-ml="200">+200 ml</button>
+            <button type="button" class="btn-sec water-quick" data-ml="500">+500 ml</button>
+          </div>
         </div>
 
-        <label class="water-section-label" for="inpWaterCustom">Otra cantidad (ml)</label>
-        <div class="water-row">
-          <input type="number" class="water-input" id="inpWaterCustom" inputmode="numeric" min="1" max="5000" step="10" placeholder="Ej. 150" />
-          <button type="button" class="btn-sec water-row-btn" id="btnWaterAdd">Sumar</button>
-          <button type="button" class="btn-sec water-row-btn" id="btnWaterSub">Restar</button>
+        <div class="cfg-section">
+          <span class="cfg-label">Otra cantidad</span>
+          <div class="custom-grid">
+            <div class="custom-field">
+              <label for="inpWaterCustom">Mililitros</label>
+              <input type="number" id="inpWaterCustom" inputmode="numeric" min="1" max="5000" step="10" placeholder="150" />
+            </div>
+            <button type="button" class="btn-sec" id="btnWaterAdd">Sumar</button>
+            <button type="button" class="btn-sec" id="btnWaterSub">Restar</button>
+          </div>
         </div>
 
-        <label class="water-section-label" for="inpWaterTotal">Capacidad de la botella (ml)</label>
-        <div class="water-row">
-          <input type="number" class="water-input" id="inpWaterTotal" inputmode="numeric" min="50" max="5000" step="50" />
-          <button type="button" class="btn-sec water-row-btn water-row-btn-wide" id="btnWaterSaveTotal">Guardar</button>
+        <div class="cfg-section">
+          <span class="cfg-label">Ajustes de la botella</span>
+          <div class="custom-grid">
+            <div class="custom-field">
+              <label for="inpWaterTotal">Capacidad (ml)</label>
+              <input type="number" id="inpWaterTotal" inputmode="numeric" min="50" max="5000" step="50" />
+            </div>
+            <div class="custom-field">
+              <label for="inpWaterTap">Por toque (ml)</label>
+              <input type="number" id="inpWaterTap" inputmode="numeric" min="10" max="1000" step="10" />
+            </div>
+            <button type="button" class="btn-sec" id="btnWaterSaveTotal">Guardar</button>
+          </div>
         </div>
-
-        <p class="water-msg" id="waterModalMsg" role="status" aria-live="polite"></p>
       </div>
     </div>
   </div>
@@ -2093,7 +2108,7 @@
       var WELCOME_KEY = "pasoactivo_v2_welcome_seen";
 
       // Sincronizar con el archivo VERSION al publicar (ver AGENTS.md §10).
-      var APP_VERSION = "1.4.0";
+      var APP_VERSION = "1.4.1";
 
       var PRESETS = {
         lvl1: { name: "Nivel 1", runMin: 1, walkMin: 2, rounds: 5 },
@@ -2163,6 +2178,9 @@
         gpsStatus: "idle",
         waterMlTotal: 500,
         waterMlConsumidos: 0,
+        waterMlPorToque: 100,
+        waterMlDesdeRelleno: null, // null = estado anterior a los rellenos; normalizeWater() lo deriva
+        waterRellenos: 0,
         waypoints: []
       };
 
@@ -2256,12 +2274,16 @@
         waterLabel: document.getElementById("waterLabel"),
         waterModal: document.getElementById("waterModal"),
         btnCloseWaterModal: document.getElementById("btnCloseWaterModal"),
-        waterModalDrank: document.getElementById("waterModalDrank"),
+        waterModalRemaining: document.getElementById("waterModalRemaining"),
+        waterModalStats: document.getElementById("waterModalStats"),
+        btnWaterRefill: document.getElementById("btnWaterRefill"),
         waterModalTotal: document.getElementById("waterModalTotal"),
         waterModalFill: document.getElementById("waterModalFill"),
         waterModalMsg: document.getElementById("waterModalMsg"),
         inpWaterCustom: document.getElementById("inpWaterCustom"),
         inpWaterTotal: document.getElementById("inpWaterTotal"),
+        inpWaterTap: document.getElementById("inpWaterTap"),
+        waterModalHint: document.getElementById("waterModalHint"),
         btnWaterAdd: document.getElementById("btnWaterAdd"),
         btnWaterSub: document.getElementById("btnWaterSub"),
         btnWaterSaveTotal: document.getElementById("btnWaterSaveTotal"),
@@ -2935,31 +2957,94 @@
       var WATER_DEFAULT_ML = 500;
       var WATER_MIN_TOTAL_ML = 50;
       var WATER_MAX_TOTAL_ML = 5000;
+      var WATER_DEFAULT_TAP_ML = 100;
+      var WATER_MIN_TAP_ML = 10;
+      var WATER_MAX_TAP_ML = 1000;
 
       // Normaliza las claves de agua (estados antiguos, null tras NaN serializado, etc.).
       function normalizeWater() {
         var t = Number(state.waterMlTotal);
         if (!isFinite(t) || t < WATER_MIN_TOTAL_ML || t > WATER_MAX_TOTAL_ML) t = WATER_DEFAULT_ML;
         state.waterMlTotal = Math.round(t);
+        // waterMlConsumidos = total bebido en la sesión (puede superar la capacidad gracias a los rellenos).
         var c = Number(state.waterMlConsumidos);
         if (!isFinite(c) || c < 0) c = 0;
-        state.waterMlConsumidos = Math.min(Math.round(c), state.waterMlTotal);
+        state.waterMlConsumidos = Math.round(c);
+        // waterMlDesdeRelleno = lo bebido de la botella actual; nivel = total - desdeRelleno.
+        // Estados anteriores sin esta clave: se asume que todo salió de la botella actual.
+        var d = Number(state.waterMlDesdeRelleno);
+        if (state.waterMlDesdeRelleno === undefined || state.waterMlDesdeRelleno === null || !isFinite(d) || d < 0) {
+          d = state.waterMlConsumidos;
+        }
+        // Sin acotar a la capacidad: si se reduce y luego se restaura, el nivel no se pierde.
+        state.waterMlDesdeRelleno = Math.min(Math.round(d), state.waterMlConsumidos);
+        var r = Number(state.waterRellenos);
+        state.waterRellenos = isFinite(r) && r > 0 ? Math.floor(r) : 0;
+        var p = Number(state.waterMlPorToque);
+        if (!isFinite(p) || p < WATER_MIN_TAP_ML || p > WATER_MAX_TAP_ML) p = WATER_DEFAULT_TAP_ML;
+        state.waterMlPorToque = Math.round(p);
       }
 
-      // Convierte el texto de un prompt a entero; devuelve null si no es válido.
+      // Convierte el valor de un campo a ml enteros; null si está vacío o no es un número
+      // (rechaza "150ml" o "1.5e3", que parseInt aceptaba a medias).
       function parseMl(text) {
         if (text === null || text === undefined) return null;
-        var n = parseInt(String(text).trim(), 10);
-        return isFinite(n) ? n : null;
+        var t = String(text).trim();
+        if (t === "" || !/^-?\d+(?:[.,]\d+)?$/.test(t)) return null;
+        var n = Number(t.replace(",", "."));
+        return isFinite(n) ? Math.round(n) : null;
       }
 
-      // Suma (o resta, si ml < 0) agua bebida, acotada a [0, waterMlTotal].
+      function getWaterRemaining() {
+        return Math.max(0, state.waterMlTotal - state.waterMlDesdeRelleno);
+      }
+
+      // Suma agua bebida (limitada a lo que queda en la botella) o, si ml < 0, la resta
+      // para corregir errores. Devuelve los ml realmente aplicados (0 si no cambió nada).
       function registrarAgua(ml) {
         normalizeWater();
-        if (typeof ml !== "number" || !isFinite(ml) || ml === 0) return false;
-        var next = state.waterMlConsumidos + Math.round(ml);
-        state.waterMlConsumidos = Math.max(0, Math.min(next, state.waterMlTotal));
+        if (typeof ml !== "number" || !isFinite(ml) || ml === 0) return 0;
+        var amount;
+        if (ml > 0) {
+          amount = Math.min(Math.round(ml), getWaterRemaining());
+          state.waterMlConsumidos += amount;
+          state.waterMlDesdeRelleno += amount;
+        } else {
+          amount = Math.min(Math.round(-ml), state.waterMlConsumidos);
+          state.waterMlConsumidos -= amount;
+          state.waterMlDesdeRelleno = Math.max(0, state.waterMlDesdeRelleno - amount);
+        }
+        if (amount > 0) {
+          saveState();
+          syncFinishedSessionWater();
+          updateWaterUi();
+        }
+        return amount;
+      }
+
+      // Si la sesión ya terminó, lo que se registre después pertenece a esa sesión:
+      // se actualiza la entrada más reciente del historial (la que se acaba de guardar).
+      function syncFinishedSessionWater() {
+        if (state.status !== "finished") return;
+        try {
+          var raw = localStorage.getItem(HISTORY_KEY);
+          var list = raw ? JSON.parse(raw) : [];
+          if (!Array.isArray(list) || !list[0]) return;
+          list[0].waterMlConsumidos = state.waterMlConsumidos;
+          list[0].waterMlTotal = state.waterMlTotal;
+          list[0].waterRellenos = state.waterRellenos;
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+        } catch (e) {}
+      }
+
+      // Rellenar: la botella vuelve a estar llena; el total bebido de la sesión se conserva.
+      function rellenarBotella() {
+        normalizeWater();
+        if (state.waterMlDesdeRelleno === 0) return false;
+        state.waterMlDesdeRelleno = 0;
+        state.waterRellenos += 1;
         saveState();
+        syncFinishedSessionWater();
         updateWaterUi();
         return true;
       }
@@ -2976,6 +3061,8 @@
 
       function resetWaterSession() {
         state.waterMlConsumidos = 0;
+        state.waterMlDesdeRelleno = 0;
+        state.waterRellenos = 0;
         updateWaterUi();
       }
 
@@ -2983,16 +3070,30 @@
         if (!el.waterLabel || !el.btnWater) return;
         // Etiqueta corta (solo lo bebido) para no chocar con la píldora de fase en 320 px;
         // la capacidad va en el title.
+        var remaining = getWaterRemaining();
         var text = state.waterMlConsumidos + " ml";
         if (el.waterLabel.textContent !== text) el.waterLabel.textContent = text;
-        var title = "Agua: " + state.waterMlConsumidos + " de " + state.waterMlTotal + " ml";
+        var title = "Agua bebida: " + state.waterMlConsumidos + " ml. Quedan " + remaining + " de " +
+          state.waterMlTotal + " ml en la botella. Toca para sumar " + state.waterMlPorToque +
+          " ml; mantén pulsado para más opciones";
         if (el.btnWater.title !== title) el.btnWater.title = title;
-        if (el.waterModalDrank) {
-          el.waterModalDrank.textContent = String(state.waterMlConsumidos);
+        var aria = "Botella de agua: " + state.waterMlConsumidos + " ml bebidos, quedan " + remaining +
+          " ml. Toca para sumar " + state.waterMlPorToque + " ml; mantén pulsado o pulsa Mayúsculas+Intro para más opciones";
+        if (el.btnWater.getAttribute("aria-label") !== aria) el.btnWater.setAttribute("aria-label", aria);
+        if (el.waterModalHint) {
+          el.waterModalHint.textContent = "Toque: +" + state.waterMlPorToque + " ml · Mantener pulsado: este panel";
+        }
+        if (el.waterModalRemaining) {
+          el.waterModalRemaining.textContent = String(remaining);
           el.waterModalTotal.textContent = String(state.waterMlTotal);
-          el.waterModalFill.style.width = Math.round(100 * state.waterMlConsumidos / state.waterMlTotal) + "%";
+          el.waterModalFill.style.width = Math.round(100 * remaining / state.waterMlTotal) + "%";
+          el.waterModalStats.textContent = "Bebido: " + state.waterMlConsumidos + " ml" +
+            (state.waterRellenos > 0 ? " · Rellenos: " + state.waterRellenos : "");
+          el.btnWaterRefill.disabled = state.waterMlDesdeRelleno === 0;
+          el.btnWaterRefill.classList.toggle("is-urgent", remaining === 0);
         }
         el.btnWater.classList.toggle("has-water", state.waterMlConsumidos > 0);
+        el.btnWater.classList.toggle("is-empty", remaining === 0);
       }
 
       function loadState() {
@@ -3059,7 +3160,9 @@
           "PasoActivo (" + h.preset + ") - " + h.date +
           " | Tiempo: " + formatTime(h.durationSec) +
           " | Distancia: " + (h.distanceM / 1000).toFixed(2) + " km" +
-          " | Hitos: " + (h.waypointsCount || 0)
+          " | Hitos: " + (h.waypointsCount || 0) +
+          (typeof h.waterMlConsumidos === "number" ? " | Agua: " + h.waterMlConsumidos + " ml" +
+            (h.waterRellenos > 0 ? " (" + h.waterRellenos + (h.waterRellenos === 1 ? " relleno)" : " rellenos)") : "") : "")
         );
       }
 
@@ -3089,6 +3192,7 @@
             completedFull: elapsed >= totalDurationSec,
             waterMlConsumidos: state.waterMlConsumidos,
             waterMlTotal: state.waterMlTotal,
+            waterRellenos: state.waterRellenos,
             waypoints: state.waypoints.slice()
           });
           if (list.length > 15) list = list.slice(0, 15);
@@ -3443,6 +3547,7 @@
         el.resetBtnLabel.textContent = "Reiniciar";
         el.btnReset.classList.remove("danger-arm");
 
+        var wasActiveBeforeReset = state.status !== "idle";
         state.status = "idle";
         state.startTimestamp = null;
         state.pausedAt = null;
@@ -3453,7 +3558,8 @@
         state.distanceMeters = 0;
         state.waypoints = [];
         state.lastCoords = null;
-        resetWaterSession();
+        // En idle, Reiniciar no pide confirmación: no borrar el agua registrada antes de INICIAR.
+        if (wasActiveBeforeReset) resetWaterSession();
         gpsOutlierStreak = 0;
         stopBgAudio();
         releaseWakeLock();
@@ -3534,7 +3640,8 @@
             meta.textContent =
               (h.date || "") + timeRange + " • Tiempo: " + formatTime(h.durationSec) +
               " • Hitos: " + (h.waypointsCount || 0) + (h.completedFull === false ? " • Parcial" : "") +
-              (typeof h.waterMlConsumidos === "number" ? " • Agua: " + h.waterMlConsumidos + " ml / " + (h.waterMlTotal || WATER_DEFAULT_ML) + " ml" : "");
+              (typeof h.waterMlConsumidos === "number" ? " • Agua: " + h.waterMlConsumidos + " ml" +
+                (h.waterRellenos > 0 ? " (" + h.waterRellenos + (h.waterRellenos === 1 ? " relleno)" : " rellenos)") : "") : "");
 
             head.appendChild(top);
             head.appendChild(meta);
@@ -3965,7 +4072,7 @@
         if (e.target === el.welcomeModal) closeWelcomeModal();
       });
 
-      // Botella de agua: el botón abre un modal propio (sin prompt()/alert() del navegador).
+      // Botella de agua: modal propio (sin prompt()/alert() del navegador).
       var waterMsgTimer = null;
 
       function showWaterMsg(text) {
@@ -3977,6 +4084,7 @@
       function openWaterModal() {
         el.inpWaterCustom.value = "";
         el.inpWaterTotal.value = String(state.waterMlTotal);
+        el.inpWaterTap.value = String(state.waterMlPorToque);
         showWaterMsg("");
         updateWaterUi();
         el.waterModal.classList.add("open");
@@ -4000,70 +4108,111 @@
           showWaterMsg("No hay agua registrada para restar.");
           return;
         }
-        registrarAgua(sign * ml);
+        if (sign > 0 && getWaterRemaining() === 0) {
+          showWaterMsg("La botella está vacía. Rellénala para seguir sumando.");
+          return;
+        }
+        var applied = registrarAgua(sign * ml);
         vibrate(30);
+        if (sign > 0 && applied < ml) {
+          showWaterMsg("Se sumaron " + applied + " ml: la botella quedó vacía.");
+          return;
+        }
         closeWaterModal();
       }
 
+      // Toque corto = suma state.waterMlPorToque. Pulsación larga = abre el modal.
+      // Mientras el modal está abierto, el botón ignora clicks: así el click de la suelta
+      // tras una pulsación larga (o tras el menú contextual de Android) nunca suma agua,
+      // dure lo que dure la pulsación. Sin temporizadores de bandera.
+      var WATER_LONG_PRESS_MS = 500;
       var waterPressTimer = null;
-      var waterPressDuration = 500;
+      var waterPulseTimer = null;
+      var waterOverlayPressed = false;
 
-      el.btnWater.addEventListener("click", function (e) {
-        e.stopPropagation();
+      function cancelWaterPress() {
         clearTimeout(waterPressTimer);
         waterPressTimer = null;
-        openWaterModal();
-      });
+      }
 
-      el.btnWater.addEventListener("pointerdown", function () {
+      function quickAddWater() {
+        if (getWaterRemaining() === 0) {
+          // Botella vacía: abrir el modal con "Rellenar botella" destacado.
+          vibrate([30, 60, 30]);
+          openWaterModal();
+          showWaterMsg("La botella está vacía. Rellénala para seguir sumando.");
+          return;
+        }
+        var requested = state.waterMlPorToque;
+        var applied = registrarAgua(requested);
+        vibrate(30);
+        if (applied < requested) {
+          // Solo quedaba una parte: avisar y ofrecer el relleno.
+          openWaterModal();
+          showWaterMsg("Se sumaron " + applied + " ml: la botella quedó vacía.");
+          return;
+        }
+        el.btnWater.classList.remove("water-pulse");
+        void el.btnWater.offsetWidth;
+        el.btnWater.classList.add("water-pulse");
+        clearTimeout(waterPulseTimer);
+        waterPulseTimer = setTimeout(function () { el.btnWater.classList.remove("water-pulse"); }, 450);
+      }
+
+      el.btnWater.addEventListener("pointerdown", function (e) {
+        if (e.button !== undefined && e.button !== 0) return;
+        cancelWaterPress();
         waterPressTimer = setTimeout(function () {
           waterPressTimer = null;
-          // Long-press: prompt for custom value or subtract
-          if (state.waterMlConsumidos > 0) {
-            var ml = prompt("¿Cuántos mililitros restar? (número entero)", "100");
-            if (ml !== null && ml.trim() !== "") {
-              var sign = ml < 0 ? -1 : 1;
-              var amount = Math.abs(parseInt(ml, 10));
-              if (amount > 0) {
-                registrarAgua(sign * amount);
-                if (el.waterLabel) {
-                  el.waterLabel.textContent = state.waterMlConsumidos + " ml";
-                }
-              }
-            }
-          } else {
-            var ml = prompt("¿Cuántos mililitros has bebido? (número entero)", "");
-            if (ml !== null && ml.trim() !== "") {
-              registrarAgua(parseInt(ml, 10));
-              if (el.waterLabel) {
-                el.waterLabel.textContent = state.waterMlConsumidos + " ml";
-              }
-            }
-          }
-        }, waterPressDuration);
+          vibrate(40);
+          openWaterModal();
+        }, WATER_LONG_PRESS_MS);
       });
-
-      el.btnWater.addEventListener("pointerup", function () {
-        clearTimeout(waterPressTimer);
-        waterPressTimer = null;
+      el.btnWater.addEventListener("pointerup", cancelWaterPress);
+      el.btnWater.addEventListener("pointerleave", cancelWaterPress);
+      el.btnWater.addEventListener("pointercancel", cancelWaterPress);
+      // Clic derecho / menú contextual (también la pulsación larga en algunos móviles): abre el modal.
+      el.btnWater.addEventListener("contextmenu", function (e) {
+        e.preventDefault();
+        cancelWaterPress();
+        if (!el.waterModal.classList.contains("open")) openWaterModal();
       });
-
-      el.btnWater.addEventListener("pointercancel", function () {
-        clearTimeout(waterPressTimer);
-        waterPressTimer = null;
+      el.btnWater.addEventListener("click", function (e) {
+        e.stopPropagation();
+        cancelWaterPress();
+        // Click de la suelta tras la pulsación larga: el modal ya está abierto.
+        if (el.waterModal.classList.contains("open")) return;
+        quickAddWater();
+      });
+      // Teclado: Enter/Espacio = toque (suma); Shift+Enter abre el modal.
+      el.btnWater.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && e.shiftKey) {
+          e.preventDefault();
+          openWaterModal();
+        }
       });
       Array.prototype.forEach.call(el.waterModal.querySelectorAll(".water-quick"), function (btn) {
         btn.addEventListener("click", function () {
           var ml = parseMl(btn.getAttribute("data-ml"));
           if (ml === null) return;
-          if (state.waterMlConsumidos >= state.waterMlTotal) {
-            showWaterMsg("La botella ya está vacía. Cambia la capacidad si la rellenaste.");
+          if (getWaterRemaining() === 0) {
+            showWaterMsg("La botella está vacía. Rellénala para seguir sumando.");
             return;
           }
-          registrarAgua(ml);
+          var applied = registrarAgua(ml);
           vibrate(30);
+          if (applied < ml) {
+            showWaterMsg("Se sumaron " + applied + " ml: la botella quedó vacía.");
+            return;
+          }
           closeWaterModal();
         });
+      });
+      el.btnWaterRefill.addEventListener("click", function () {
+        if (rellenarBotella()) {
+          vibrate([40, 40, 40]);
+          showWaterMsg("");
+        }
       });
       el.btnWaterAdd.addEventListener("click", function () { applyCustomWater(1); });
       el.btnWaterSub.addEventListener("click", function () { applyCustomWater(-1); });
@@ -4072,12 +4221,21 @@
       });
       function saveWaterTotalFromInput() {
         var total = parseMl(el.inpWaterTotal.value);
-        if (total === null || !setWaterTotal(total)) {
+        var tap = parseMl(el.inpWaterTap.value);
+        if (total === null || total < WATER_MIN_TOTAL_ML || total > WATER_MAX_TOTAL_ML) {
           showWaterMsg("La capacidad debe estar entre " + WATER_MIN_TOTAL_ML + " y " + WATER_MAX_TOTAL_ML + " ml.");
           return;
         }
+        if (tap === null || tap < WATER_MIN_TAP_ML || tap > WATER_MAX_TAP_ML) {
+          showWaterMsg("La cantidad por toque debe estar entre " + WATER_MIN_TAP_ML + " y " + WATER_MAX_TAP_ML + " ml.");
+          return;
+        }
+        state.waterMlPorToque = tap;
+        setWaterTotal(total);
         el.inpWaterTotal.value = String(state.waterMlTotal);
+        el.inpWaterTap.value = String(state.waterMlPorToque);
         el.inpWaterTotal.blur();
+        el.inpWaterTap.blur();
         showWaterMsg("");
         vibrate(20);
       }
@@ -4085,9 +4243,18 @@
       el.inpWaterTotal.addEventListener("keydown", function (e) {
         if (e.key === "Enter") { e.preventDefault(); saveWaterTotalFromInput(); }
       });
+      el.inpWaterTap.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); saveWaterTotalFromInput(); }
+      });
       el.btnCloseWaterModal.addEventListener("click", closeWaterModal);
+      // Cerrar por el fondo solo si la pulsación empezó en el fondo: en iOS, la suelta de la
+      // pulsación larga que abrió el modal llega como click sobre el overlay recién mostrado.
+      el.waterModal.addEventListener("pointerdown", function (e) {
+        waterOverlayPressed = e.target === el.waterModal;
+      });
       el.waterModal.addEventListener("click", function (e) {
-        if (e.target === el.waterModal) closeWaterModal();
+        if (e.target === el.waterModal && waterOverlayPressed) closeWaterModal();
+        waterOverlayPressed = false;
       });
       document.addEventListener("keydown", function (e) {
         if (e.key === "Escape" && el.waterModal.classList.contains("open")) closeWaterModal();
