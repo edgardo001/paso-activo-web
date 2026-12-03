@@ -1464,6 +1464,16 @@
       </div>
     </main>
 
+    <!-- Botella de agua -->
+    <div class="water-indicator" style="position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1000;">
+      <svg class="svg-icon-sm water-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 28px; height: 28px;">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <polyline points="7 10 12 15 17 10"></polyline>
+        <line x1="12" y1="15" x2="12" y2="3"></path>
+      </svg>
+      <span class="water-tooltip" style="position: absolute; top: 30px; transform: translateX(-50%); font-size: 0.7rem; color: var(--text-main); background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 4px 8px; white-space: nowrap;">500 ml</span>
+    </div>
+
     <!-- Primary & Secondary Controls -->
     <footer class="controls-area">
       <button type="button" class="btn-primary" id="btnStartPause">INICIAR</button>
@@ -2846,6 +2856,14 @@
         }
       }
 
+      el.chkOledLock.addEventListener("change", function () {
+        state.oledLock = el.chkOledLock.checked;
+        saveState();
+        if (el.lockScreen) {
+          el.lockScreen.classList.toggle("oled-lock", state.oledLock);
+        }
+      });
+
       function sessionConfigLocked() {
         return state.status === "running" || state.status === "paused";
       }
@@ -3644,10 +3662,62 @@
         if (e.target === el.iosInstallModal) closeIosInstallModal();
       });
 
+      el.gpsModal.addEventListener("click", function (e) {
+        if (e.target === el.gpsModal) closeGpsModal();
+      });
+
+      el.btnPwaInstallClose.addEventListener("click", function () {
+        el.pwaInstallBanner.classList.remove("is-visible");
+        try { localStorage.setItem("pasoactivo_pwa_install_dismissed", "1"); } catch (e) {}
+      });
+      el.btnPwaUpdateClose.addEventListener("click", function () {
+        el.pwaUpdateBanner.classList.remove("is-visible");
+      });
+      el.btnPwaUpdate.addEventListener("click", function () {
+        swUpdatePending = true;
+        try {
+          if (swRegistration && swRegistration.waiting) {
+            swRegistration.waiting.postMessage({ type: "SKIP_WAITING" });
+            return;
+          }
+        } catch (e) {}
+        try { window.location.reload(); } catch (e) {}
+      });
+      el.btnCloseIosInstall.addEventListener("click", closeIosInstallModal);
+      el.iosInstallModal.addEventListener("click", function (e) {
+        if (e.target === el.iosInstallModal) closeIosInstallModal();
+      });
+
       el.btnWelcomeClose.addEventListener("click", closeWelcomeModal);
       el.welcomeModal.addEventListener("click", function (e) {
         if (e.target === el.welcomeModal) closeWelcomeModal();
       });
+
+      // Botella de agua: clic para registrar ml consumidos
+      var waterClickTimer = null;
+      var waterIndicator = document.querySelector(".water-indicator");
+      if (waterIndicator) {
+        waterIndicator.addEventListener("click", function (e) {
+          e.stopPropagation();
+          var ml = prompt("¿Cuántos mililitros has bebido? (número entero)", "");
+          if (ml !== null && ml.trim() !== "") {
+            registrarAgua(parseInt(ml, 10));
+            // Actualizar tooltip
+            var tooltip = document.querySelector(".water-tooltip");
+            if (tooltip) {
+              tooltip.textContent = state.waterMlConsumidos + " ml / " + (state.waterMlTotal || 500) + " ml";
+            }
+            // Toast breve
+            if (el.sessionToast) {
+              el.sessionToast.classList.add("is-visible");
+              setTimeout(function () { el.sessionToast.classList.remove("is-visible"); }, 2000);
+            }
+          }
+        });
+        waterIndicator.addEventListener("mouseover", function () {
+          waterIndicator.style.cursor = "pointer";
+        });
+      }
       el.btnShowWelcome.addEventListener("click", function () {
         closeDrawer();
         openWelcomeModal();
