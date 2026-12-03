@@ -16,10 +16,12 @@ Pensado tanto para trayectos lineales (*run commuting*) como para rutas de ida y
 - **Audio en segundo plano** con `AudioContext`, `speechSynthesis` (voz en español) y un bucle WAV silencioso enlazado a la `MediaSession API` para mantener la sesión viva con la pantalla bloqueada.
 - **Wake Lock** para impedir que se apague la pantalla durante la sesión.
 - **Telemetría GPS** con filtro de precisión (≤ 55 m) y distancia acumulada por **fórmula de Haversine**.
-- **Historial local** de las últimas 15 sesiones y exportación a **CSV**, **JSON** y portapapeles, con enlaces directos a Google Maps por hito.
+- **Calorías estimadas** (aprox. ±20–30 %): por velocidad GPS de cada fase (ecuaciones ACSM) o, sin GPS, por tiempo (MET). Requiere configurar el peso en **Ajustes > Perfil**, que solo se guarda en el teléfono. No cuentan las pausas ni las fases saltadas.
+- **Exportar y compartir para IA**: cada sesión guarda un análisis procesado (tiempo activo, distancia, ritmo y kcal por fase). Con **Compartir** (por sesión o el historial completo) se envía a WhatsApp, Gemini u otra app un resumen más un archivo con el JSON completo y la descripción de sus campos, listo para que un agente de IA lo analice.
+- **Historial local** de las últimas 60 sesiones (≈ 1 mes a 2 sesiones diarias; avisa antes de llegar al límite) y exportación a **CSV**, **JSON** y portapapeles, con enlaces directos a Google Maps por hito.
 - **Botella de agua**: un toque en la botella suma la cantidad por toque (por defecto 100 ml). Mantenerla pulsada abre un panel con el nivel de la botella, el botón **Rellenar botella**, accesos rápidos (+50, +100, +200, +500 ml), una cantidad personalizada para sumar o restar, la capacidad de la botella (50–5000 ml, por defecto 500) y la cantidad por toque (10–1000 ml). El total bebido y los rellenos se guardan en el historial de cada sesión.
 - **Modo claro / oscuro** con sincronización de `theme-color`.
-- **PWA instalable**: funciona sin señal después de la primera carga.
+- **PWA instalable**: funciona sin señal después de la primera carga. Si quedas con una versión vieja, usa **Ajustes > Forzar actualización**: conserva tu historial y tus ajustes.
 - **Cero emojis**: toda la interfaz usa iconos SVG inline.
 
 ### Niveles
@@ -148,8 +150,11 @@ Las cabeceras de `_headers` se aplican solas al desplegar.
 
 ## Privacidad
 
-- No hay servidor ni API externa.
-- No se recogen analíticas ni identificadores.
+- No hay servidor ni API externa para tus datos de entrenamiento.
+- **Estadísticas de uso opcionales (Google Analytics 4):** desactivadas por defecto. Solo se activan si las enciendes en **Ajustes > Estadísticas de uso anónimas**.
+  - Al activarlas se envían vistas y eventos anónimos: sesión iniciada o terminada, nivel, duración y compartir.
+  - **Nunca** se envían el GPS, el peso, el agua ni el historial.
+  - Al desactivarlas se detiene el envío y se borran las cookies `_ga`.
 - Las coordenadas GPS solo se guardan en `localStorage` del propio dispositivo.
 - Al borrar los datos del sitio desaparece todo el historial.
 
@@ -161,3 +166,9 @@ Las cabeceras de `_headers` se aplican solas al desplegar.
 - [ ] Empaquetado nativo en Android con **Capacitor** (acceso a GPS en segundo plano real y notificaciones persistentes).
 - [ ] Modo "carrera libre" sin plan fijo.
 - [ ] Exportación a GPX.
+
+---
+
+## Autor
+
+Creado por [Edgardo Vasquez](https://edgardovasquez.cl).
