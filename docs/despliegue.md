@@ -88,6 +88,10 @@ El SW es **network-first para el HTML**, así que los usuarios reciben la versi�
   2. O `Unregister` + recarga forzada.
   3. En móvil: cerrar la pestaña/app y volver a abrir.
 
+### Usuarios con una versión vieja
+
+Si alguien reporta que no ve un cambio ya publicado, pídele que use **Ajustes > Forzar actualización** con conexión. El botón refresca los archivos, desregistra el Service Worker y borra las cachés de la app. No toca el historial ni los ajustes, que viven en `localStorage`.
+
 ### Rollback
 
 Cloudflare Pages conserva todos los despliegues: **Deployments → elegir uno anterior → Rollback**. Para el SW, recuerda que el rollback de `sw.js` no revierte cachés ya instaladas en los dispositivos; la siguiente visita las reemplazará.
