@@ -1,8 +1,10 @@
 # Plan de mejora: Botella de agua configurable
 **Fecha:** 2026-12-03  
-**Estado:** Desarrollo completado  
+**Estado:** Corregido tras revisión (la primera entrega no cumplía el plan; ver §8)  
 **Relacionado:** `docs/spects/2026-12-03-mejoras-egm.md` (línea 31)  
 **EGM:** Revisión con subagente Goldfish completada; auditoría final completada  
+
+> **Nota:** las secciones 1–6 describen el diseño original (prompts, pulsación larga, icono junto al cronómetro) y **quedaron reemplazadas** por §8. La fuente de verdad es §8.
 
 ## 1. Descripción de la mejora
 Añadir un icono de botella de agua sobre el cronómetro en la zona de timer-stage que permita:
@@ -70,3 +72,21 @@ La funcionalidad es opcional y no afecta al cronómetro ni a la distancia GPS. S
 
 ---
 *Este plan sigue el modelo Elephant-Goldfish Model (EGM). Se completó la revisión con subagente Goldfish (sin contexto previo) antes de desarrollar, y el código fue auditado con subagente Goldfish al finalizar para detectar regresiones.*
+
+## 8. Corrección 2026-12-03 (la entrega inicial no cumplía el plan)
+
+Problemas detectados en la primera implementación: el indicador era `position: fixed; z-index: 1000` y quedaba sobre la pantalla de bloqueo y los modales; usaba un icono de "descarga" con el SVG mal cerrado; `parseInt` producía `NaN`; la etiqueta estaba fija en "500 ml"; el consumo no se reiniciaba entre sesiones; reutilizaba el aviso "Sesión guardada"; no tenía pulsación larga y no guardaba `waterMlTotal` en el historial.
+
+- [x] C1: Reemplazar el `div` fijo por `<button id="btnWater">` dentro de `timer-stage` (posición absoluta arriba a la derecha) con icono de botella y estilos con tokens.
+- [x] C2: Validar entradas (`parseMl`, `normalizeWater`) y acotar el consumo a [0, total] y la capacidad a 50–5000 ml.
+- [x] C3: Toque = sumar (un valor negativo resta). Pulsación larga de 600 ms = restar y cambiar la capacidad, descartando el click posterior.
+- [x] C4: Sincronizar la etiqueta (`updateWaterUi`) al cargar y en cada cambio.
+- [x] C5: Reiniciar el consumo en `resetWorkout`, en la limpieza de sesión abandonada y al iniciar tras `finished`.
+- [x] C6: Guardar `waterMlTotal` en el historial y quitar el uso indebido de `sessionToast`.
+- [x] C7: Verificar en el navegador (360×640): sin desborde, sin errores en consola, persistencia al recargar, historial, tema claro y bloqueo OLED cubriendo el botón.
+- [x] C8: Actualizar README, MEMORY, CHANGELOG y AGENTS.
+- [x] C9: Auditoría final con subagente Goldfish. Resultado: sin bugs de alta confianza. Se atendieron sus observaciones: solapamiento con la píldora de fase en 320 px (la etiqueta ahora muestra solo lo bebido) y la desactualización de este documento (nota al inicio).
+- [x] C10: A pedido del usuario, reemplazar `prompt()`/`alert()` por el modal propio `#waterModal`: resumen con barra de llenado, accesos rápidos +100/+200/+250/+500 ml, cantidad personalizada (Sumar/Restar), capacidad con validación en línea, y cierre con X, overlay o Escape. Se elimina la pulsación larga.
+- [x] C11: A pedido del usuario, igualar `.lock-unlock` (desbloqueo) al diseño de píldora de `.stage-lock-btn`, sin que la barra de progreso tape el candado y con el texto en una línea a 320 px.
+- [x] C12: Verificar en el navegador a 360×640 y 320×568 en modo claro y oscuro: flujos del modal, validaciones, Escape y overlay, sin desbordes ni errores de consola.
+

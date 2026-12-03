@@ -17,6 +17,7 @@ Pensado tanto para trayectos lineales (*run commuting*) como para rutas de ida y
 - **Wake Lock** para impedir que se apague la pantalla durante la sesión.
 - **Telemetría GPS** con filtro de precisión (≤ 55 m) y distancia acumulada por **fórmula de Haversine**.
 - **Historial local** de las últimas 15 sesiones y exportación a **CSV**, **JSON** y portapapeles, con enlaces directos a Google Maps por hito.
+- **Botella de agua**: el botón de la botella abre un modal con accesos rápidos (+100, +200, +250, +500 ml), una cantidad personalizada para sumar o restar y la capacidad de la botella (50–5000 ml, por defecto 500). El consumo se guarda en el historial de cada sesión.
 - **Modo claro / oscuro** con sincronización de `theme-color`.
 - **PWA instalable**: funciona sin señal después de la primera carga.
 - **Cero emojis**: toda la interfaz usa iconos SVG inline.

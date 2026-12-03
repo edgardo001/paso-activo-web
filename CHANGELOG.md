@@ -4,6 +4,20 @@ Todos los cambios notables de **PasoActivo**.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
+## [Unreleased]
+
+### Corregido
+
+- Botella de agua: el indicador ya no queda sobre la pantalla de bloqueo ni sobre los modales (ahora es un botón dentro del panel del cronómetro), con icono de botella correcto, validación de entradas no numéricas, etiqueta sincronizada al recargar, reinicio del consumo entre sesiones y sin el aviso falso de "Sesión guardada".
+
+### Añadido
+
+- Modal propio de la botella de agua (sin diálogos del navegador): accesos rápidos +100/+200/+250/+500 ml, cantidad personalizada para sumar o restar y capacidad configurable (50–5000 ml). El historial guarda también la capacidad (`waterMlTotal`).
+
+### Cambiado
+
+- El botón "Mantén pulsado para desbloquear" usa el mismo diseño de píldora que el botón "Bloquear pantalla".
+
 ## [1.3.0] - 2026-12-03
 
 ### Añadido

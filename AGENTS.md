@@ -62,9 +62,9 @@ Bloques separados por comentarios de banner (`/* ===== ... ===== */`), en este o
    - Audio, voz, Wake Lock y MediaSession.
    - Exportación CSV / JSON / portapapeles.
 
-- Exportación CSV / JSON / portapapeles.
-- `waterMlTotal` — capacidad total de la botella (ml), valor por defecto 500. Se inicializa en `loadState()` si no existe.
-- `waterMlConsumidos` — ml bebidos en la sesión actual. Se guarda en `saveSessionToHistory()` y se muestra en el modal de historial.
+   - Botella de agua (`#btnWater` → modal `#waterModal`): `registrarAgua(ml)`, `setWaterTotal(ml)`, `normalizeWater()`, `updateWaterUi()`, `openWaterModal()` / `closeWaterModal()`. No uses `prompt()`/`alert()`: toda entrada va en modales propios.
+     - `state.waterMlTotal`: capacidad (ml, 50–5000, por defecto 500). Persiste entre sesiones.
+     - `state.waterMlConsumidos`: ml bebidos en la sesión actual. Se reinicia al descartar o al iniciar tras una sesión terminada. Se guarda en el historial junto con `waterMlTotal`.
 
 ### Modelo de segmentos
 
