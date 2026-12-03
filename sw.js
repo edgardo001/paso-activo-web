@@ -9,7 +9,7 @@
    Sube CACHE_VERSION al publicar cambios para invalidar la caché anterior.
    ========================================================================== */
 
-var CACHE_VERSION = "pasoactivo-v1.2.0";
+var CACHE_VERSION = "pasoactivo-v1.3.0";
 
 var PRECACHE = [
   "./",
@@ -23,14 +23,12 @@ var PRECACHE = [
 
 self.addEventListener("install", function (event) {
   event.waitUntil(
-    caches
-      .open(CACHE_VERSION)
-      .then(function (cache) {
-        return cache.addAll(PRECACHE);
-      })
-      .then(function () {
-        return self.skipWaiting();
-      })
+    caches.open(CACHE_VERSION).then(function (cache) {
+      return cache.addAll(PRECACHE);
+    })
+    // No se llama a skipWaiting() aquí a propósito: la app muestra el aviso
+    // #pwaUpdateBanner y solo activa la nueva versión cuando la persona pulsa
+    // "Recargar" (mensaje SKIP_WAITING). Evita recargas y sesiones a medias.
   );
 });
 
@@ -93,7 +91,18 @@ self.addEventListener("fetch", function (event) {
         })
         .catch(function () {
           return caches.match(request).then(function (cached) {
-            return cached || caches.match("./index.html");
+            return (
+              cached ||
+              caches.match("./index.html").then(function (fallback) {
+                return (
+                  fallback ||
+                  new Response("Sin conexión", {
+                    status: 503,
+                    headers: { "Content-Type": "text/plain; charset=utf-8" }
+                  })
+                );
+              })
+            );
           });
         })
     );
@@ -115,7 +124,7 @@ self.addEventListener("fetch", function (event) {
           return response;
         })
         .catch(function () {
-          return cached;
+          return cached || new Response("", { status: 503 });
         });
     })
   );
