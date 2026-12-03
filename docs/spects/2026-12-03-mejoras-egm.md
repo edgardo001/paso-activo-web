@@ -28,4 +28,4 @@
 - [x] Evitar colisión tono + voz en `speak()`/`playTone()` y el bug de `cancel()` inmediato en móviles.
 - [x] Añadir ritmo (`min/km`) en telemetría/resumen, exportación **GPX** y modo bloqueo OLED (`#000`) con distancia y ronda visible.
 - [x] Verificación final, subida de versión (`VERSION`, `APP_VERSION`, `CACHE_VERSION`), `CHANGELOG.md` y `MEMORY.md`.
-- [ ] **Botella de agua configurable**: icono sobre el cronómetro con capacidad (ml) configurable. Al presionar, registra ml consumidos en la sesión. Al mantener presionado, permite registrar un valor personalizado y restar agua en caso de error.
+- [ ] **Botella de agua configurable**: icono sobre el cronómetro con capacidad (ml) configurable. Al presionar, registra ml consumidos en esta sesión. Al mantener presionado, permite registrar un valor de ml no configurado y restar agua en caso de presionar por error. La meta opcional por defecto es 500 ml. *Desarrollado y registrado en `docs/spects/2026-12-03-plan-botella-agua.md`.*

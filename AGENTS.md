@@ -62,6 +62,10 @@ Bloques separados por comentarios de banner (`/* ===== ... ===== */`), en este o
    - Audio, voz, Wake Lock y MediaSession.
    - Exportación CSV / JSON / portapapeles.
 
+- Exportación CSV / JSON / portapapeles.
+- `waterMlTotal` — capacidad total de la botella (ml), valor por defecto 500. Se inicializa en `loadState()` si no existe.
+- `waterMlConsumidos` — ml bebidos en la sesión actual. Se guarda en `saveSessionToHistory()` y se muestra en el modal de historial.
+
 ### Modelo de segmentos
 
 Cada segmento es `{ type, label, startSec, endSec, round, totalRounds }` con `type ∈ {warmup, run, walk, cooldown}`. `getSegmentAt(elapsedSec)` resuelve la fase activa. Al cambiar de índice se registra `CAMBIO_FASE`.

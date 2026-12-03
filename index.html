@@ -1934,6 +1934,8 @@
         lastCoords: null,
         gpsAccuracy: null,
         gpsStatus: "idle",
+        waterMlTotal: 500,
+        waterMlConsumidos: 0,
         waypoints: []
       };
 
@@ -2690,6 +2692,17 @@
         } catch (e) {}
       }
 
+      function registrarAgua(ml) {
+        if (state.waterMlTotal === undefined) state.waterMlTotal = 500;
+        if (state.waterMlConsumidos === undefined) state.waterMlConsumidos = 0;
+        if (typeof ml === "number") {
+          state.waterMlConsumidos += ml;
+          if (state.waterMlConsumidos > state.waterMlTotal) state.waterMlConsumidos = state.waterMlTotal;
+          if (state.waterMlConsumidos < 0) state.waterMlConsumidos = 0;
+        }
+        saveState();
+      }
+
       function loadState() {
         try {
           var raw = localStorage.getItem(STORAGE_KEY);
@@ -2782,6 +2795,7 @@
             waypointsCount: state.waypoints.length,
             plannedDurationSec: totalDurationSec,
             completedFull: elapsed >= totalDurationSec,
+            waterMlConsumidos: state.waterMlConsumidos,
             waypoints: state.waypoints.slice()
           });
           if (list.length > 15) list = list.slice(0, 15);
@@ -3214,7 +3228,8 @@
             var timeRange = h.startTime && h.endTime ? " • " + h.startTime + "–" + h.endTime : "";
             meta.textContent =
               (h.date || "") + timeRange + " • Tiempo: " + formatTime(h.durationSec) +
-              " • Hitos: " + (h.waypointsCount || 0) + (h.completedFull === false ? " • Parcial" : "");
+              " • Hitos: " + (h.waypointsCount || 0) + (h.completedFull === false ? " • Parcial" : "") +
+              (h.waterMlConsumidos !== undefined ? " • Agua: " + h.waterMlConsumidos + " ml / " + (h.waterMlTotal || 500) + " ml" : "");
 
             head.appendChild(top);
             head.appendChild(meta);
