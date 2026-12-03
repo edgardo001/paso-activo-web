@@ -10,6 +10,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 - Botella de agua: un toque suma la cantidad por toque configurable (por defecto 100 ml) y la pulsación larga abre un panel propio, sin diálogos del navegador. El panel muestra el nivel de la botella y tiene el botón **Rellenar botella**, accesos rápidos +50/+100/+200/+500 ml, una cantidad personalizada para sumar o restar, la capacidad (50–5000 ml) y la cantidad por toque (10–1000 ml). Su diseño usa los mismos componentes que el panel de ajustes. El historial guarda el total bebido, la capacidad y el número de rellenos.
 
+### Corregido
+
+- Android: al abrir la app, los botones inferiores podían quedar ocultos bajo la barra de navegación del sistema hasta entrar y salir de pantalla completa. La altura útil y el margen inferior ahora se miden con JS al arrancar y se vuelven a medir ante cambios.
+
 ### Cambiado
 
 - El botón "Mantén pulsado para desbloquear" usa el mismo diseño de píldora que el botón "Bloquear pantalla".

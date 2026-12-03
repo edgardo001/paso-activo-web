@@ -204,3 +204,11 @@ Registro de mejoras pendientes con impacto técnico o de producto. No borrar ent
   - El agua registrada tras terminar actualiza la última entrada del historial.
   - El resumen copiable incluye el agua.
   - El `aria-label` del botón ahora incluye las cifras.
+
+### 2026-12-03 — Botones inferiores ocultos bajo la barra de Android al arrancar
+
+- **Síntoma (reportado por el usuario):** solo al abrir la app, la fila inferior de botones quedaba bajo la barra de navegación de Android. Entrar y salir de pantalla completa lo corregía y no volvía a pasar en esa sesión.
+- **Causa probable:** `100dvh` y/o `env(safe-area-inset-bottom)` (con `viewport-fit=cover`) se calculan antes de que se asienten las barras del sistema, y el navegador no los recalcula hasta un cambio forzado del viewport. No se reprodujo en un dispositivo; solo se simuló en emulación.
+- **Solución:** `syncViewportMetrics()` fija `--app-h` (desde `window.innerHeight`, que no cambia con el teclado) y `--safe-bottom`. Este último se mide con una sonda `.safe-area-probe` cuya expresión `env()` se alterna para forzar su reevaluación. Se vuelve a medir a los 150/600/1500/3000 ms, en el primer toque, y en `resize`, `orientationchange`, `pageshow`, `visibilitychange`, `fullscreenchange` y `visualViewport` resize. El CSS usa `var(--app-h, 100dvh)` y `max(…, env(…), var(--safe-bottom, 0px))`, así que sin JS se comporta como antes.
+- **Pendiente:** confirmarlo en el dispositivo Android del usuario. Si persiste, el siguiente paso es comprobar si el problema es la altura o el inset, mostrando `innerHeight` y `--safe-bottom` en pantalla.
+

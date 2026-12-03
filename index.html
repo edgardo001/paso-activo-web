@@ -71,11 +71,15 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    /* --app-h y --safe-bottom los mide syncViewportMetrics() (JS). En Android, al arrancar,
+       100dvh y env(safe-area-inset-bottom) pueden quedar calculados antes de que se asienten
+       las barras del sistema y los botones inferiores quedan bajo la barra de navegación
+       hasta que algo fuerza el recálculo (p. ej. entrar/salir de pantalla completa). */
     html, body {
       width: 100%;
       max-width: 100vw;
-      height: 100dvh;
-      max-height: 100dvh;
+      height: var(--app-h, 100dvh);
+      max-height: var(--app-h, 100dvh);
       overflow: hidden;
       overflow-x: hidden;
       background-color: var(--bg-base);
@@ -85,13 +89,23 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
+    .safe-area-probe {
+      position: fixed;
+      left: 0;
+      bottom: 0;
+      width: 0;
+      height: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
     .app-shell {
       width: 100%;
       max-width: 480px;
-      height: 100dvh;
-      max-height: 100dvh;
+      height: var(--app-h, 100dvh);
+      max-height: var(--app-h, 100dvh);
       margin: 0 auto;
-      padding: max(10px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
+      padding: max(10px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom), var(--safe-bottom, 0px));
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -739,7 +753,7 @@
       position: fixed;
       left: 12px;
       right: 12px;
-      bottom: max(12px, env(safe-area-inset-bottom));
+      bottom: max(12px, env(safe-area-inset-bottom), var(--safe-bottom, 0px));
       z-index: 250;
       align-items: center;
       justify-content: space-between;
@@ -882,7 +896,7 @@
       right: 0;
       width: min(88vw, 356px);
       max-width: 100vw;
-      height: 100dvh;
+      height: var(--app-h, 100dvh);
       background: var(--bg-drawer);
       border-left: 1px solid var(--border-subtle);
       z-index: 50;
@@ -890,7 +904,7 @@
       transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
       display: flex;
       flex-direction: column;
-      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom), var(--safe-bottom, 0px));
       overflow-y: auto;
       overflow-x: hidden;
       gap: 13px;
@@ -1157,8 +1171,8 @@
     .drawer-scroll-hint {
       position: sticky;
       bottom: -16px;
-      margin: 0 -16px calc(-1 * max(16px, env(safe-area-inset-bottom)));
-      padding: 18px 16px max(12px, env(safe-area-inset-bottom));
+      margin: 0 -16px calc(-1 * max(16px, env(safe-area-inset-bottom), var(--safe-bottom, 0px)));
+      padding: 18px 16px max(12px, env(safe-area-inset-bottom), var(--safe-bottom, 0px));
       display: none;
       align-items: center;
       justify-content: center;
@@ -2334,6 +2348,62 @@
          ======================================================================== */
       function isFullscreen() {
         return !!(document.fullscreenElement || document.webkitFullscreenElement);
+      }
+
+      /* ========================================================================
+         ALTURA REAL DEL VIEWPORT (Android: barras del sistema al arrancar)
+         ======================================================================== */
+      var safeAreaProbe = null;
+      var safeAreaProbeFlip = false;
+
+      function syncViewportMetrics() {
+        try {
+          var root = document.documentElement;
+          // innerHeight (viewport de layout) no cambia al abrir el teclado en Android,
+          // a diferencia de visualViewport.height: el layout no salta al escribir.
+          var h = window.innerHeight || root.clientHeight;
+          if (h > 0) root.style.setProperty("--app-h", h + "px");
+          if (!safeAreaProbe && document.body) {
+            safeAreaProbe = document.createElement("div");
+            safeAreaProbe.className = "safe-area-probe";
+            safeAreaProbe.setAttribute("aria-hidden", "true");
+            document.body.appendChild(safeAreaProbe);
+          }
+          if (safeAreaProbe) {
+            // Alternar la expresión obliga a reevaluar env() en lugar de reutilizar un valor viejo.
+            safeAreaProbeFlip = !safeAreaProbeFlip;
+            safeAreaProbe.style.paddingBottom = safeAreaProbeFlip
+              ? "env(safe-area-inset-bottom, 0px)"
+              : "calc(env(safe-area-inset-bottom, 0px) + 0px)";
+            var sb = parseFloat(window.getComputedStyle(safeAreaProbe).paddingBottom) || 0;
+            root.style.setProperty("--safe-bottom", Math.max(0, Math.round(sb)) + "px");
+          }
+        } catch (e) {}
+      }
+
+      function initViewportMetrics() {
+        syncViewportMetrics();
+        // Las barras del sistema pueden asentarse después del primer render sin emitir
+        // "resize": se vuelve a medir unas veces durante los primeros segundos.
+        [150, 600, 1500, 3000].forEach(function (ms) { setTimeout(syncViewportMetrics, ms); });
+        try {
+          window.addEventListener("resize", syncViewportMetrics);
+          window.addEventListener("orientationchange", function () { setTimeout(syncViewportMetrics, 250); });
+          window.addEventListener("pageshow", syncViewportMetrics);
+          window.addEventListener("load", syncViewportMetrics);
+          document.addEventListener("visibilitychange", function () {
+            if (!document.hidden) setTimeout(syncViewportMetrics, 100);
+          });
+          document.addEventListener("fullscreenchange", function () { setTimeout(syncViewportMetrics, 100); });
+          document.addEventListener("webkitfullscreenchange", function () { setTimeout(syncViewportMetrics, 100); });
+          if (window.visualViewport) window.visualViewport.addEventListener("resize", syncViewportMetrics);
+          // Primer toque: para entonces las barras ya están asentadas.
+          var onFirstPointer = function () {
+            document.removeEventListener("pointerdown", onFirstPointer, true);
+            syncViewportMetrics();
+          };
+          document.addEventListener("pointerdown", onFirstPointer, true);
+        } catch (e) {}
       }
 
       function lockPortrait() {
@@ -4338,6 +4408,7 @@
       /* ========================================================================
          INITIAL BOOT
          ======================================================================== */
+      initViewportMetrics();
       loadState();
       normalizeWater();
       updateWaterUi();

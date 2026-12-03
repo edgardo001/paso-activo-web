@@ -39,7 +39,7 @@ No hay tests automatizados. La verificación es manual (ver §7).
 3. **Sin `Blob` ni `URL.createObjectURL` en el arranque.** Solo se permiten bajo demanda al exportar (CSV/JSON), y siempre con `URL.revokeObjectURL`.
 4. **`try/catch` individual por API del navegador**: `localStorage`, `geolocation`, `speechSynthesis`, `AudioContext`, `wakeLock`, `mediaSession`, `serviceWorker`. Un permiso denegado **nunca** debe detener el cronómetro.
 5. **Reloj absoluto**: el tiempo se calcula con `Date.now() - startTimestamp - totalPausedMs`. Nunca uses un contador incremental (`setInterval` solo refresca la UI, no mide).
-6. **Layout a `100dvh`** sin scroll global ni desbordes horizontales en móvil. Respetar `env(safe-area-inset-*)`.
+6. **Layout a la altura real del viewport** sin scroll global ni desbordes horizontales en móvil. Usa `var(--app-h, 100dvh)` para alturas de pantalla completa y `max(…, env(safe-area-inset-bottom), var(--safe-bottom, 0px))` para el margen inferior. Ambas variables las mide `syncViewportMetrics()`. Respetar `env(safe-area-inset-*)`.
 7. **Sin dependencias externas** (ni CDN, ni fuentes remotas, ni librerías). La app debe cargar 100 % offline.
 8. **Compatibilidad amplia**: el JS está escrito en estilo ES5 (`var`, funciones clásicas) dentro de `"use strict"`. Mantén ese estilo salvo que se acuerde lo contrario.
 9. **Persistencia**: no renombres las claves `pasoactivo_v2_state` ni `pasoactivo_v2_history` sin migración explícita desde la clave antigua.
