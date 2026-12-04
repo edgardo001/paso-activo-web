@@ -76,7 +76,9 @@ Bloques separados por comentarios de banner (`/* ===== ... ===== */`), en este o
    - Análisis y exportación para IA (`buildSessionAnalysis`, `buildAiExport`, `sessionReportText`, `shareExport`).
      - Cada entrada del historial guarda `plan` y `analisis`, con `version_esquema`. Si cambias los campos, sube `ANALYSIS_SCHEMA_VERSION` y actualiza `AI_EXPORT_DESCRIPTION`.
      - Para compartir se adjunta `.txt`, no `.json`: Chrome Android rechaza `.json` en la Web Share API.
-     - El JSON de la sesión en curso omite `weightKg`.
+     - Las exportaciones incluyen el peso (`weightKg`, `peso_kg`, `peso_actual_kg`) por decisión del usuario (2026-12-04). Sigue sin enviarse a Analytics.
+     - Cada exportación para IA lleva un prompt de entrenador (`buildCoachPrompt()`), en el texto compartido y en `instrucciones_para_ia`. Los niveles salen de `PRESETS`.
+     - Agua en 0 ml (`registrada: false`) significa solo que no hay registro; el prompt prohíbe tomarlo como prueba de que no hubo hidratación.
    - Botella de agua (`#btnWater` y modal `#waterModal`). No uses `prompt()`/`alert()`: toda entrada va en modales propios.
      - Un toque llama a `quickAddWater()`, que suma `waterMlPorToque`. Con la botella vacía, o si solo quedaba una parte, abre el modal con un aviso.
      - Una pulsación larga de 500 ms, el menú contextual o Shift+Enter llaman a `openWaterModal()`.

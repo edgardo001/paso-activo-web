@@ -19,6 +19,7 @@
 - [x] T6: `LICENSE` (MIT) y su mención en README y AGENTS.
 - [x] T7: Documentación (README, AGENTS, MEMORY, arquitectura, CHANGELOG) y versión 1.6.0 (`VERSION`, `APP_VERSION`, `CACHE_VERSION`).
 - [x] T8: Auditorías Goldfish finales. Sus hallazgos reales (aviso "Reanudando" anulado y distancia en pausa) quedaron corregidos.
+- [x] T11: `buildCoachPrompt()` en el texto compartido y en `instrucciones_para_ia`. Peso (`peso_kg`, `peso_actual_kg`, `weightKg` del JSON en curso) y `agua.registrada`. Probado en Node.
 - [ ] T9: Checklist de AGENTS §7 en el navegador:
   - sesión corta;
   - cambio de pestaña;
@@ -29,4 +30,5 @@
 - [ ] T10: Salida real:
   - se oye el consejo a los 40 s;
   - "Reanudando" no se pierde;
-  - el JSON trae `lat`/`lng` en INICIO y REANUDAR, con `coordsDiferidasS`.
+  - el JSON trae `lat`/`lng` en INICIO y REANUDAR, con `coordsDiferidasS`;
+  - compartir con Gemini o ChatGPT y revisar que la respuesta siga las 8 secciones del prompt.

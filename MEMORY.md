@@ -279,3 +279,10 @@ Registro de mejoras pendientes con impacto técnico o de producto. No borrar ent
 - **Auditoría Goldfish de los consejos por voz:**
   - Si se reanudaba entre los 40 y 45 s de fase, el consejo anulaba el temporizador de "Reanudando". Ahora `maybeSpeakVoiceTip` espera 2,5 s desde el último `speak()` (`lastSpeakRequestTs`) y reintenta dentro de la ventana.
   - La cadena de distancia se corta en REANUDAR **aunque no tenga coordenadas**. Antes, si no llegaba fix en 30 s, se sumaba PAUSA -> siguiente hito.
+
+### 2026-12-04 — Prompt de entrenador y peso en las exportaciones
+
+- **Petición del usuario:** al compartir el JSON, la IA respondía poco. Quiere un prompt base que pida análisis, recomendaciones y cómo seguir.
+- `buildCoachPrompt(n)` arma el prompt: variante de una sesión (análisis por ronda) o de historial (evolución). Va al inicio del texto compartido y en `instrucciones_para_ia` del JSON, para que funcione aunque solo se suba el archivo.
+- **Decisión del usuario (revierte la de 2026-12-03):** las exportaciones **incluyen el peso**, junto con las calorías y el agua. El historial guarda `weightKg` por sesión desde la v1.6.0; las sesiones anteriores exportan `peso_kg: null` y se usa `peso_actual_kg` como referencia. Analytics sigue sin recibirlo.
+- **Agua:** el usuario aclaró que 0 ml no es criterio de verdad: no anotar es una posibilidad, no una certeza. Por eso el campo es `registrada` (hecho verificable) y el prompt pide no concluir nada de un 0 y preguntar si importa.

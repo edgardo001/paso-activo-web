@@ -17,8 +17,8 @@ Pensado tanto para trayectos lineales (*run commuting*) como para rutas de ida y
 - **Audio en segundo plano** con `AudioContext`, `speechSynthesis` (voz en español) y un bucle WAV silencioso enlazado a la `MediaSession API` para mantener la sesión viva con la pantalla bloqueada.
 - **Wake Lock** para impedir que se apague la pantalla durante la sesión.
 - **Telemetría GPS** con filtro de precisión (≤ 55 m) y distancia acumulada por **fórmula de Haversine**.
-- **Calorías estimadas** (aprox. ±20–30 %): por velocidad GPS de cada fase (ecuaciones ACSM) o, sin GPS, por tiempo (MET). Requiere configurar el peso en **Ajustes > Perfil**, que solo se guarda en el teléfono. No cuentan las pausas ni las fases saltadas.
-- **Exportar y compartir para IA**: cada sesión guarda un análisis procesado (tiempo activo, distancia, ritmo y kcal por fase). Con **Compartir** (por sesión o el historial completo) se envía a WhatsApp, Gemini u otra app un resumen más un archivo con el JSON completo y la descripción de sus campos, listo para que un agente de IA lo analice.
+- **Calorías estimadas** (aprox. ±20–30 %): por velocidad GPS de cada fase (ecuaciones ACSM) o, sin GPS, por tiempo (MET). Requiere configurar el peso en **Ajustes > Perfil**, que se guarda en el teléfono y solo sale de él en las exportaciones que tú compartes. No cuentan las pausas ni las fases saltadas.
+- **Exportar y compartir para IA**: cada sesión guarda un análisis procesado (tiempo activo, distancia, ritmo y kcal por fase). Con **Compartir** (por sesión o el historial completo) se envía a WhatsApp, Gemini u otra app un resumen más un archivo con el JSON completo y la descripción de sus campos, listo para que un agente de IA lo analice. El texto empieza con un **prompt de entrenador** que le pide resumen, análisis, qué mejorar, la próxima sesión, un plan de 2 semanas, hidratación, energía y preguntas sobre cómo te sentiste. La exportación incluye calorías, peso y agua; si el agua figura en 0 ml, el prompt aclara que solo significa que no hay registro.
 - **Historial local** de las últimas 60 sesiones (≈ 1 mes a 2 sesiones diarias; avisa antes de llegar al límite) y exportación a **CSV**, **JSON** y portapapeles, con enlaces directos a Google Maps por hito.
 - **Botella de agua**: un toque en la botella suma la cantidad por toque (por defecto 100 ml). Mantenerla pulsada abre un panel con el nivel de la botella, el botón **Rellenar botella**, accesos rápidos (+50, +100, +200, +500 ml), una cantidad personalizada para sumar o restar, la capacidad de la botella (50–5000 ml, por defecto 500) y la cantidad por toque (10–1000 ml). El total bebido y los rellenos se guardan en el historial de cada sesión.
 - **Modo claro / oscuro** con sincronización de `theme-color`.
@@ -152,6 +152,7 @@ Las cabeceras de `_headers` se aplican solas al desplegar.
 ## Privacidad
 
 - No hay servidor ni API externa para tus datos de entrenamiento.
+- Al **compartir** o **exportar**, el archivo incluye tu GPS, tu peso y tus calorías: revisa con quién lo compartes.
 - **Estadísticas de uso opcionales (Google Analytics 4):** desactivadas por defecto. Solo se activan si las enciendes en **Ajustes > Estadísticas de uso anónimas**.
   - Al activarlas se envían vistas y eventos anónimos: sesión iniciada o terminada, nivel, duración y compartir.
   - **Nunca** se envían el GPS, el peso, el agua ni el historial.

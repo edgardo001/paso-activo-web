@@ -3523,6 +3523,7 @@
           // Solo la entrada de ESTA sesión (puede haberse eliminado del historial).
           if (!Array.isArray(list) || !list[0] || list[0].id !== state.finishedSessionId) return;
           list[0].kcal = kcalFromVo2Min(list[0].kcalVo2Min, state.weightKg);
+          list[0].weightKg = state.weightKg;
           applyWeightToAnalysis(list[0].analisis, state.weightKg);
           localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
         } catch (e) {}
@@ -3646,7 +3647,49 @@
         KCAL_NOTE + " 'hitos' es la traza cruda: eventos con posición en el plan (elapsedSec), hora ISO, " +
         "coordenadas y distancia acumulada (cumDistM). Si un hito INICIO o REANUDAR trae 'coordsDiferidasS', " +
         "sus coordenadas son las del primer GPS válido recibido esos segundos después de pulsar el botón. 'duracion_plan_s' es la posición alcanzada en el plan " +
-        "e incluye las fases saltadas; usa 'analisis.tiempo_activo_s' para el tiempo real de ejercicio.";
+        "e incluye las fases saltadas; usa 'analisis.tiempo_activo_s' para el tiempo real de ejercicio. " +
+        "'peso_kg' es el peso usado para las calorías de esa sesión ('peso_actual_kg' el configurado hoy; null = sin configurar). " +
+        "En 'agua', 'registrada' = false (0 ml) solo indica que no hay registro: puede que no se bebiera o que no se anotara. " +
+        "No lo uses como prueba de que no hubo hidratación.";
+
+      // Prompt base que acompaña cada exportación para IA: sin él, los chats
+      // (Gemini, ChatGPT...) solo resumen el JSON en vez de analizarlo y aconsejar.
+      function presetLadderText() {
+        var parts = [];
+        for (var k in PRESETS) {
+          if (!Object.prototype.hasOwnProperty.call(PRESETS, k) || k === "custom") continue;
+          var p = PRESETS[k];
+          parts.push(p.name + ": " + p.runMin + " min trote / " + p.walkMin + " min caminata x " + p.rounds);
+        }
+        return parts.join("; ");
+      }
+
+      function buildCoachPrompt(sessionCount) {
+        var many = sessionCount > 1;
+        return [
+          "Actúa como mi entrenador de running. Estoy empezando a correr con un plan de intervalos de trote y caminata " +
+            "(app PasoActivo). Te paso " + (many ? "mi historial de " + sessionCount + " sesiones" : "el registro de mi última sesión") +
+            " en JSON (va adjunto o a continuación); el campo 'descripcion' explica cada dato.",
+          "Niveles de la app, de menor a mayor: " + presetLadderText() + ". Todos llevan calentamiento y enfriamiento caminando, " +
+            "salvo que el plan diga 'sin_calentamiento'. 'A medida' son bloques que configuro yo.",
+          "Responde en español, claro y directo, con estas secciones:",
+          "1. Resumen: qué hice (nivel, tiempo activo, distancia, ritmo medio) en 3 o 4 líneas.",
+          many
+            ? "2. Evolución: compara las sesiones (ritmo de trote y de caminata, distancia, tiempo activo, días de descanso entre salidas) y dime si voy progresando, estancado o avanzando demasiado rápido."
+            : "2. Análisis: ritmo de trote y de caminata en cada ronda, si fui parejo o bajé al final, y si hubo pausas, fases saltadas o la sesión quedó incompleta.",
+          "3. Lo que hice bien y lo que debo mejorar: máximo 3 puntos de cada uno, con el dato que lo respalda.",
+          "4. Próxima sesión: si repito, subo o bajo de nivel y por qué; ritmo objetivo para el trote y la caminata; cuándo hacerla.",
+          "5. Próximas 2 semanas: cuántas salidas por semana y qué condición debo cumplir para pasar al siguiente nivel.",
+          "6. Hidratación, respiración y recuperación: consejos concretos según mis datos (agua, duración, hora del día). " +
+            "Si el agua aparece en 0 ml ('registrada' false), solo significa que no hay registro: puede que no bebiera o que no lo anotara. " +
+            "No lo tomes como dato de que no me hidraté; si importa para tu consejo, pregúntamelo.",
+          "7. Energía: calorías estimadas por sesión y por fase, en relación con mi peso; qué comer o beber antes y después según la hora en que entreno.",
+          "8. Preguntas: hazme 2 o 3 preguntas sobre cómo me sentí (piernas, respiración, molestias) para ajustar el plan.",
+          "Reglas: usa solo los datos del registro y, si algo falta o parece un error de GPS (mala precisión, saltos de distancia), dilo en vez de suponerlo. " +
+            "Las calorías son estimadas. Si ves señales de sobreesfuerzo, prioriza la seguridad: es mejor repetir un nivel que lesionarse. " +
+            "Si te cuento dolor agudo, mareo o dolor en el pecho, recomiéndame parar y consultar a un profesional de la salud."
+        ].join("\n");
+      }
 
       function sessionForExport(h) {
         return {
@@ -3661,7 +3704,9 @@
           distancia_total_m: h.distanceM,
           analisis: h.analisis || null,
           kcal_estimadas: typeof h.kcal === "number" ? h.kcal : null,
+          peso_kg: typeof h.weightKg === "number" ? h.weightKg : null,
           agua: typeof h.waterMlConsumidos === "number" ? {
+            registrada: h.waterMlConsumidos > 0,
             bebida_ml: h.waterMlConsumidos,
             capacidad_botella_ml: h.waterMlTotal || null,
             rellenos: h.waterRellenos || 0
@@ -3677,6 +3722,8 @@
           version_esquema: ANALYSIS_SCHEMA_VERSION,
           generado: new Date().toISOString(),
           descripcion: AI_EXPORT_DESCRIPTION,
+          instrucciones_para_ia: buildCoachPrompt(sessions.length),
+          peso_actual_kg: state.weightKg,
           total_sesiones: sessions.length,
           sesiones: sessions.map(sessionForExport)
         };
@@ -4010,6 +4057,7 @@
             waterMlConsumidos: state.waterMlConsumidos,
             waterMlTotal: state.waterMlTotal,
             waterRellenos: state.waterRellenos,
+            weightKg: state.weightKg,
             kcal: kcalFromVo2Min(state.finishedVo2Min, state.weightKg),
             kcalVo2Min: state.finishedVo2Min,
             kcalMethod: state.finishedKcalMethod,
@@ -4579,7 +4627,7 @@
           // Métricas procesadas + traza cruda, con la descripción de campos para agentes de IA.
           triggerDownload("pasoactivo_" + dStr + ".json", JSON.stringify(buildAiExport([h]), null, 2), "application/json");
         } else if (action === "share") {
-          shareExport("pasoactivo_sesion_" + dStr, sessionReportText(h) + "\n\nAdjunto el detalle en JSON.", buildAiExport([h]), function (msg) {
+          shareExport("pasoactivo_sesion_" + dStr, buildCoachPrompt(1) + "\n\n---\n" + sessionReportText(h), buildAiExport([h]), function (msg) {
             btn.textContent = msg;
             setTimeout(function () { btn.textContent = "Compartir"; }, 1800);
           });
@@ -5164,14 +5212,13 @@
         };
         if (!hist.length) { setLabel("Aún no hay sesiones guardadas"); return; }
         var dStr = new Date().toISOString().slice(0, 10);
-        shareExport("pasoactivo_historial_" + dStr, historyReportText(hist), buildAiExport(hist), setLabel);
+        shareExport("pasoactivo_historial_" + dStr, buildCoachPrompt(hist.length) + "\n\n---\n" + historyReportText(hist), buildAiExport(hist), setLabel);
       });
 
       el.btnExportJson.addEventListener("click", function () {
         var dStr = new Date().toISOString().slice(0, 10);
-        // El peso es un dato de salud: no viaja en la exportación. Sí la estimación de kcal.
+        // Incluye el peso (weightKg): el usuario lo pidió para que la IA analice las calorías.
         var exportData = JSON.parse(JSON.stringify(state));
-        delete exportData.weightKg;
         exportData.kcalEstimadas = getCurrentKcal();
         if (state.status === "running" || state.status === "paused") {
           exportData.analisis = buildSessionAnalysis(computeSessionEffort(), state.weightKg);
