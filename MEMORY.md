@@ -61,7 +61,9 @@ Se recorta a `HISTORY_MAX` (60) y se guarda con `saveHistoryList`, que ante `Quo
   lat, lng,     // null si no hay fix GPS
   accuracyM,    // precisión redondeada en metros (null si no hay)
   splitDistM,   // distancia desde el hito anterior
-  cumDistM      // distancia acumulada
+  cumDistM,     // distancia acumulada
+  coordsDiferidasS // opcional, solo INICIO/REANUDAR: segundos entre el hito y
+                   // el primer fix que completó sus coordenadas
 }
 ```
 
@@ -259,6 +261,14 @@ Registro de mejoras pendientes con impacto técnico o de producto. No borrar ent
 - Verificado:
   - con 60 sesiones, la 61 entra primera y se descarta la más antigua;
   - con el almacenamiento lleno simulado, la sesión nueva se guarda descartando las más antiguas.
+
+
+### 2026-12-04 — Coordenadas diferidas en INICIO y REANUDAR
+
+- **Origen:** un agente externo que analizó `pasoactivo_2026-12-03.json` vio `lat`/`lng` en `null` en los hitos INICIO (#1) y REANUDAR (#5).
+- **Causa:** ambos botones vacían `state.lastCoords` (para no sumar el trayecto de la pausa) y registran el hito en el mismo instante, antes de que llegue el primer fix. La distancia no se veía afectada.
+- **Solución:** `backfillAnchorWaypoint()` en `handleGeoPosition`. Si el último hito es INICIO o REANUDAR sin coordenadas y el primer fix válido (≤ 55 m) llega entre 5 s antes y 30 s después del hito, completa `lat`, `lng`, `accuracyM` y añade `coordsDiferidasS`. Si ya se registró otro hito (p. ej. una pausa inmediata), no toca nada.
+- `distanceMeters` no cambia. `computeWaypointDistanceM` gana el tramo desde el punto de partida, pero `distanceMeters` sigue siendo el máximo de ambos.
 
 ### 2026-12-04 — Consejos por voz y de respiración
 

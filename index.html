@@ -3127,6 +3127,27 @@
         return total;
       }
 
+      // INICIO y REANUDAR se registran justo después de vaciar lastCoords, así que
+      // casi siempre quedan sin coordenadas. El primer fix válido que llega poco
+      // después completa ese hito (solo si sigue siendo el último registrado).
+      var ANCHOR_BACKFILL_MAX_MS = 30000;
+      var ANCHOR_BACKFILL_EARLY_MS = 5000;
+      function backfillAnchorWaypoint(lat, lng, accuracy, fixTs) {
+        var n = state.waypoints.length;
+        if (n === 0) return;
+        var wp = state.waypoints[n - 1];
+        if (!wp || (wp.event !== "INICIO" && wp.event !== "REANUDAR")) return;
+        if (typeof wp.lat === "number" && typeof wp.lng === "number") return;
+        var wpTs = Date.parse(wp.timestamp);
+        if (isNaN(wpTs)) return;
+        var lag = fixTs - wpTs;
+        if (lag < -ANCHOR_BACKFILL_EARLY_MS || lag > ANCHOR_BACKFILL_MAX_MS) return;
+        wp.lat = lat;
+        wp.lng = lng;
+        wp.accuracyM = Math.round(accuracy);
+        wp.coordsDiferidasS = Math.max(0, Math.round(lag / 1000));
+      }
+
       function handleGeoPosition(pos) {
         try {
           var c = pos.coords;
@@ -3153,6 +3174,7 @@
             } else {
               state.lastCoords = { lat: c.latitude, lng: c.longitude, ts: fixTs };
               gpsOutlierStreak = 0;
+              if (state.status === "running") backfillAnchorWaypoint(c.latitude, c.longitude, c.accuracy, fixTs);
             }
           }
           updateGpsUi();
@@ -3622,7 +3644,8 @@
         "distancia, velocidad y ritmo medios, y desglose por fase (calentamiento, trote, caminata, enfriamiento). " +
         "Unidades en el nombre del campo (_s segundos, _m metros, _kmh km/h, ritmo en min:seg por km). " +
         KCAL_NOTE + " 'hitos' es la traza cruda: eventos con posición en el plan (elapsedSec), hora ISO, " +
-        "coordenadas y distancia acumulada (cumDistM). 'duracion_plan_s' es la posición alcanzada en el plan " +
+        "coordenadas y distancia acumulada (cumDistM). Si un hito INICIO o REANUDAR trae 'coordsDiferidasS', " +
+        "sus coordenadas son las del primer GPS válido recibido esos segundos después de pulsar el botón. 'duracion_plan_s' es la posición alcanzada en el plan " +
         "e incluye las fases saltadas; usa 'analisis.tiempo_activo_s' para el tiempo real de ejercicio.";
 
       function sessionForExport(h) {
