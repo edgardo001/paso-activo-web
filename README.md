@@ -173,3 +173,9 @@ Las cabeceras de `_headers` se aplican solas al desplegar.
 ## Autor
 
 Creado por [Edgardo Vasquez](https://edgardovasquez.cl).
+
+---
+
+## Licencia
+
+Distribuido bajo la licencia [MIT](LICENSE). Puedes usar, copiar, modificar y redistribuir el código, incluso con fines comerciales, siempre que conserves el aviso de copyright y la licencia.

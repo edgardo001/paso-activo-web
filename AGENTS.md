@@ -21,6 +21,7 @@ Contexto operativo para cualquier agente que modifique este repositorio. Léelo 
 | `icon.svg` / `icon-*.png` / `apple-touch-icon.png` | Iconos. |
 | `_headers` | Cabeceras de Cloudflare Pages. |
 | `README.md`, `MEMORY.md` | Documentación. |
+| `LICENSE` | Licencia MIT (© 2026 Edgardo Vasquez). |
 | `docs/` | Índice (`README.md`), `arquitectura.md` (interno), `despliegue.md` (publicación) y `spects/` (planes y checklists de tareas). |
 
 ## 3. Comandos
