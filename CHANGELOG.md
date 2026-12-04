@@ -6,6 +6,16 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-04
+
+### Añadido
+
+- **Prompt de entrenador para IA**: al compartir una sesión o el historial, el texto empieza con instrucciones para que el chat (Gemini, ChatGPT...) entregue resumen, análisis por ronda o evolución, qué mejorar, próxima sesión, plan de 2 semanas, hidratación, energía y preguntas de seguimiento. También va en el JSON como `instrucciones_para_ia`.
+
+### Cambiado
+
+- Las exportaciones incluyen el peso (`peso_kg` por sesión y `peso_actual_kg`) y marcan el agua con `registrada`: 0 ml solo indica que no hay registro (puede que no se bebiera o que no se anotara).
+
 ## [1.6.0] - 2026-12-04
 
 ### Añadido
