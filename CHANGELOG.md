@@ -6,6 +6,20 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-04
+
+### Añadido
+
+- **Consejos por voz** (Ajustes > Alertas de Sesión, activado por defecto): un consejo breve de respiración o técnica a los 40 s de cada fase, rotando por ronda. No se dice en fases cortas ni si el sonido está apagado.
+- Nuevos consejos en pantalla contra la sequedad de boca y garganta: respiración nasal en la caminata, inhalar por la nariz y soltar por la boca al trotar, la lengua detrás de los dientes de arriba e hidratación al llegar.
+- Licencia MIT (`LICENSE`).
+- Antes de iniciar se muestra un consejo de prehidratación (un vaso de agua 30-45 minutos antes).
+
+### Corregido
+
+- GPS: los hitos INICIO y REANUDAR quedaban sin coordenadas porque se registran antes del primer fix. Ahora se completan con la primera lectura válida de los 30 s siguientes, y el hito indica el retraso en `coordsDiferidasS`.
+- La distancia reconstruida a partir de los hitos ya no suma lo recorrido entre PAUSA y REANUDAR.
+
 ## [1.5.0] - 2026-12-03
 
 > Agrupa lo publicado durante el día como 1.4.0–1.4.3 sin entrada propia en el changelog ni tag. Por SemVer correspondía un aumento MINOR (nuevas funcionalidades), por eso se cierra como 1.5.0.
