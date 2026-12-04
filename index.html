@@ -1924,6 +1924,15 @@
         <span class="switch-box"></span>
       </label>
 
+      <label class="toggle-row" for="chkVoiceTips">
+        <div class="toggle-info">
+          <span class="toggle-title">Consejos por voz</span>
+          <span class="toggle-sub">Un consejo de respiración o técnica en cada fase</span>
+        </div>
+        <input type="checkbox" id="chkVoiceTips" class="hidden-input" checked />
+        <span class="switch-box"></span>
+      </label>
+
       <label class="toggle-row" for="chkHaptics" id="hapticsRow">
         <div class="toggle-info">
           <span class="toggle-title">Vibración</span>
@@ -2272,20 +2281,52 @@
           "Ritmo conversacional: si no puedes decir una frase corta, baja el ritmo.",
           "Zancada corta y ligera; aterriza con el pie debajo de tu cadera.",
           "Relaja los hombros y mantén los codos doblados cerca de 90 grados.",
-          "Busca una pisada suave y silenciosa sin golpear fuerte el talón."
+          "Busca una pisada suave y silenciosa sin golpear fuerte el talón.",
+          "Inhala por la nariz y suelta el aire por la boca: se seca menos la garganta.",
+          "Si tomas aire por la boca, apoya la lengua detrás de los dientes de arriba."
         ],
         walk: [
           "No te detengas en seco; mantén un paso enérgico y continuo.",
           "Aprovecha para bajar pulsaciones: inhala en 3 pasos, exhala en 4.",
           "Suelta la tensión de los brazos y sacude ligeramente las manos.",
-          "Prepárate con calma para retomar el siguiente bloque de trote."
+          "Prepárate con calma para retomar el siguiente bloque de trote.",
+          "Cierra la boca y respira por la nariz: calienta y humedece el aire."
         ],
         cooldown: [
           "Reduce la velocidad de forma progresiva hasta llegar a un paseo suave.",
           "Respira largo y profundo para ayudar a bajar las pulsaciones.",
-          "Al terminar, dedica 3 minutos a estirar pantorrillas y cuádriceps."
+          "Al terminar, dedica 3 minutos a estirar pantorrillas y cuádriceps.",
+          "Al llegar, toma uno o dos vasos de agua a sorbos y regístralos en la botella."
         ]
       };
+
+      // Consejo que se muestra antes de iniciar (estado idle).
+      var PRE_SESSION_TIP = "Antes de salir, toma un vaso de agua (250-300 ml) unos 30-45 minutos antes.";
+
+      // Consejos hablados: uno por fase, a los VOICE_TIP_AT_SEC segundos de empezar.
+      // Frases cortas para que no se pisen con los avisos de cambio de fase.
+      var VOICE_TIPS = {
+        warmup: [
+          "Postura erguida y mirada al frente. Respira por la nariz."
+        ],
+        run: [
+          "Inhala por la nariz y suelta el aire por la boca.",
+          "Si respiras por la boca, apoya la lengua detrás de los dientes de arriba.",
+          "Hombros relajados y pisada suave.",
+          "Si no puedes decir una frase corta, baja el ritmo."
+        ],
+        walk: [
+          "Cierra la boca y respira por la nariz para humedecer la garganta.",
+          "Inhala en tres pasos y exhala en cuatro.",
+          "Suelta los hombros y sacude las manos."
+        ],
+        cooldown: [
+          "Baja el ritmo poco a poco. Al llegar, toma agua a sorbos tranquilos."
+        ]
+      };
+      var VOICE_TIP_AT_SEC = 40;
+      var VOICE_TIP_WINDOW_SEC = 5;
+      var VOICE_TIP_MIN_REMAINING_SEC = 15;
 
       var SVG_SUN = '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
       var SVG_MOON = '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
@@ -2305,6 +2346,7 @@
         keepBg: true,
         sound: true,
         haptics: true,
+        voiceTips: true,
         status: "idle", // idle | running | paused | finished
         startTimestamp: null,
         pausedAt: null,
@@ -2341,6 +2383,7 @@
       var sharedAudioCtx = null;
       var toneUntilTs = 0;
       var speakTimer = null;
+      var lastSpeakRequestTs = 0; // para que un consejo no anule un aviso recién pedido
       var finishArmTimer = null;
       var finishArmed = false;
       var sessionToastTimer = null;
@@ -2410,6 +2453,7 @@
         chkKeepBg: document.getElementById("chkKeepBg"),
         chkAnalytics: document.getElementById("chkAnalytics"),
         chkHaptics: document.getElementById("chkHaptics"),
+        chkVoiceTips: document.getElementById("chkVoiceTips"),
         hapticsRow: document.getElementById("hapticsRow"),
         hapticsSub: document.getElementById("hapticsSub"),
         chkSound: document.getElementById("chkSound"),
@@ -2857,6 +2901,7 @@
             window.speechSynthesis.cancel();
           }
           clearTimeout(speakTimer);
+          lastSpeakRequestTs = Date.now();
           var waitMs = Math.max(0, toneUntilTs - Date.now()) + 90;
           speakTimer = setTimeout(function () {
             try {
@@ -2997,6 +3042,25 @@
         return { index: segments.length - 1, seg: segments[segments.length - 1] };
       }
 
+      var lastVoiceTipSegIdx = -1;
+      function maybeSpeakVoiceTip(info, elapsedSec) {
+        if (state.voiceTips === false || !state.sound) return;
+        if (lastVoiceTipSegIdx === info.index) return;
+        var seg = info.seg;
+        var tips = VOICE_TIPS[seg.type];
+        if (!tips || tips.length === 0) return;
+        var inPhaseSec = elapsedSec - seg.startSec;
+        if (inPhaseSec < VOICE_TIP_AT_SEC || inPhaseSec > VOICE_TIP_AT_SEC + VOICE_TIP_WINDOW_SEC) return;
+        if (seg.endSec - elapsedSec <= VOICE_TIP_MIN_REMAINING_SEC) return;
+        // Si se acaba de pedir otro aviso (p. ej. "Reanudando"), se espera:
+        // speak() anularía su temporizador. Se reintenta dentro de la ventana.
+        if (Date.now() - lastSpeakRequestTs < 2500) return;
+        lastVoiceTipSegIdx = info.index;
+        // Rota por ronda para no repetir el mismo consejo en bloques seguidos.
+        var idx = (seg.round > 0 ? seg.round - 1 : 0) % tips.length;
+        speak(tips[idx]);
+      }
+
       function getDynamicTip(seg, elapsedSec) {
         var tips = PHASE_TIPS[seg.type] || PHASE_TIPS.warmup;
         var inPhaseSec = Math.max(0, elapsedSec - seg.startSec);
@@ -3046,6 +3110,12 @@
         var prev = null;
         for (var i = 0; i < waypoints.length; i++) {
           var w = waypoints[i];
+          // PAUSA -> REANUDAR es lo recorrido en pausa: no es distancia de la sesión.
+          // Se corta la cadena en REANUDAR aunque no tenga coordenadas.
+          if (w && w.event === "REANUDAR") {
+            prev = typeof w.lat === "number" && typeof w.lng === "number" ? w : null;
+            continue;
+          }
           if (w && typeof w.lat === "number" && typeof w.lng === "number") {
             if (prev) {
               var segDist = haversineMeters(prev.lat, prev.lng, w.lat, w.lng);
@@ -3955,6 +4025,7 @@
         el.chkAnalytics.checked = state.analyticsConsent === true;
         el.chkSound.checked = !!state.sound;
         el.chkHaptics.checked = !!state.haptics;
+        el.chkVoiceTips.checked = state.voiceTips !== false;
         if (!vibrateSupported()) {
           el.chkHaptics.checked = false;
           el.chkHaptics.disabled = true;
@@ -4058,6 +4129,8 @@
             vibrate([100, 80, 100]);
             speak("Diez segundos");
           }
+
+          maybeSpeakVoiceTip(info, elapsed);
         }
 
         var activeColor = state.status === "finished" ? "#10b981" : seg.color;
@@ -4107,7 +4180,7 @@
           el.roundIndicator.textContent =
             seg.round > 0 ? "Ronda " + seg.round + " de " + seg.totalRounds : (seg.type === "warmup" ? "Fase inicial" : "Fase final");
           el.clockDigits.textContent = formatTime(segRemaining);
-          el.phaseTip.textContent = getDynamicTip(seg, elapsed);
+          el.phaseTip.textContent = state.status === "idle" ? PRE_SESSION_TIP : getDynamicTip(seg, elapsed);
         }
 
         var pct = totalDurationSec > 0 ? Math.min(100, (elapsed / totalDurationSec) * 100) : 0;
@@ -4171,6 +4244,7 @@
           state.finishedKcalMethod = null;
           state.lastCoords = null;
           gpsOutlierStreak = 0;
+          lastVoiceTipSegIdx = -1;
           startGeoWatch();
           requestWakeLock();
           startBgAudio();
@@ -4732,6 +4806,11 @@
           if (state.keepBg) startBgAudio();
           else stopBgAudio();
         }
+        saveState();
+      });
+
+      el.chkVoiceTips.addEventListener("change", function () {
+        state.voiceTips = el.chkVoiceTips.checked;
         saveState();
       });
 

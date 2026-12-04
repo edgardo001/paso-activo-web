@@ -166,6 +166,7 @@ flowchart TD
 | Filtro de precisión GPS | 55 m |
 | Radio terrestre (Haversine) | 6 371 000 m |
 | Rotación de consejos | 25 s |
+| Consejo hablado | a los 40 s de la fase (ventana de 5 s), si quedan > 15 s |
 | Aviso hablado | 10 s restantes |
 | Pitidos finales | últimos 3 s |
 | Aviso ida y vuelta | `totalDurationSec / 2` |

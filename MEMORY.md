@@ -73,7 +73,7 @@ Archivo: `pasoactivo_YYYY-MM-DD.csv`. El JSON exporta el objeto `state` completo
 
 - Filtro GPS: se descartan fixes con `accuracy > 55 m`.
 - Distancia: **Haversine** con `R = 6371000`.
-- Consejos: rotan cada **25 s** desde el inicio de la fase.
+- Consejos: rotan cada **25 s** desde el inicio de la fase. Consejo hablado: uno por fase a los 40 s (`VOICE_TIPS`).
 - Cuenta atrás hablada: a los **10 s** restantes; pitidos en los últimos **3 s**.
 - Aviso de ida y vuelta: en `totalDurationSec / 2`.
 - Render: `setInterval(render, 250)` (solo UI).
@@ -260,3 +260,12 @@ Registro de mejoras pendientes con impacto técnico o de producto. No borrar ent
   - con 60 sesiones, la 61 entra primera y se descarta la más antigua;
   - con el almacenamiento lleno simulado, la sesión nueva se guarda descartando las más antiguas.
 
+### 2026-12-04 — Consejos por voz y de respiración
+
+- **Origen:** tras una sesión de Nivel 2, el usuario notó la boca y la garganta secas. Un agente externo sugirió beber agua antes de salir y respirar por la nariz. El usuario pidió sumar esas ideas a los consejos y decir algunos en voz alta.
+- **Diseño:** un único consejo hablado por fase, a los 40 s (ventana de 5 s para no hablar tarde al volver de segundo plano), solo si quedan más de 15 s. Así nunca coincide con el aviso de cambio de fase ni con "Diez segundos". Rota por `seg.round`: usar el índice del segmento repetía siempre el mismo consejo, porque trote y caminata se alternan.
+- `lastVoiceTipSegIdx` vive en memoria, no en `state`. Tras recargar puede repetirse el consejo de la fase en curso dentro de la ventana; se acepta.
+- **Distancia por hitos:** como REANUDAR ahora tiene coordenadas, `computeWaypointDistanceM` ya no suma el tramo PAUSA -> REANUDAR (lo recorrido en pausa). Lo detectó la auditoría Goldfish del cambio de coordenadas diferidas.
+- **Auditoría Goldfish de los consejos por voz:**
+  - Si se reanudaba entre los 40 y 45 s de fase, el consejo anulaba el temporizador de "Reanudando". Ahora `maybeSpeakVoiceTip` espera 2,5 s desde el último `speak()` (`lastSpeakRequestTs`) y reintenta dentro de la ventana.
+  - La cadena de distancia se corta en REANUDAR **aunque no tenga coordenadas**. Antes, si no llegaba fix en 30 s, se sumaba PAUSA -> siguiente hito.

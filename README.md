@@ -13,6 +13,7 @@ Pensado tanto para trayectos lineales (*run commuting*) como para rutas de ida y
 - **Motor de tiempo absoluto (`Date.now()`)** que sobrevive al bloqueo de pantalla y a la suspensión del navegador.
 - **6 niveles progresivos** y **modo A medida**.
 - **Modo Ida y Vuelta**: aviso de voz y tono al 50 % del recorrido ("Mitad del camino. Date la vuelta hacia casa"), con hito GPS `PUNTO_RETORNO`.
+- **Consejos de respiración e hidratación**: en pantalla rotan cada 25 s; además, si está activo **Ajustes > Consejos por voz**, se dice uno en voz alta a los 40 s de cada fase (solo en fases con margen suficiente, sin pisar el aviso de 10 s).
 - **Audio en segundo plano** con `AudioContext`, `speechSynthesis` (voz en español) y un bucle WAV silencioso enlazado a la `MediaSession API` para mantener la sesión viva con la pantalla bloqueada.
 - **Wake Lock** para impedir que se apague la pantalla durante la sesión.
 - **Telemetría GPS** con filtro de precisión (≤ 55 m) y distancia acumulada por **fórmula de Haversine**.

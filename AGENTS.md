@@ -59,7 +59,8 @@ Bloques separados por comentarios de banner (`/* ===== ... ===== */`), en este o
 3. **Markup** de pantalla principal, drawer de ajustes y modales.
 4. **Script**, envuelto en `DOMContentLoaded`:
    - `PRESETS` (niveles 1–6 + `custom`) — única fuente de verdad de los planes.
-   - `PHASE_TIPS` — consejos por tipo de fase; rotan cada **25 s** vía `getDynamicTip()`.
+   - `PHASE_TIPS` — consejos por tipo de fase; rotan cada **25 s** vía `getDynamicTip()`. En idle se muestra `PRE_SESSION_TIP`.
+   - `VOICE_TIPS` — un consejo hablado por fase vía `maybeSpeakVoiceTip()`, a los `VOICE_TIP_AT_SEC` (40 s) de la fase, solo si quedan más de 15 s. Rota por ronda. Se desactiva con `state.voiceTips = false` o con el sonido apagado.
    - `state` — objeto único de estado (ver `MEMORY.md` para el esquema).
    - Construcción de plan (`buildPlan`) → array `segments` + `totalDurationSec`.
    - Telemetría GPS + Haversine.
