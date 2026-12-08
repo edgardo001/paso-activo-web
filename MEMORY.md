@@ -307,6 +307,23 @@ Registro de mejoras pendientes con impacto técnico o de producto. No borrar ent
   - Verificado en Node con 8 casos: bordes de medianoche, rango invertido, rango incompleto y sesión en curso.
 - **Trampa (cambio de hora):** los límites de día **no** se calculan con múltiplos de 24 h. En Chile el cambio de hora ocurre a medianoche, así que un día dura 23 o 25 h. Usar `addLocalDays(ts, n)` (aritmética de calendario). Verificado con `TZ=America/Santiago` alrededor del 2026-09-06.
 
+### 2026-12-08 — Guía del plan y anuncios de fase claros
+
+- **Origen:** tras una sesión completa, el usuario oyó "vuelta a la calma" y no supo si debía trotar o caminar.
+- **Causa doble:**
+  - El anuncio solo nombraba la fase.
+  - El segmento de enfriamiento tiene `round = totalRounds`, así que la voz decía "Ronda 4 de 4. vuelta a la calma", como si fuera otra ronda de trote.
+- **Solución:**
+  - `PHASE_GUIDE` y `phaseAnnouncement()`: la voz dice nombre, duración y qué hacer.
+  - La ronda solo se nombra en trote y caminata.
+  - Botón **Plan** (`#btnPlanGuide`), arriba a la izquierda y simétrico a la botella, que abre `#planModal` con las etapas del plan elegido y resalta la que está en curso.
+- **Auditoría Goldfish de la guía:**
+  - "Ronda N de N" en la vuelta a la calma seguía en pantalla, en el bloqueo y en MediaSession. Se unificó con `isRoundPhase()`.
+  - `jumpSegment` no anunciaba la fase, porque fija `lastSegmentIndex`. Ahora habla al saltar con la sesión corriendo.
+  - En fases de menos de 20 s se dice un anuncio corto. "Diez segundos" se omite si hubo otra locución en los 7 s anteriores.
+  - La guía abierta se refresca al cambiar de fase.
+  - `.stage-head` deja 50 px a cada lado para los botones de las esquinas.
+
 ### 2026-12-08 — Importar registros
 
 - **Petición del usuario:** en el PC de desarrollo no hay sesiones reales; solo se generan al correr con el teléfono. Necesita traerlas para desarrollar y probar.

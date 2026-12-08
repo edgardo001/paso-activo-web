@@ -61,6 +61,7 @@ Bloques separados por comentarios de banner (`/* ===== ... ===== */`), en este o
 4. **Script**, envuelto en `DOMContentLoaded`:
    - `PRESETS` (niveles 1–6 + `custom`) — única fuente de verdad de los planes.
    - `PHASE_TIPS` — consejos por tipo de fase; rotan cada **25 s** vía `getDynamicTip()`. En idle se muestra `PRE_SESSION_TIP`.
+   - `PHASE_GUIDE` — qué hacer en cada tipo de fase (`name`, `say`, `why`). `phaseAnnouncement(seg)` arma la locución del cambio de fase. Solo trote y caminata nombran la ronda (`isRoundPhase(seg)`), en la voz, la pantalla, el bloqueo y MediaSession: la vuelta a la calma no es otra ronda, aunque su segmento guarde `round = totalRounds` para los hitos. `renderPlanGuide()` llena `#planModal`, que se abre con `#btnPlanGuide`.
    - `VOICE_TIPS` — un consejo hablado por fase vía `maybeSpeakVoiceTip()`, a los `VOICE_TIP_AT_SEC` (40 s) de la fase, solo si quedan más de 15 s. Rota por ronda. Se desactiva con `state.voiceTips = false` o con el sonido apagado.
    - `state` — objeto único de estado (ver `MEMORY.md` para el esquema).
    - Construcción de plan (`buildPlan`) → array `segments` + `totalDurationSec`.

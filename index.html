@@ -346,6 +346,21 @@
       border: 1px solid currentColor;
     }
 
+    /* Pill y ronda entre los botones de las esquinas (Plan y botella, ~56 px cada uno) */
+    .stage-head {
+      text-align: center;
+      max-width: 100%;
+      padding: 0 50px;
+    }
+
+    @media (max-width: 360px) {
+      .stage-head .phase-pill {
+        font-size: 0.72rem;
+        letter-spacing: 0.02em;
+        padding: 5px 10px;
+      }
+    }
+
     .round-badge {
       font-size: 0.82rem;
       color: var(--text-muted);
@@ -447,6 +462,42 @@
     .stage-water-btn .svg-icon-water {
       width: 22px;
       height: 22px;
+    }
+
+    /* Botón "Plan": esquina opuesta a la botella; abre la guía de etapas (#planModal) */
+    .stage-plan-btn {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 6px 8px;
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      cursor: pointer;
+      touch-action: manipulation;
+      font: inherit;
+    }
+
+    .stage-plan-btn:active {
+      transform: scale(0.95);
+    }
+
+    .stage-plan-btn .svg-icon-water {
+      width: 22px;
+      height: 22px;
+    }
+
+    .stage-plan-btn .water-label {
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--text-muted);
     }
 
     .stage-water-btn .water-label {
@@ -1566,6 +1617,78 @@
       opacity: 0.45;
       cursor: not-allowed;
     }
+
+    /* Guía de etapas del plan */
+    .plan-steps {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .plan-step {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+
+    .plan-step.is-warmup, .plan-step.is-cooldown { border-left-color: var(--accent-warmup); }
+    .plan-step.is-run { border-left-color: var(--accent-run); }
+    .plan-step.is-walk { border-left-color: var(--accent-walk); }
+
+    .plan-step.is-current {
+      border-color: var(--text-main);
+      border-left-width: 4px;
+    }
+
+    .plan-step-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      margin-bottom: 3px;
+    }
+
+    .plan-step-time {
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .plan-step-do {
+      margin: 0;
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .plan-step-why {
+      margin: 3px 0 0;
+      font-size: 0.72rem;
+      line-height: 1.4;
+      color: var(--text-muted);
+    }
+
+    .plan-note {
+      margin: 0;
+      font-size: 0.72rem;
+      line-height: 1.4;
+      color: var(--text-muted);
+    }
+
+    .modal-foot {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      padding: 10px 14px max(10px, env(safe-area-inset-bottom), var(--safe-bottom, 0px));
+      border-top: 1px solid var(--border-subtle);
+    }
+
     .hito-list, .hist-list {
       display: flex;
       flex-direction: column;
@@ -1818,6 +1941,15 @@
 
     <!-- Main Focused Timer -->
     <main class="timer-stage">
+      <!-- Guía del plan: qué hacer en cada etapa (#planModal) -->
+      <button type="button" class="stage-plan-btn" id="btnPlanGuide" title="Qué hacer en cada etapa" aria-label="Ver qué hacer en cada etapa del plan" aria-haspopup="dialog">
+        <svg class="svg-icon-water" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="16" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+        <span class="water-label">Plan</span>
+      </button>
       <!-- Botella de agua: toque = suma waterMlPorToque; pulsación larga = modal #waterModal -->
       <button type="button" class="stage-water-btn" id="btnWater" title="Agua bebida" aria-label="Botella de agua: toca para sumar la cantidad por toque; mantén pulsado o pulsa Mayúsculas+Intro para abrir el panel" aria-haspopup="dialog">
         <svg class="svg-icon-water" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1827,7 +1959,7 @@
         </svg>
         <span class="water-label" id="waterLabel" aria-live="polite">0 ml</span>
       </button>
-      <div style="text-align:center;">
+      <div class="stage-head">
         <div class="phase-pill" id="phaseBadge">CALENTAMIENTO</div>
         <div class="round-badge" id="roundIndicator">Preparado para salir</div>
       </div>
@@ -2606,6 +2738,31 @@
         ]
       };
 
+      // Qué hacer en cada tipo de fase: lo dice la voz al empezar la fase y lo muestra la guía
+      // del plan (#planModal). "say" va después del nombre de la fase; "why" solo en pantalla.
+      var PHASE_GUIDE = {
+        warmup: {
+          name: "Calentamiento",
+          say: "camina a paso firme y ve acelerando de a poco. Todavía no trotes",
+          why: "Prepara músculos y articulaciones. Al final debes ir caminando rápido, listo para trotar."
+        },
+        run: {
+          name: "Trote suave",
+          say: "trota a un ritmo en el que puedas hablar",
+          why: "Pasos cortos y suaves. Si no puedes decir una frase corta, baja el ritmo."
+        },
+        walk: {
+          name: "Caminata rápida",
+          say: "deja de trotar y camina rápido, sin detenerte",
+          why: "Recuperas el aliento sin parar. Mantén un paso enérgico hasta el siguiente trote."
+        },
+        cooldown: {
+          name: "Vuelta a la calma",
+          say: "ya no se trota. Camina y ve bajando el ritmo hasta un paseo suave",
+          why: "Bajas las pulsaciones de a poco en vez de parar en seco. Al terminar, estira pantorrillas y cuádriceps."
+        }
+      };
+
       // Consejo que se muestra antes de iniciar (estado idle).
       var PRE_SESSION_TIP = "Antes de salir, toma un vaso de agua (250-300 ml) unos 30-45 minutos antes.";
 
@@ -2775,6 +2932,12 @@
         gpsModal: document.getElementById("gpsModal"),
         btnCloseGpsModal: document.getElementById("btnCloseGpsModal"),
         btnWater: document.getElementById("btnWater"),
+        btnPlanGuide: document.getElementById("btnPlanGuide"),
+        planModal: document.getElementById("planModal"),
+        planModalSummary: document.getElementById("planModalSummary"),
+        planSteps: document.getElementById("planSteps"),
+        planModalNote: document.getElementById("planModalNote"),
+        btnClosePlanModal: document.getElementById("btnClosePlanModal"),
         waterLabel: document.getElementById("waterLabel"),
         waterModal: document.getElementById("waterModal"),
         btnCloseWaterModal: document.getElementById("btnCloseWaterModal"),
@@ -3282,6 +3445,36 @@
         var remSec = totalSec % 60;
         if (remSec === 0) return mins + " min";
         return mins + "m " + remSec + "s";
+      }
+
+      // Duración para la voz y la guía: "5 minutos", "1 minuto y 30 segundos", "45 segundos".
+      function durationWords(sec) {
+        sec = Math.max(0, Math.round(sec));
+        var m = Math.floor(sec / 60);
+        var r = sec % 60;
+        var mTxt = m === 1 ? "1 minuto" : m + " minutos";
+        var rTxt = r === 1 ? "1 segundo" : r + " segundos";
+        if (m === 0) return rTxt;
+        return r === 0 ? mTxt : mTxt + " y " + rTxt;
+      }
+
+      // Anuncio hablado al empezar una fase: qué hacer y por cuánto tiempo.
+      // La ronda solo se nombra en trote y caminata (la vuelta a la calma no es otra ronda).
+      // Solo trote y caminata pertenecen a una ronda. El enfriamiento guarda round = totalRounds
+      // (lo usan los hitos), pero no es "otra ronda": no se muestra ni se anuncia como tal.
+      function isRoundPhase(seg) {
+        return !!seg && (seg.type === "run" || seg.type === "walk") && seg.round > 0;
+      }
+
+      var PHASE_SHORT_ANNOUNCE_SEC = 20;
+
+      function phaseAnnouncement(seg) {
+        var g = PHASE_GUIDE[seg.type];
+        var roundTxt = isRoundPhase(seg) ? "Ronda " + seg.round + " de " + seg.totalRounds + ". " : "";
+        if (!g) return roundTxt + seg.label.toLowerCase();
+        // En fases muy cortas (A medida) la frase completa no alcanza a decirse.
+        if (seg.duration < PHASE_SHORT_ANNOUNCE_SEC) return roundTxt + g.name + ", " + durationWords(seg.duration) + ".";
+        return roundTxt + g.name + ", " + durationWords(seg.duration) + ": " + g.say + ".";
       }
 
       function buildPlan() {
@@ -4635,10 +4828,9 @@
             var toneSeq = seg.type === "run" ? [660, 880, 1046.5] : (seg.type === "cooldown" ? [587.33, 440, 349.23] : [520, 440]);
             playTone(toneSeq, 0.14);
             vibrate(seg.type === "run" ? [220, 90, 220] : (seg.type === "walk" ? [350] : [180, 80, 180]));
-            var roundTxt = seg.round > 0 ? "Ronda " + seg.round + " de " + seg.totalRounds + ". " : "";
-            var voiceTip = seg.type === "run" ? ". Zancada corta y ritmo cómodo." : (seg.type === "walk" ? ". Paso activo." : "");
-            speak(roundTxt + seg.label.toLowerCase() + voiceTip);
-            updateMediaSession(seg.label + (seg.round > 0 ? " (" + seg.round + "/" + seg.totalRounds + ")" : ""), "PasoActivo");
+            speak(phaseAnnouncement(seg));
+            if (el.planModal.classList.contains("open")) renderPlanGuide();
+            updateMediaSession(seg.label + (isRoundPhase(seg) ? " (" + seg.round + "/" + seg.totalRounds + ")" : ""), "PasoActivo");
           }
 
           var halfSec = Math.floor(totalDurationSec / 2);
@@ -4658,7 +4850,8 @@
             state.lastAnnouncedSec = elapsed;
             playTone([620, 620], 0.08);
             vibrate([100, 80, 100]);
-            speak("Diez segundos");
+            // No cortar el anuncio de fase, que en fases cortas aún puede estar sonando.
+            if (Date.now() - lastSpeakRequestTs > 7000) speak("Diez segundos");
           }
 
           maybeSpeakVoiceTip(info, elapsed);
@@ -4709,7 +4902,7 @@
         } else {
           el.phaseBadge.textContent = seg.label;
           el.roundIndicator.textContent =
-            seg.round > 0 ? "Ronda " + seg.round + " de " + seg.totalRounds : (seg.type === "warmup" ? "Fase inicial" : "Fase final");
+            isRoundPhase(seg) ? "Ronda " + seg.round + " de " + seg.totalRounds : (seg.type === "warmup" ? "Fase inicial" : "Fase final");
           el.clockDigits.textContent = formatTime(segRemaining);
           el.phaseTip.textContent = state.status === "idle" ? PRE_SESSION_TIP : getDynamicTip(seg, elapsed);
         }
@@ -4745,7 +4938,7 @@
               ? "Sesión terminada. Hidrátate y estira suavemente pantorrillas y cuádriceps."
               : getDynamicTip(seg, elapsed);
           el.lockMeta.textContent =
-            (seg.round > 0 ? "Ronda " + seg.round + "/" + seg.totalRounds + " • " : "") +
+            (isRoundPhase(seg) ? "Ronda " + seg.round + "/" + seg.totalRounds + " • " : "") +
             (state.distanceMeters / 1000).toFixed(2) + " km" +
         }
       }
@@ -4785,7 +4978,7 @@
           trackEvent("entrenamiento_iniciado", { nivel: PRESETS[state.preset] ? PRESETS[state.preset].name : "A medida" });
           playTone([523.25, 659.25], 0.14);
           vibrate([150, 70, 150]);
-          speak("Iniciando. " + firstSeg.label.toLowerCase());
+          speak("Iniciando. " + phaseAnnouncement(firstSeg));
         } else if (state.status === "running") {
           state.status = "paused";
           state.pausedAt = Date.now();
@@ -4833,6 +5026,9 @@
         recordWaypoint(delta > 0 ? "SALTAR_SIGUIENTE" : "VOLVER_ANTERIOR", segments[targetIdx], targetSec, { fromSec: elapsed });
         saveState();
         render();
+        // El salto fija lastSegmentIndex, así que render() no anuncia la fase: se dice aquí.
+        if (state.status === "running") speak(phaseAnnouncement(segments[targetIdx]));
+        if (el.planModal.classList.contains("open")) renderPlanGuide();
       }
 
       function finishWorkout() {
@@ -5494,6 +5690,82 @@
 
       /* Guía de etapas del plan elegido: calentamiento, rondas y vuelta a la calma,
          con qué hacer en cada una. Resalta la etapa en curso. */
+      function renderPlanGuide() {
+        var list = el.planSteps;
+        list.innerHTML = "";
+        var preset = PRESETS[state.preset] ? PRESETS[state.preset].name : "A medida";
+        el.planModalSummary.textContent = preset + " • " + formatDurationSummary(totalDurationSec) + " en total";
+        var cur = (state.status === "running" || state.status === "paused") ? getSegmentAt(getElapsedSec()).seg : null;
+
+        var run = null;
+        var walk = null;
+        var rounds = 0;
+        var lastRoundHasWalk = false;
+        segments.forEach(function (sg) {
+          if (sg.type === "run") { run = run || sg; rounds = Math.max(rounds, sg.round); }
+          if (sg.type === "walk") { walk = walk || sg; if (sg.round === sg.totalRounds) lastRoundHasWalk = true; }
+        });
+
+        var addStep = function (type, title, timeText, isCurrent) {
+          var g = PHASE_GUIDE[type];
+          var li = document.createElement("li");
+          li.className = "plan-step is-" + type + (isCurrent ? " is-current" : "");
+          var head = document.createElement("div");
+          head.className = "plan-step-head";
+          var t = document.createElement("span");
+          t.textContent = title + (isCurrent ? " (ahora)" : "");
+          var d = document.createElement("span");
+          d.className = "plan-step-time";
+          d.textContent = timeText;
+          head.appendChild(t);
+          head.appendChild(d);
+          var doP = document.createElement("p");
+          doP.className = "plan-step-do";
+          var say = g.say.charAt(0).toUpperCase() + g.say.slice(1) + ".";
+          doP.textContent = say;
+          var why = document.createElement("p");
+          why.className = "plan-step-why";
+          why.textContent = g.why;
+          li.appendChild(head);
+          li.appendChild(doP);
+          li.appendChild(why);
+          list.appendChild(li);
+        };
+
+        segments.forEach(function (sg) {
+          if (sg.type === "warmup") addStep("warmup", PHASE_GUIDE.warmup.name, durationWords(sg.duration), cur === sg);
+        });
+        if (run) {
+          addStep("run", PHASE_GUIDE.run.name, durationWords(run.duration) + " por ronda", !!cur && cur.type === "run");
+        }
+        if (walk) {
+          addStep("walk", PHASE_GUIDE.walk.name, durationWords(walk.duration) + " por ronda", !!cur && cur.type === "walk");
+        }
+        segments.forEach(function (sg) {
+          if (sg.type === "cooldown") addStep("cooldown", PHASE_GUIDE.cooldown.name, durationWords(sg.duration), cur === sg);
+        });
+
+        var note = rounds > 0
+          ? "Trote y caminata se alternan " + rounds + (rounds === 1 ? " vez" : " veces") + "."
+          : "";
+        if (run && !lastRoundHasWalk && rounds > 0) note += " La última ronda termina con el trote.";
+        if (!segments.some(function (sg) { return sg.type === "warmup"; })) {
+          note += " Este plan no tiene calentamiento ni vuelta a la calma: camina unos minutos antes y después por tu cuenta.";
+        }
+        el.planModalNote.textContent = note.trim();
+      }
+
+      function openPlanModal() {
+        renderPlanGuide();
+        el.planModal.classList.add("open");
+        try { el.btnClosePlanModal.focus({ preventScroll: true }); } catch (e) {}
+      }
+
+      function closePlanModal() {
+        el.planModal.classList.remove("open");
+        try { el.btnPlanGuide.focus({ preventScroll: true }); } catch (e) {}
+      }
+
       /* ========================================================================
          IMPORTAR REGISTROS
          Acepta lo que la app exporta: "Historial JSON", el JSON de una sesión y el
@@ -6005,6 +6277,7 @@
       el.btnModalFixGps.addEventListener("click", pingSingleGps);
 
       el.btnGpsModal.addEventListener("click", openGpsModal);
+      el.btnPlanGuide.addEventListener("click", openPlanModal);
       el.btnImportHistory.addEventListener("click", function () {
         showImportMsg("");
         el.inpImportHistory.value = "";
@@ -6013,6 +6286,18 @@
       el.inpImportHistory.addEventListener("change", function () {
         var f = el.inpImportHistory.files && el.inpImportHistory.files[0];
         importHistoryFile(f);
+      });
+      el.btnClosePlanModal.addEventListener("click", closePlanModal);
+      var planOverlayPressed = false;
+      el.planModal.addEventListener("pointerdown", function (e) {
+        planOverlayPressed = e.target === el.planModal;
+      });
+      el.planModal.addEventListener("click", function (e) {
+        if (e.target === el.planModal && planOverlayPressed) closePlanModal();
+        planOverlayPressed = false;
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && el.planModal.classList.contains("open")) closePlanModal();
       });
       el.historyList.addEventListener("click", function (e) {
         var actionBtn = e.target.closest("[data-hist-action]");
