@@ -78,6 +78,12 @@ Bloques separados por comentarios de banner (`/* ===== ... ===== */`), en este o
      - Para compartir se adjunta `.txt`, no `.json`: Chrome Android rechaza `.json` en la Web Share API.
      - Las exportaciones incluyen el peso (`weightKg`, `peso_kg`, `peso_actual_kg`) por decisión del usuario (2026-12-04). Sigue sin enviarse a Analytics.
      - Cada exportación para IA lleva un prompt de entrenador (`buildCoachPrompt()`), en el texto compartido y en `instrucciones_para_ia`. Los niveles salen de `PRESETS`.
+     - **Edición post-entrenamiento** (`#histEditModal`, `openHistEdit`, `saveHistEdit`): agua, rellenos, `notas` (máximo 500) y distancia.
+       - Guardar **relee** el historial y busca por `id`.
+       - `applyDistanceEdit` solo ajusta la parte de las kcal con GPS válido (`a·Δd`). Con distancia original 0 no reparte nada.
+       - Si es la sesión recién terminada, `syncEditedFinishedSession` alinea `state`. Si no, la botella o el peso volverían a escribir los valores viejos.
+       - Marcas: `editadoEn` y `distanciaOriginalM`. Los hitos nunca se editan.
+       - El campo de distancia muestra el valor redondeado a 10 m. Si el texto no cambió (`histEditDistInitial`), no es una edición.
      - Agua en 0 ml (`registrada: false`) significa solo que no hay registro; el prompt prohíbe tomarlo como prueba de que no hubo hidratación.
    - Botella de agua (`#btnWater` y modal `#waterModal`). No uses `prompt()`/`alert()`: toda entrada va en modales propios.
      - Un toque llama a `quickAddWater()`, que suma `waterMlPorToque`. Con la botella vacía, o si solo quedaba una parte, abre el modal con un aviso.

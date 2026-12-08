@@ -286,3 +286,11 @@ Registro de mejoras pendientes con impacto técnico o de producto. No borrar ent
 - `buildCoachPrompt(n)` arma el prompt: variante de una sesión (análisis por ronda) o de historial (evolución). Va al inicio del texto compartido y en `instrucciones_para_ia` del JSON, para que funcione aunque solo se suba el archivo.
 - **Decisión del usuario (revierte la de 2026-12-03):** las exportaciones **incluyen el peso**, junto con las calorías y el agua. El historial guarda `weightKg` por sesión desde la v1.6.0; las sesiones anteriores exportan `peso_kg: null` y se usa `peso_actual_kg` como referencia. Analytics sigue sin recibirlo.
 - **Agua:** el usuario aclaró que 0 ml no es criterio de verdad: no anotar es una posibilidad, no una certeza. Por eso el campo es `registrada` (hecho verificable) y el prompt pide no concluir nada de un 0 y preguntar si importa.
+  - Editar el agua, las notas y la distancia después de entrenar.
+- **La revisión Goldfish previa cambió el diseño:**
+  - **Linealidad:** la idea de recalcular las kcal de cada fase con su velocidad media era incorrecta, porque cada intervalo elige su coeficiente ACSM y los que no tienen GPS válido usan MET. Ahora solo se ajusta a·Δd en la fracción con GPS válido (`segundos_con_gps_valido / segundos`). Con la misma distancia, las kcal no cambian. Con distancia original 0 no se inventa reparto.
+  - **Carrera de datos:** guardar relee el historial y busca por id, porque una sesión puede terminar con el modal abierto.
+  - **Sesión recién terminada:** sin `syncEditedFinishedSession`, `syncFinishedSessionWater` y `syncFinishedSessionKcal` volverían a escribir el agua y las kcal viejas.
+- **Verificado en Node** con 14 casos: editar de 1000 a 1889 m da las mismas kcal que una sesión medida con 1889 m; volver a la distancia original limpia la marca; sin peso guardado, las kcal se escalan en vez de borrarse; el CSV neutraliza fórmulas.
+- **Trampa:** los hitos (`cumDistM`) nunca se editan. Tras corregir la distancia, el JSON tiene hitos y análisis distintos a propósito, y `AI_EXPORT_DESCRIPTION` lo explica.
+- **Auditoría Goldfish final:** guardar solo el agua o las notas cambiaba la distancia, porque el campo redondea a 2 decimales y 1894 m volvía como 1890. Se corrigió comparando con el texto mostrado al abrir (`histEditDistInitial`).

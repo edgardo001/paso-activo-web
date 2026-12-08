@@ -196,6 +196,23 @@ flowchart LR
 - **Pantalla bloqueada:** los `CAMBIO_FASE` de recuperación que comparten instante se colapsan, y un cursor monótono evita contar dos veces.
 - **Sesión terminada:** el esfuerzo se congela en `state.finishedVo2Min`. Un cambio de peso recalcula las kcal de la última entrada.
 - **Exportar para IA:** `buildAiExport` incluye una `descripcion` de los campos y unidades, el `analisis` por sesión (desglose por fase) y los hitos crudos.
+- **Edición post-entrenamiento:** ver el diagrama siguiente y [`spects/2026-12-08-historial-edicion-prompt-tts.md`](spects/2026-12-08-historial-edicion-prompt-tts.md).
+
+```mermaid
+flowchart TD
+  E[Editar en la tarjeta] --> O[openHistEdit: carga agua, notas y km]
+  O --> S[saveHistEdit]
+  S --> R[relee getHistory y busca por id]
+  R --> D{¿cambió la distancia?}
+  D -->|sí| A["applyDistanceEdit: escala fases, ritmo y velocidad; kcal += a·Δd solo con GPS válido"]
+  D -->|no| G
+  A --> G[saveHistoryList + editadoEn]
+  G --> F{¿es la sesión recién terminada?}
+  F -->|sí| T[syncEditedFinishedSession: alinea state]
+  F -->|no| L[renderModalData]
+  T --> L
+```
+
 - **Compartir:** `shareExport` usa la Web Share API. Adjunta un `.txt` con el JSON, porque Chrome Android no comparte `.json`. Si no hay soporte, descarga el archivo y copia el resumen.
 
 ## 10. Limitaciones conocidas
