@@ -6,6 +6,35 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-08
+
+### Añadido
+
+- **Historial JSON**: descarga directa del historial completo, incluida la sesión en curso, junto al botón **Compartir IA** en una fila de dos columnas. Sirve para adjuntar el archivo en un chat ya abierto, algo que la hoja de compartir de Android no permite.
+- **Editar una sesión del historial**: agua bebida (con -100/+100 ml), rellenos, notas y sensaciones (hasta 500 caracteres) y corrección de la distancia. Al corregir la distancia se recalculan el ritmo, la velocidad y las calorías de la parte con GPS válido. La sesión queda marcada como editada y la exportación lo indica.
+- Las notas se incluyen en el JSON, en el CSV (columna `notas`) y en el resumen de texto.
+- **Contador de pasos** bajo "Bloquear pantalla" y en la pantalla de bloqueo de la app, con la cadencia (pasos por minuto) de los últimos 30 s. Usa el acelerómetro del teléfono y solo cuenta con la sesión en marcha y la pantalla encendida. El historial guarda los pasos totales y por fase, y la exportación los incluye con su cadencia (`pasos`).
+- **Importar registros**: en **Telemetría GPS e Historial**, "Importar registros" agrega las sesiones de un archivo exportado por la app: Historial JSON, el JSON de una sesión o el `.txt` que se adjunta al compartir. Sirve para llevar las sesiones reales del teléfono a otro equipo. No duplica las sesiones que ya están, nunca borra las de este equipo (si no caben por el límite de 60, quedan fuera las importadas más antiguas y se avisa), ignora la sesión en curso, limpia los hitos, el análisis y el plan, y marca las sesiones como importadas.
+- **Botón "Plan"** (junto a la botella): explica qué hacer en cada etapa del plan elegido (calentamiento, trote, caminata y vuelta a la calma), con su duración y la etapa en curso resaltada.
+- **Elegir qué sesiones enviar**: **Historial JSON** y **Compartir IA** preguntan primero el período: todo el historial, solo hoy, los últimos 7 o 30 días, o un rango de fechas. Antes de confirmar se ve cuántas sesiones son y cuánto pesa el archivo. El JSON indica el período en `periodo`.
+- Al exportar o compartir una sola sesión se agrega `sesiones_anteriores_resumen`, con hasta 10 sesiones previas para comparar.
+
+### Corregido
+
+- La voz al empezar cada fase ahora dice qué hacer y por cuánto tiempo (por ejemplo, "Vuelta a la calma, 5 minutos: ya no se trota. Camina y ve bajando el ritmo hasta un paseo suave"). Antes solo nombraba la fase.
+- La vuelta a la calma ya no se anuncia ni se muestra como "Ronda 4 de 4" (en la voz, la pantalla, la pantalla bloqueada y los controles multimedia): parecía otra ronda de trote. Ahora muestra "Fase final".
+- Al saltar a la fase siguiente o a la anterior, la voz anuncia la nueva fase.
+- En fases de menos de 20 s (A medida), el anuncio es corto, y "Diez segundos" ya no corta el anuncio de la fase.
+- A 320-360 px, el nombre de la fase ya no queda bajo los botones Plan y botella.
+- Al editar solo el agua o las notas de una sesión, la distancia ya no cambia por el redondeo del campo (antes 1894 m pasaba a 1890 m y la sesión quedaba marcada como editada).
+
+### Cambiado
+
+- **Prompt para IA** pensado para escuchar la respuesta con un lector de voz: números, tiempos y ritmos en palabras, sin formato de reloj, abreviaturas ni tablas. Pide 4 secciones: evaluación de la sesión de hoy, comparativa con las anteriores, proyección para las próximas salidas y puntos de mejora.
+- `version_esquema` de la exportación sube a 2 (`notas`, `editada`, `en_curso`, `sesiones_anteriores_resumen`).
+- Las descargas esperan 10 s antes de liberar el archivo temporal, para historiales grandes.
+- **La app se separa en tres archivos:** `index.html` (markup), `app.css` (estilos) y `app.js` (lógica). Sigue sin compilación ni dependencias, y el comportamiento no cambia. El Service Worker pide `app.js` y `app.css` primero a la red, igual que el HTML, para que nunca se mezcle código de dos versiones. También los guarda para uso offline, y Forzar actualización los refresca.
+
 ## [1.7.0] - 2026-12-04
 
 ### Añadido
