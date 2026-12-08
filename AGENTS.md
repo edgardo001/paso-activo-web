@@ -78,6 +78,10 @@ Bloques separados por comentarios de banner (`/* ===== ... ===== */`), en este o
      - Para compartir se adjunta `.txt`, no `.json`: Chrome Android rechaza `.json` en la Web Share API.
      - Las exportaciones incluyen el peso (`weightKg`, `peso_kg`, `peso_actual_kg`) por decisión del usuario (2026-12-04). Sigue sin enviarse a Analytics.
      - Cada exportación para IA lleva un prompt de entrenador (`buildCoachPrompt()`), en el texto compartido y en `instrucciones_para_ia`. Los niveles salen de `PRESETS`.
+       - Pide una respuesta apta para lector de voz: números en palabras, sin formato de reloj ni abreviaturas, sin tablas. Tiene 4 secciones: evaluación, comparativa, proyección y mejoras.
+       - Al exportar **una** sesión, `previousSummaries(hist, index)` agrega `sesiones_anteriores_resumen`, con hasta 10 sesiones más antiguas, para que pueda comparar.
+     - **Historial JSON** (`#btnDownloadHistory`) descarga y **Compartir IA** (`#btnShareAll`) comparte. Ambos usan `getSessionsForExport()`: el historial más la sesión en curso como entrada provisional (`buildCurrentSessionEntry()`, `id: "en_curso"`, sin mutar `state`). `buildSessionEntry()` es la constructora pura que también usa `saveSessionToHistory`.
+       - Ambos abren antes `#exportRangeModal` para elegir el período. `filterSessionsByRange()` filtra por `id`, que es el instante de término en ms; la sesión en curso cuenta como de hoy. `runExportRange()` se ejecuta en el mismo toque, porque `navigator.share` exige un gesto del usuario. El JSON lleva `periodo`.
      - **Edición post-entrenamiento** (`#histEditModal`, `openHistEdit`, `saveHistEdit`): agua, rellenos, `notas` (máximo 500) y distancia.
        - Guardar **relee** el historial y busca por `id`.
        - `applyDistanceEdit` solo ajusta la parte de las kcal con GPS válido (`a·Δd`). Con distancia original 0 no reparte nada.

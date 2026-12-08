@@ -196,6 +196,7 @@ flowchart LR
 - **Pantalla bloqueada:** los `CAMBIO_FASE` de recuperación que comparten instante se colapsan, y un cursor monótono evita contar dos veces.
 - **Sesión terminada:** el esfuerzo se congela en `state.finishedVo2Min`. Un cambio de peso recalcula las kcal de la última entrada.
 - **Exportar para IA:** `buildAiExport` incluye una `descripcion` de los campos y unidades, el `analisis` por sesión (desglose por fase) y los hitos crudos.
+- **Historial JSON y Compartir IA:** ambos parten de `getSessionsForExport()`, que antepone la sesión en curso como entrada provisional (`en_curso`). Al exportar una sola sesión se agrega `sesiones_anteriores_resumen` para que la IA compare.
 - **Edición post-entrenamiento:** ver el diagrama siguiente y [`spects/2026-12-08-historial-edicion-prompt-tts.md`](spects/2026-12-08-historial-edicion-prompt-tts.md).
 
 ```mermaid
