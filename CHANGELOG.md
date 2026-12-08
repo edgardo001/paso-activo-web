@@ -33,6 +33,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - **Prompt para IA** pensado para escuchar la respuesta con un lector de voz: números, tiempos y ritmos en palabras, sin formato de reloj, abreviaturas ni tablas. Pide 4 secciones: evaluación de la sesión de hoy, comparativa con las anteriores, proyección para las próximas salidas y puntos de mejora.
 - `version_esquema` de la exportación sube a 2 (`notas`, `editada`, `en_curso`, `sesiones_anteriores_resumen`).
 - Las descargas esperan 10 s antes de liberar el archivo temporal, para historiales grandes.
+- **Cronómetro global bajo el reloj principal:** "Llevas 12:34 · Faltan 14:26" (antes de iniciar, "Sesión total · 25:00"). Sustituye a "Transcurrido / Restante", que estaba abajo, sobre la barra de progreso.
 - **La app se separa en tres archivos:** `index.html` (markup), `app.css` (estilos) y `app.js` (lógica). Sigue sin compilación ni dependencias, y el comportamiento no cambia. El Service Worker pide `app.js` y `app.css` primero a la red, igual que el HTML, para que nunca se mezcle código de dos versiones. También los guarda para uso offline, y Forzar actualización los refresca.
 
 ## [1.7.0] - 2026-12-04

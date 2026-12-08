@@ -2361,8 +2361,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
     var pct = totalDurationSec > 0 ? Math.min(100, (elapsed / totalDurationSec) * 100) : 0;
     el.progressFill.style.width = pct.toFixed(1) + "%";
-    el.elapsedLabel.textContent = "Transcurrido: " + formatTime(elapsed);
-    el.remainingLabel.textContent = "Restante: " + formatTime(Math.max(0, totalDurationSec - elapsed));
+    if (state.status === "idle") {
+      el.elapsedLabel.textContent = "Sesión total";
+      el.remainingLabel.textContent = formatTime(totalDurationSec);
+    } else {
+      el.elapsedLabel.textContent = "Llevas " + formatTime(elapsed);
+      el.remainingLabel.textContent = "Faltan " + formatTime(Math.max(0, totalDurationSec - elapsed));
+    }
 
     var isActive = state.status === "running" || state.status === "paused";
     el.btnPrev.disabled = !isActive;

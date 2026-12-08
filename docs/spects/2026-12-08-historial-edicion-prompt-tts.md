@@ -125,6 +125,7 @@ Estos puntos reemplazan lo anterior donde se contradicen.
 - [x] T17: Contador de pasos (`onDeviceMotion`, `updateStepsUi`, `stepsForExport`, importación). Probado en Node con señal simulada y con el viaje exportar-importar.
 - [x] T18: Auditoría Goldfish del contador de pasos: sin bugs graves. Quedaron corregidos el aviso de iOS sin permiso tras recargar, el falso "sin sensor" mientras está abierto el diálogo de permiso y el reinicio del filtro al volver de segundo plano.
 - [x] T20: Separar `index.html` en `index.html`, `app.css` y `app.js`, con `sw.js`, `_headers` y `forceAppUpdate` ajustados. Verificado con la prueba de humo, offline y las pruebas en Node.
+- [x] T21: Cronómetro global ("Llevas · Faltan") bajo el reloj principal. Verificado a 360×640 con capturas.
 - [ ] T19: Calibrar el umbral con una salida real (comparar con el contador de pasos del teléfono o del reloj).
 - [/] T10: Verificación manual del usuario. Ya se hizo una prueba de humo en Chrome sin ventana a 360×640: sin scroll, sin solapes, modales Plan, Período y Editar, sesión iniciada, salto de fase, guardado, edición sincronizada con la botella, y sin errores de consola de la app. Falta probar en el teléfono:
   - el modal a 360×640 en modo claro y oscuro;

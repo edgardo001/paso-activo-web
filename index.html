@@ -112,6 +112,9 @@
 
       <div class="clock-wrap">
         <div class="clock-digits" id="clockDigits">05:00</div>
+        <p class="clock-total" aria-label="Tiempo total de la sesión">
+          <span id="elapsedLabel">Llevas 00:00</span><span class="clock-total-sep" aria-hidden="true">·</span><span id="remainingLabel">Faltan 25:00</span>
+        </p>
         <p class="phase-tip" id="phaseTip">Paso firme y decidido, balanceando los brazos de forma natural.</p>
         <button type="button" class="stage-lock-btn" id="btnStageLock" title="Bloquear pantalla" aria-label="Bloquear pantalla">
           <svg class="svg-icon-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -124,10 +127,6 @@
       </div>
 
       <div class="progress-wrap">
-        <div class="progress-meta">
-          <span id="elapsedLabel">Transcurrido: 00:00</span>
-          <span id="remainingLabel">Restante: 25:00</span>
-        </div>
         <div class="progress-track">
           <div class="progress-fill" id="progressFill"></div>
         </div>

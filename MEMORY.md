@@ -363,3 +363,10 @@ Registro de mejoras pendientes con impacto técnico o de producto. No borrar ent
 - **Cómo se hizo:** el corte fue mecánico, solo se quitó una sangría de 4 espacios. Se verificó que el contenido reconstruido coincide con el original. `app.js` sigue siendo un script clásico al final de `<body>` y arranca en `DOMContentLoaded`.
 - **Trampa evitada:** con cache-first, el HTML nuevo (network-first) se habría mezclado con un `app.js` viejo de la caché. Por eso `app.js` y `app.css` son network-first en `sw.js` (`isAppCode`) y tienen `must-revalidate` en `_headers`.
 - **Verificado en Chrome sin ventana a 360×640:** la prueba de humo completa, el precache de los dos archivos y la recarga sin conexión desde el SW, sin errores de consola. Las pruebas en Node también pasan.
+
+### 2026-12-08 — Cronómetro global bajo el reloj
+
+- **Petición del usuario:** ver, bajo el reloj principal, cuánto tiempo lleva y cuánto le falta de la sesión completa.
+- **Por qué el usuario no lo veía:** ya existía, pero abajo y en 0,72 rem sobre la barra de progreso.
+- **Solución:** se movió a `.clock-total`, bajo `#clockDigits`, sin duplicarlo. Conserva los ids `#elapsedLabel` y `#remainingLabel`.
+- **Verificado a 360×640:** sin scroll y cabe en el ancho.
