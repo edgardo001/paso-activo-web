@@ -219,36 +219,8 @@
     <div class="cfg-section">
       <span class="cfg-label">Plan de Intervalos</span>
       <p class="config-lock-note" id="configLockNote">El plan está bloqueado mientras la sesión está activa. Termina o reinicia para cambiarlo.</p>
-      <div class="preset-grid" id="presetGrid">
-        <button type="button" class="preset-btn active" data-preset="lvl1">
-          <span class="preset-name">Nivel 1</span>
-          <span class="preset-desc">1m trote / 2m cam. ×5</span>
-        </button>
-        <button type="button" class="preset-btn" data-preset="lvl2">
-          <span class="preset-name">Nivel 2</span>
-          <span class="preset-desc">2m trote / 2m cam. ×4</span>
-        </button>
-        <button type="button" class="preset-btn" data-preset="lvl3">
-          <span class="preset-name">Nivel 3</span>
-          <span class="preset-desc">3m trote / 1.5m cam. ×4</span>
-        </button>
-        <button type="button" class="preset-btn" data-preset="lvl4">
-          <span class="preset-name">Nivel 4</span>
-          <span class="preset-desc">4m trote / 1.5m cam. ×4</span>
-        </button>
-        <button type="button" class="preset-btn" data-preset="lvl5">
-          <span class="preset-name">Nivel 5</span>
-          <span class="preset-desc">5m trote / 1m cam. ×4</span>
-        </button>
-        <button type="button" class="preset-btn" data-preset="lvl6">
-          <span class="preset-name">Nivel 6</span>
-          <span class="preset-desc">8m trote / 1m cam. ×3</span>
-        </button>
-        <button type="button" class="preset-btn preset-wide" data-preset="custom">
-          <span class="preset-name">A medida</span>
-          <span class="preset-desc">Personalizar tiempos</span>
-        </button>
-      </div>
+      <!-- Lo genera renderPresetGrid() desde STAGES y PRESETS. -->
+      <div class="preset-grid" id="presetGrid"></div>
     </div>
 
     <div class="cfg-section" id="customBox">
@@ -716,6 +688,20 @@
         </div>
 
         <div class="cfg-section">
+          <span class="cfg-label" id="editFeelLabel">¿Cómo te sentiste?</span>
+          <div class="export-row feel-edit-row" id="editFeelRow" role="group" aria-labelledby="editFeelLabel">
+            <button type="button" class="btn-sec" data-edit-feel="" aria-pressed="false">Sin dato</button>
+            <button type="button" class="btn-sec" data-edit-feel="facil" aria-pressed="false">Fácil</button>
+            <button type="button" class="btn-sec" data-edit-feel="justo" aria-pressed="false">Justo</button>
+            <button type="button" class="btn-sec" data-edit-feel="muy_duro" aria-pressed="false">Muy duro</button>
+          </div>
+          <label class="finish-check edit-completed" id="editCompletedRow" hidden>
+            <input type="checkbox" id="chkEditCompleted" />
+            <span>La hice completa (se cerró sola al reabrir la app)</span>
+          </label>
+        </div>
+
+        <div class="cfg-section">
           <label class="cfg-label" for="inpEditNotes">Notas y sensaciones</label>
           <textarea id="inpEditNotes" maxlength="500" rows="3" placeholder="Ej.: sin dolor de costilla, piernas frescas"></textarea>
         </div>
@@ -833,6 +819,52 @@
           <li>Elige <strong>"Agregar a pantalla de inicio"</strong>.</li>
           <li>Confirma con <strong>"Agregar"</strong>.</li>
         </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- Al guardar una sesión: "¿Cómo te sentiste?" y resultado de la progresión. -->
+  <div class="modal-overlay" id="finishModal" role="dialog" aria-modal="true" aria-labelledby="finishModalTitle">
+    <div class="modal-card water-card">
+      <div class="modal-head">
+        <span class="modal-title" id="finishModalTitle">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+          <span>Sesión terminada</span>
+        </span>
+        <button type="button" class="close-btn" id="btnCloseFinishModal" aria-label="Cerrar">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="finish-view" id="finishAskView">
+          <span class="preset-desc" id="finishSummary"></span>
+          <div class="cfg-section finish-late" id="finishLateBox" hidden>
+            <p class="finish-late-text" id="finishLateText"></p>
+            <label class="finish-check">
+              <input type="checkbox" id="chkFinishCompleted" />
+              <span>Sí, la hice completa</span>
+            </label>
+          </div>
+          <p class="finish-question">¿Cómo te sentiste?</p>
+          <div class="feel-row">
+            <button type="button" class="btn-sec feel-btn" data-feel="facil">Fácil</button>
+            <button type="button" class="btn-sec feel-btn" data-feel="justo">Justo</button>
+            <button type="button" class="btn-sec feel-btn feel-hard" data-feel="muy_duro">Muy duro</button>
+          </div>
+          <button type="button" class="btn-sec finish-skip" id="btnFinishSkip">Omitir</button>
+        </div>
+        <div class="finish-view" id="finishResultView" hidden>
+          <div class="finish-medal" id="finishMedal" aria-hidden="true"></div>
+          <p class="finish-result" id="finishResult" role="status"></p>
+          <p class="finish-next" id="finishNext"></p>
+          <button type="button" class="btn-sec finish-done" id="btnFinishDone">Listo</button>
+        </div>
       </div>
     </div>
   </div>

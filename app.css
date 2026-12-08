@@ -28,9 +28,15 @@
   --accent-turn: #a855f7;
   --accent-danger: #ef4444;
   --phase-color: #f59e0b;
+  --medal-gold: #f5c542;
+  --medal-silver: #c3cad5;
+  --medal-bronze: #d08a4c;
 }
 
 body.light-theme {
+  --medal-gold: #b7860b;
+  --medal-silver: #6b7686;
+  --medal-bronze: #a3582a;
   --bg-base: #f1f5f9;
   --bg-surface: #ffffff;
   --bg-elevated: #e2e8f0;
@@ -1122,6 +1128,189 @@ body:not(.light-theme) .session-toast .btn-toast-open {
 
 .preset-btn.preset-wide .preset-desc {
   margin-top: 0;
+}
+
+/* Encabezado de etapa en el selector de niveles: "Principiante · 2 de 6 superados". */
+.preset-stage-head {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.preset-stage-head:first-child {
+  margin-top: 0;
+}
+
+.preset-stage-count {
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.preset-btn {
+  position: relative;
+}
+
+.preset-status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  min-height: 16px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.preset-status:empty {
+  display: none;
+}
+
+.preset-tag {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-run);
+  color: var(--accent-run);
+  font-size: 0.6rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.medal-icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+
+.medal-oro { color: var(--medal-gold); }
+.medal-plata { color: var(--medal-silver); }
+.medal-bronce { color: var(--medal-bronze); }
+
+.check-icon {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  color: var(--accent-run);
+}
+
+/* Modal "Sesión terminada": reutiliza modal-card, cfg-section y btn-sec. */
+.finish-view {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.finish-view[hidden] {
+  display: none;
+}
+
+.finish-question {
+  margin: 4px 0 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.feel-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.feel-btn {
+  min-height: 52px;
+  font-size: 0.86rem;
+}
+
+.btn-sec.feel-hard {
+  color: var(--accent-danger);
+}
+
+.finish-skip,
+.finish-done {
+  width: 100%;
+  font-size: 0.8rem;
+}
+
+.finish-late[hidden] {
+  display: none;
+}
+
+.finish-late-text {
+  margin: 0 0 6px;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.finish-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.finish-check input {
+  width: 20px;
+  height: 20px;
+}
+
+.feel-edit-row .btn-sec[aria-pressed="true"] {
+  border-color: var(--accent-run);
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.edit-completed {
+  margin-top: 8px;
+}
+
+.edit-completed[hidden] {
+  display: none;
+}
+
+.finish-medal {
+  display: flex;
+  justify-content: center;
+}
+
+.finish-medal:empty {
+  display: none;
+}
+
+.finish-medal .medal-icon {
+  width: 72px;
+  height: 72px;
+}
+
+.finish-result {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.finish-next {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.finish-next:empty {
+  display: none;
 }
 
 .config-lock-note {

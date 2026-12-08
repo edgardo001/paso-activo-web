@@ -20,8 +20,33 @@ document.addEventListener("DOMContentLoaded", function () {
     lvl4: { name: "Nivel 4", runMin: 4, walkMin: 1.5, rounds: 4 },
     lvl5: { name: "Nivel 5", runMin: 5, walkMin: 1, rounds: 4 },
     lvl6: { name: "Nivel 6", runMin: 8, walkMin: 1, rounds: 3 },
+    int1: { name: "Intermedio 1", runMin: 12, walkMin: 1, rounds: 2 },
+    int2: { name: "Intermedio 2", runMin: 15, walkMin: 1, rounds: 2 },
+    // Continuos: un solo bloque de trote, sin caminata (ver buildPlan).
+    int3: { name: "Intermedio 3", runMin: 20, walkMin: 0, rounds: 1, continuous: true },
+    int4: { name: "Intermedio 4", runMin: 25, walkMin: 0, rounds: 1, continuous: true },
+    int5: { name: "Intermedio 5", runMin: 30, walkMin: 0, rounds: 1, continuous: true },
+    int6: { name: "Intermedio 6", runMin: 35, walkMin: 0, rounds: 1, continuous: true },
     custom: { name: "A medida", runMin: 1, walkMin: 2, rounds: 5 }
   };
+
+  // Etapas de progresión, en orden global. Única tabla con los números de la regla:
+  // "sessions" días con sesión válida y al menos "minDays" días de calendario entre
+  // el primero y el último para el bronce; plata = 2×, oro = 3× (con bronce).
+  var STAGES = [
+    { key: "principiante", name: "Principiante", levels: ["lvl1", "lvl2", "lvl3", "lvl4", "lvl5", "lvl6"], sessions: 3, minDays: 5 },
+    { key: "intermedio", name: "Intermedio", levels: ["int1", "int2", "int3", "int4", "int5", "int6"], sessions: 4, minDays: 10 }
+  ];
+
+  function isContinuousPreset(key) {
+    return !!(PRESETS[key] && PRESETS[key].continuous);
+  }
+
+  // Texto corto del plan de un preset: "3m trote / 1.5m cam. ×4" o "20m trote continuo".
+  function presetDescText(p) {
+    if (p.continuous) return formatMinLabel(p.runMin) + "m trote continuo";
+    return formatMinLabel(p.runMin) + "m trote / " + formatMinLabel(p.walkMin) + "m cam. ×" + p.rounds;
+  }
 
   var PHASE_TIPS = {
     warmup: [
@@ -150,6 +175,9 @@ document.addEventListener("DOMContentLoaded", function () {
     finishedVo2Min: null,    // esfuerzo de la sesión terminada (ml/kg), congelado al terminar
     finishedKcalMethod: null,
     finishedSessionId: null, // id de la entrada de historial de la última sesión terminada
+    feelingPendingId: null,  // sesión guardada que aún no responde "¿Cómo te sentiste?"
+    feelingMedalBefore: null, // insignia de ese nivel antes de la sesión (para anunciarla tras recargar)
+    lastAliveTs: null,       // último instante en que la app estuvo activa durante la sesión
     analyticsConsent: false, // estadísticas de uso (GA4): solo si la persona lo activa
     waypoints: []
   };
@@ -226,6 +254,22 @@ document.addEventListener("DOMContentLoaded", function () {
     btnReset: document.getElementById("btnReset"),
     resetBtnLabel: document.getElementById("resetBtnLabel"),
     presetGrid: document.getElementById("presetGrid"),
+    finishModal: document.getElementById("finishModal"),
+    finishAskView: document.getElementById("finishAskView"),
+    finishResultView: document.getElementById("finishResultView"),
+    finishSummary: document.getElementById("finishSummary"),
+    finishLateBox: document.getElementById("finishLateBox"),
+    finishLateText: document.getElementById("finishLateText"),
+    chkFinishCompleted: document.getElementById("chkFinishCompleted"),
+    btnFinishSkip: document.getElementById("btnFinishSkip"),
+    btnFinishDone: document.getElementById("btnFinishDone"),
+    btnCloseFinishModal: document.getElementById("btnCloseFinishModal"),
+    finishMedal: document.getElementById("finishMedal"),
+    finishResult: document.getElementById("finishResult"),
+    finishNext: document.getElementById("finishNext"),
+    editFeelRow: document.getElementById("editFeelRow"),
+    editCompletedRow: document.getElementById("editCompletedRow"),
+    chkEditCompleted: document.getElementById("chkEditCompleted"),
     configLockNote: document.getElementById("configLockNote"),
     inpRun: document.getElementById("inpRun"),
     inpWalk: document.getElementById("inpWalk"),
@@ -910,7 +954,7 @@ document.addEventListener("DOMContentLoaded", function () {
   // Solo trote y caminata pertenecen a una ronda. El enfriamiento guarda round = totalRounds
   // (lo usan los hitos), pero no es "otra ronda": no se muestra ni se anuncia como tal.
   function isRoundPhase(seg) {
-    return !!seg && (seg.type === "run" || seg.type === "walk") && seg.round > 0;
+    return !!seg && (seg.type === "run" || seg.type === "walk") && seg.round > 0 && seg.totalRounds > 1;
   }
 
   var PHASE_SHORT_ANNOUNCE_SEC = 20;
@@ -929,6 +973,9 @@ document.addEventListener("DOMContentLoaded", function () {
     var runMinClean = Math.max(0.1, Number(state.runMin) || 1);
     var walkMinClean = Math.max(0.1, Number(state.walkMin) || 1);
     var roundsClean = Math.max(1, Math.round(Number(state.rounds) || 1));
+    // Preset continuo: ninguna caminata, con o sin calentamiento (walkMin 0 no basta:
+    // walkMinClean lo convertiría en 1 minuto).
+    var continuous = isContinuousPreset(state.preset);
 
     var runSec = Math.max(5, Math.round(runMinClean * 60));
     var walkSec = Math.max(5, Math.round(walkMinClean * 60));
@@ -957,7 +1004,7 @@ document.addEventListener("DOMContentLoaded", function () {
         color: "#10b981"
       });
 
-      if (r < roundsClean || (!state.skipWarmup && state.preset !== "custom")) {
+      if (!continuous && (r < roundsClean || (!state.skipWarmup && state.preset !== "custom"))) {
         segments.push({
           type: "walk",
           label: "CAMINATA RÁPIDA",
@@ -1536,7 +1583,7 @@ document.addEventListener("DOMContentLoaded", function () {
      para que un agente de IA no tenga que reinterpretar los hitos crudos.
      ======================================================================== */
   // v2: sesiones con notas, edición manual (editada), en_curso y sesiones_anteriores_resumen.
-  var ANALYSIS_SCHEMA_VERSION = 2;
+  var ANALYSIS_SCHEMA_VERSION = 3;
   var PHASE_TYPE_NAMES = { warmup: "calentamiento", run: "trote", walk: "caminata", cooldown: "enfriamiento" };
   var PHASE_ORDER = ["warmup", "run", "walk", "cooldown"];
 
@@ -1596,9 +1643,18 @@ document.addEventListener("DOMContentLoaded", function () {
     };
   }
 
+  // Trote planificado del plan actual: suma de los segmentos de trote de buildPlan().
+  function plannedRunSec() {
+    var t = 0;
+    segments.forEach(function (sg) { if (sg.type === "run") t += sg.duration; });
+    return t;
+  }
+
   function currentPlanInfo() {
     return {
       nivel: PRESETS[state.preset] ? PRESETS[state.preset].name : "A medida",
+      nivel_clave: PRESETS[state.preset] && state.preset !== "custom" ? state.preset : null,
+      trote_planificado_s: plannedRunSec(),
       trote_min: state.preset === "custom" ? state.runMin : null,
       caminata_min: state.preset === "custom" ? state.walkMin : null,
       rondas: state.preset === "custom" ? state.rounds : null,
@@ -1637,24 +1693,33 @@ document.addEventListener("DOMContentLoaded", function () {
     "'sesiones_anteriores_resumen' resume las sesiones más antiguas que la exportada, para comparar. " +
     "'periodo', si aparece, indica que se exportó solo ese rango de fechas y no todo el historial. " +
     "'pasos' se estiman con el acelerómetro del teléfono y solo se cuentan con la pantalla encendida: pueden quedar cortos; " +
-    "'cadencia_ppm' son pasos por minuto. null = sin sensor o sesión anterior al contador.";
+    "'cadencia_ppm' son pasos por minuto. null = sin sensor o sesión anterior al contador. " +
+    "'sensacion' es cómo dijo sentirse la persona al terminar: facil, justo o muy_duro (null = no respondió). " +
+    "'cerrada_al_reabrir' = true: la app no estuvo abierta durante parte del trote o cerró sola la sesión mucho después " +
+    "del final del plan ('cierre_tardio_min' minutos), y la persona no confirmó " +
+    "haberla hecho completa; sus métricas pueden no reflejar un entrenamiento real. " +
+    "'plan.nivel_clave' identifica el nivel y 'plan.trote_planificado_s' el trote previsto. " +
+    "'progreso' resume la progresión: etapas Principiante e Intermedio; un nivel se supera (insignia de bronce) con varios " +
+    "días con sesión válida (al menos 90 % del trote, sin 'muy_duro') repartidos en un tiempo mínimo; plata y oro piden el doble y el triple. " +
+    "'superado_por_nivel_superior' = superado al superar un nivel más alto. 'registro' son los días válidos por nivel.";
 
   // Prompt base que acompaña cada exportación para IA: sin él, los chats
   // (Gemini, ChatGPT...) solo resumen el JSON en vez de analizarlo y aconsejar.
   function presetLadderText() {
-    var parts = [];
-    for (var k in PRESETS) {
-      if (!Object.prototype.hasOwnProperty.call(PRESETS, k) || k === "custom") continue;
-      var p = PRESETS[k];
-      parts.push(p.name + ": " + p.runMin + " min trote / " + p.walkMin + " min caminata x " + p.rounds);
-    }
-    return parts.join("; ");
+    return STAGES.map(function (st) {
+      return "Etapa " + st.name + " (" + st.levels.map(function (k) {
+        var p = PRESETS[k];
+        return p.continuous
+          ? p.name + ": " + p.runMin + " min de trote continuo"
+          : p.name + ": " + p.runMin + " min trote / " + p.walkMin + " min caminata x " + p.rounds;
+      }).join("; ") + ")";
+    }).join(". ");
   }
 
   function buildCoachPrompt(sessionCount) {
     var many = sessionCount > 1;
     return [
-      "Actúa como mi entrenador de running. Estoy empezando a correr con un plan de intervalos de trote y caminata " +
+      "Actúa como mi entrenador de running. Entreno con un plan progresivo de trote y caminata " +
         "(app PasoActivo). Te paso " + (many ? "mi historial de " + sessionCount + " sesiones" : "mi última sesión") +
         " en JSON (va adjunto o a continuación); el campo 'descripcion' explica cada dato. La sesión de hoy es la primera " +
         "de 'sesiones'; para comparar usa las demás sesiones o 'sesiones_anteriores_resumen'.",
@@ -1672,7 +1737,9 @@ document.addEventListener("DOMContentLoaded", function () {
       "Dos. Comparativa con sesiones anteriores: compara la última salida con las previas en ritmo de trote y de caminata, " +
         "distancia total y constancia entre días. Si no hay sesiones anteriores en los datos, dilo en una frase.",
       "Tres. Proyección: qué esperar en las próximas tres o cuatro salidas (el corazón y los pulmones se adaptan antes que " +
-        "tendones y articulaciones) y cuándo conviene subir de nivel sin riesgo de sobrecarga.",
+        "tendones y articulaciones) y cuándo conviene subir de nivel sin riesgo de sobrecarga. Usa 'progreso' (etapa, " +
+        "nivel sugerido, insignias y días válidos) y la 'sensacion' de cada sesión: si la última fue 'muy_duro', no " +
+        "recomiendes subir de nivel; sugiere repetirlo.",
       "Cuatro. Puntos de mejora: dos o tres recomendaciones prácticas para la siguiente sesión, por ejemplo respiración, " +
         "hidratación previa, cadencia o postura.",
       "Reglas: usa solo los datos del registro y, si algo falta o parece un error de GPS (mala precisión, saltos de distancia), dilo en vez de suponerlo. " +
@@ -1720,6 +1787,9 @@ document.addEventListener("DOMContentLoaded", function () {
       kcal_estimadas: typeof h.kcal === "number" ? h.kcal : null,
       en_curso: h.en_curso === true,
       notas: typeof h.notas === "string" && h.notas ? h.notas : null,
+      sensacion: isFeel(h.sensacion) ? h.sensacion : null,
+      cerrada_al_reabrir: h.cerradaAlReabrir === true,
+      cierre_tardio_min: typeof h.cierreTardioMin === "number" ? h.cierreTardioMin : null,
       editada: h.editadoEn ? {
         fecha: h.editadoEn,
         distancia_original_m: typeof h.distanciaOriginalM === "number" ? h.distanciaOriginalM : null
@@ -1751,6 +1821,7 @@ document.addEventListener("DOMContentLoaded", function () {
       fecha: h.date,
       nivel: h.preset,
       completada: h.completedFull !== false,
+      sensacion: isFeel(h.sensacion) ? h.sensacion : null,
       tiempo_activo_s: an ? an.tiempo_activo_s : null,
       distancia_m: h.distanceM,
       ritmo_trote_min_km: run ? run.ritmo_min_km : null,
@@ -1774,6 +1845,31 @@ document.addEventListener("DOMContentLoaded", function () {
     return hist.slice(index + 1, index + 1 + PREVIOUS_SUMMARY_MAX).map(sessionComparisonSummary);
   }
 
+  // Progresión legible para la IA y el registro crudo, para poder restaurarlo al importar.
+  function progressForExport() {
+    var reg = loadProgress();
+    var prog = computeProgress(reg, Date.now());
+    var estados = [];
+    prog.order.forEach(function (k) {
+      var lv = prog.levels[k];
+      estados.push({
+        nivel: PRESETS[k].name,
+        etapa: stageOfLevel(k).name,
+        estado: lv.insignia ? "superado" : (lv.superadoPorSuperior ? "superado_por_nivel_superior" : (lv.dias ? "en_progreso" : "sin_empezar")),
+        dias_validos: lv.dias,
+        dias_requeridos: lv.requeridas,
+        insignia: lv.insignia
+      });
+    });
+    return {
+      etapa_actual: stageOfLevel(prog.sugerido || prog.order[prog.order.length - 1]).name,
+      nivel_sugerido: prog.sugerido ? PRESETS[prog.sugerido].name : null,
+      todas_las_etapas_completadas: prog.completo,
+      niveles: estados,
+      registro: reg
+    };
+  }
+
   function buildAiExport(sessions, previous, periodo) {
     var out = {
       app: "PasoActivo",
@@ -1784,7 +1880,8 @@ document.addEventListener("DOMContentLoaded", function () {
       instrucciones_para_ia: buildCoachPrompt(sessions.length),
       peso_actual_kg: state.weightKg,
       total_sesiones: sessions.length,
-      sesiones: sessions.map(sessionForExport)
+      sesiones: sessions.map(sessionForExport),
+      progreso: progressForExport()
     };
     if (previous && previous.length) out.sesiones_anteriores_resumen = previous;
     if (periodo) out.periodo = periodo;
@@ -2051,6 +2148,306 @@ document.addEventListener("DOMContentLoaded", function () {
     saveHistoryList(list);
   }
 
+  /* ========================================================================
+     PROGRESIÓN DE NIVELES (etapas, sesiones válidas, insignias)
+     El progreso se deriva del historial, pero se guarda en un registro aparte
+     (PROGRESS_KEY): el historial rota a HISTORY_MAX y las insignias no deben
+     perderse. Registro: { version, niveles: { lvl3: { "AAAA-MM-DD": idSesion } } },
+     un id por día (la primera sesión válida de ese día).
+     ======================================================================== */
+  var PROGRESS_KEY = "pasoactivo_v2_progress";
+  var PROGRESS_MIN_RUN_RATIO = 0.9;
+  var LATE_CLOSE_MS = 15 * 60 * 1000;
+  var SENSACIONES = { facil: "Fácil", justo: "Justo", muy_duro: "Muy duro" };
+  var MEDAL_NAMES = { bronce: "bronce", plata: "plata", oro: "oro" };
+
+  function levelOrder() {
+    var out = [];
+    STAGES.forEach(function (st) { st.levels.forEach(function (k) { out.push(k); }); });
+    return out;
+  }
+
+  function stageOfLevel(key) {
+    for (var i = 0; i < STAGES.length; i++) {
+      if (STAGES[i].levels.indexOf(key) >= 0) return STAGES[i];
+    }
+    return null;
+  }
+
+  // Nivel de una entrada del historial: plan.nivel_clave o, en entradas antiguas, el nombre.
+  // A medida nunca es un nivel de progresión.
+  function presetKeyOfEntry(h) {
+    if (!h) return null;
+    var k = h.plan && typeof h.plan.nivel_clave === "string" ? h.plan.nivel_clave : null;
+    if (k && stageOfLevel(k)) return k;
+    var order = levelOrder();
+    for (var i = 0; i < order.length; i++) {
+      if (PRESETS[order[i]].name === h.preset) return order[i];
+    }
+    return null;
+  }
+
+  function plannedRunSecOf(h, key) {
+    var v = h.plan ? h.plan.trote_planificado_s : null;
+    if (typeof v === "number" && isFinite(v) && v > 0) return v;
+    var p = PRESETS[key];
+    return Math.round(p.runMin * 60) * (p.continuous ? 1 : p.rounds);
+  }
+
+  function actualRunSecOf(h) {
+    var fases = h.analisis && Array.isArray(h.analisis.fases) ? h.analisis.fases : null;
+    if (!fases) return null;
+    for (var i = 0; i < fases.length; i++) {
+      var f = fases[i];
+      if (f && f.tipo === "trote" && typeof f.segundos === "number" && isFinite(f.segundos)) return f.segundos;
+    }
+    return 0; // hay análisis, pero sin trote (por ejemplo, se saltó)
+  }
+
+  function isFeel(v) {
+    return typeof v === "string" && Object.prototype.hasOwnProperty.call(SENSACIONES, v);
+  }
+
+  // ¿Cuenta esta sesión para subir de nivel? Nunca inventa trote: sin análisis no es válida.
+  function sessionValidity(h) {
+    var key = presetKeyOfEntry(h);
+    if (!key) return { key: null, ok: false, reason: "sin_nivel" };
+    if (h.en_curso || h.id === "en_curso") return { key: key, ok: false, reason: "en_curso" };
+    // Primero: sin confirmar, sus métricas pueden ser de un plan que nadie entrenó.
+    if (h.cerradaAlReabrir === true) return { key: key, ok: false, reason: "cerrada_al_reabrir" };
+    var real = actualRunSecOf(h);
+    if (real === null) return { key: key, ok: false, reason: "sin_analisis" };
+    var plan = plannedRunSecOf(h, key);
+    var pct = plan > 0 ? Math.floor(real / plan * 100) : 0;
+    if (real < plan * PROGRESS_MIN_RUN_RATIO) return { key: key, ok: false, reason: "trote_insuficiente", pct: pct };
+    if (h.sensacion === "muy_duro") return { key: key, ok: false, reason: "muy_duro", pct: pct };
+    return { key: key, ok: true, reason: null, pct: pct };
+  }
+
+  function sessionDayKey(h) {
+    var t = Number(h && h.id);
+    return isFinite(t) && t > 0 ? toDateInputValue(t) : null;
+  }
+
+  function isValidDayKey(v) {
+    if (typeof v !== "string") return false;
+    var t = parseDateInput(v);
+    return t !== null && toDateInputValue(t) === v;
+  }
+
+  // Días de calendario de a a b ("AAAA-MM-DD"). En UTC sobre la fecha: el cambio de hora no influye.
+  function dayDiff(a, b) {
+    var pa = a.split("-"), pb = b.split("-");
+    var ua = Date.UTC(Number(pa[0]), Number(pa[1]) - 1, Number(pa[2]));
+    var ub = Date.UTC(Number(pb[0]), Number(pb[1]) - 1, Number(pb[2]));
+    return Math.round((ub - ua) / 86400000);
+  }
+
+  var PROGRESS_VERSION = 1;
+  // Un registro de una versión futura de la app no se sobrescribe: se lee, pero no se guarda.
+  var progressReadOnly = false;
+
+  function emptyProgress() {
+    return { version: PROGRESS_VERSION, niveles: {} };
+  }
+
+  // Clave de nivel que esta versión no conoce (por ejemplo, de una etapa futura): se conserva tal cual.
+  function isForeignLevelKey(k) {
+    return /^[a-z][a-z0-9_]{0,19}$/.test(k) && !Object.prototype.hasOwnProperty.call(PRESETS, k);
+  }
+
+  // Registro saneado: solo niveles de progresión, fechas reales e ids numéricos.
+  function sanitizeProgressRegistry(raw) {
+    var out = emptyProgress();
+    var niv = raw && typeof raw === "object" && raw.niveles && typeof raw.niveles === "object" ? raw.niveles : null;
+    if (!niv) return out;
+    var keys = levelOrder();
+    for (var fk in niv) {
+      if (Object.prototype.hasOwnProperty.call(niv, fk) && isForeignLevelKey(fk) && keys.length < 200) keys.push(fk);
+    }
+    keys.forEach(function (k) {
+      if (!Object.prototype.hasOwnProperty.call(niv, k)) return;
+      var days = niv[k];
+      if (!days || typeof days !== "object" || Array.isArray(days)) return;
+      var clean = {};
+      var n = 0;
+      for (var d in days) {
+        if (!Object.prototype.hasOwnProperty.call(days, d) || !isValidDayKey(d)) continue;
+        var id = Number(days[d]);
+        if (!isFinite(id) || id <= 0) continue;
+        clean[d] = id;
+        if (++n >= 5000) break;
+      }
+      if (n) out.niveles[k] = clean;
+    });
+    return out;
+  }
+
+  function loadProgress() {
+    var raw = null;
+    try {
+      raw = localStorage.getItem(PROGRESS_KEY);
+      if (!raw) return emptyProgress();
+      var parsed = JSON.parse(raw);
+      progressReadOnly = !!(parsed && Number(parsed.version) > PROGRESS_VERSION);
+      return sanitizeProgressRegistry(parsed);
+    } catch (e) {
+      // Registro dañado: se guarda una copia antes de que el próximo guardado lo reemplace.
+      try {
+        if (raw && !localStorage.getItem(PROGRESS_KEY + "_bak")) localStorage.setItem(PROGRESS_KEY + "_bak", raw);
+      } catch (e2) {}
+      return emptyProgress();
+    }
+  }
+
+  // Devuelve true si quedó guardado. Si falta espacio, libera la sesión más antigua del
+  // historial (su día ya está en este registro) y reintenta una vez.
+  function saveProgress(reg) {
+    if (progressReadOnly) return false;
+    var text = JSON.stringify(reg);
+    try {
+      localStorage.setItem(PROGRESS_KEY, text);
+      return true;
+    } catch (e) {
+      try {
+        var hist = getHistory();
+        if (hist.length <= 1) return false;
+        hist.sort(function (a, b) { return (numOrNull(b.id) || 0) - (numOrNull(a.id) || 0); });
+        hist.pop();
+        saveHistoryList(hist);
+        localStorage.setItem(PROGRESS_KEY, text);
+        return true;
+      } catch (e2) {
+        return false;
+      }
+    }
+  }
+
+  // Une otro registro (por ejemplo, importado): solo agrega días que faltan.
+  function mergeProgressRegistry(base, extra) {
+    var add = sanitizeProgressRegistry(extra);
+    var added = 0;
+    for (var k in add.niveles) {
+      if (!Object.prototype.hasOwnProperty.call(add.niveles, k)) continue;
+      var dst = base.niveles[k] || (base.niveles[k] = {});
+      for (var d in add.niveles[k]) {
+        if (Object.prototype.hasOwnProperty.call(add.niveles[k], d) && !Object.prototype.hasOwnProperty.call(dst, d)) {
+          dst[d] = add.niveles[k][d];
+          added += 1;
+        }
+      }
+    }
+    return added;
+  }
+
+  // Recalcula los días de las sesiones presentes en el historial y conserva los de sesiones
+  // que ya rotaron fuera. Pura sobre (reg, hist): devuelve un registro nuevo.
+  function recomputeProgress(reg, hist) {
+    var present = {};
+    hist.forEach(function (h) { if (h && h.id !== undefined) present[String(h.id)] = true; });
+    var out = emptyProgress();
+    levelOrder().forEach(function (k) {
+      var days = reg.niveles[k] || {};
+      var kept = {};
+      for (var d in days) {
+        if (Object.prototype.hasOwnProperty.call(days, d) && !present[String(days[d])]) kept[d] = days[d];
+      }
+      out.niveles[k] = kept;
+    });
+    for (var fk in reg.niveles) {
+      if (Object.prototype.hasOwnProperty.call(reg.niveles, fk) && isForeignLevelKey(fk)) out.niveles[fk] = reg.niveles[fk];
+    }
+    hist.forEach(function (h) {
+      var v = sessionValidity(h);
+      var day = sessionDayKey(h);
+      if (!v.ok || !day) return;
+      var days = out.niveles[v.key];
+      var id = Number(h.id);
+      if (!Object.prototype.hasOwnProperty.call(days, day) || id < days[day]) days[day] = id;
+    });
+    levelOrder().forEach(function (k) {
+      var has = false;
+      for (var d in out.niveles[k]) { if (Object.prototype.hasOwnProperty.call(out.niveles[k], d)) { has = true; break; } }
+      if (!has) delete out.niveles[k];
+    });
+    return out;
+  }
+
+  function syncProgressFromHistory() {
+    var reg = recomputeProgress(loadProgress(), getHistory());
+    saveProgress(reg);
+    return reg;
+  }
+
+  // Al eliminar una sesión a propósito, su día no debe quedar como si hubiera rotado.
+  function removeSessionFromProgress(id) {
+    var reg = loadProgress();
+    for (var k in reg.niveles) {
+      if (!Object.prototype.hasOwnProperty.call(reg.niveles, k)) continue;
+      for (var d in reg.niveles[k]) {
+        if (Object.prototype.hasOwnProperty.call(reg.niveles[k], d) && String(reg.niveles[k][d]) === String(id)) delete reg.niveles[k][d];
+      }
+    }
+    saveProgress(reg);
+  }
+
+  // Estado de cada nivel a partir del registro. Pura: nowTs fija "hoy".
+  function computeProgress(reg, nowTs) {
+    var today = toDateInputValue(nowTs);
+    var order = levelOrder();
+    var levels = {};
+    order.forEach(function (k) {
+      var st = stageOfLevel(k);
+      var days = Object.keys(reg.niveles[k] || {}).sort();
+      var count = days.length;
+      var span = count ? dayDiff(days[0], days[count - 1]) + 1 : 0;
+      var bronze = count >= st.sessions && span >= st.minDays;
+      var medal = !bronze ? null : (count >= st.sessions * 3 ? "oro" : (count >= st.sessions * 2 ? "plata" : "bronce"));
+      var faltan = null;
+      if (!bronze && count >= st.sessions) {
+        // Fecha en que se cumple el tiempo mínimo, contada desde el primer día.
+        var p = days[0].split("-");
+        var target = toDateInputValue(new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + st.minDays - 1).getTime());
+        faltan = Math.max(0, dayDiff(today, target));
+      }
+      levels[k] = { key: k, stage: st.key, dias: count, insignia: medal, superadoPorSuperior: false, faltanDias: faltan, requeridas: st.sessions };
+    });
+    var seen = false;
+    for (var i = order.length - 1; i >= 0; i--) {
+      var lv = levels[order[i]];
+      if (!lv.insignia && seen) lv.superadoPorSuperior = true;
+      if (lv.insignia) seen = true;
+    }
+    var sugerido = null;
+    for (var j = 0; j < order.length; j++) {
+      if (!levels[order[j]].insignia && !levels[order[j]].superadoPorSuperior) { sugerido = order[j]; break; }
+    }
+    var stages = STAGES.map(function (st) {
+      var n = 0;
+      st.levels.forEach(function (k) { if (levels[k].insignia || levels[k].superadoPorSuperior) n += 1; });
+      return { key: st.key, name: st.name, superados: n, total: st.levels.length };
+    });
+    var etapa = sugerido ? stageOfLevel(sugerido) : STAGES[STAGES.length - 1];
+    return { levels: levels, order: order, sugerido: sugerido, etapaActual: etapa.key, completo: !sugerido, stages: stages };
+  }
+
+  function getProgress() {
+    return computeProgress(loadProgress(), Date.now());
+  }
+
+  // Línea corta de estado de un nivel (precedencia: medalla, superado, avance).
+  function levelStatusText(lv) {
+    if (lv.insignia) return "Insignia de " + MEDAL_NAMES[lv.insignia];
+    if (lv.superadoPorSuperior) return "Superado";
+    if (!lv.dias) return "";
+    if (lv.dias >= lv.requeridas) {
+      return lv.dias + "/" + lv.requeridas + (lv.faltanDias > 0
+        ? " · faltan " + lv.faltanDias + (lv.faltanDias === 1 ? " día" : " días")
+        : " · una sesión más");
+    }
+    return lv.dias + "/" + lv.requeridas;
+  }
+
   // Pide al navegador que no desaloje los datos de la app cuando falte espacio.
   function requestPersistentStorage() {
     try {
@@ -2070,8 +2467,9 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function histCsv(h) {
-    var lines = ["idx,evento,fase,ronda,segundos_transcurridos,timestamp,latitud,longitud,precision_m,tramo_m,acumulado_m,notas"];
+    var lines = ["idx,evento,fase,ronda,segundos_transcurridos,timestamp,latitud,longitud,precision_m,tramo_m,acumulado_m,notas,sensacion"];
     var notes = typeof h.notas === "string" ? h.notas : "";
+    var feel = isFeel(h.sensacion) ? h.sensacion : "";
     (h.waypoints || []).forEach(function (w, i) {
       lines.push([
         w.idx, w.event, '"' + w.phase + '"', w.round, w.elapsedSec, w.timestamp,
@@ -2079,7 +2477,8 @@ document.addEventListener("DOMContentLoaded", function () {
         w.lng !== null && w.lng !== undefined ? w.lng : "",
         w.accuracyM !== null && w.accuracyM !== undefined ? w.accuracyM : "",
         w.splitDistM, w.cumDistM,
-        i === 0 && notes ? csvTextCell(notes) : ""
+        i === 0 && notes ? csvTextCell(notes) : "",
+        i === 0 ? feel : ""
       ].join(","));
     });
     return lines.join("\n");
@@ -2095,6 +2494,7 @@ document.addEventListener("DOMContentLoaded", function () {
       (typeof h.waterMlConsumidos === "number" ? " | Agua: " + h.waterMlConsumidos + " ml" +
         (h.waterRellenos > 0 ? " (" + h.waterRellenos + (h.waterRellenos === 1 ? " relleno)" : " rellenos)") : "") : "") +
       (typeof h.steps === "number" ? " | Pasos: " + h.steps : "") +
+      (isFeel(h.sensacion) ? " | Sensación: " + SENSACIONES[h.sensacion] : "") +
       (typeof h.notas === "string" && h.notas ? " | Notas: " + h.notas : "")
     );
   }
@@ -2154,7 +2554,10 @@ document.addEventListener("DOMContentLoaded", function () {
     return current ? [current].concat(hist) : hist;
   }
 
-  function saveSessionToHistory() {
+  // opts.late: la app no vio en vivo parte del trote (sesión cerrada al reabrir).
+  // opts.lateMin: minutos entre el fin teórico y el autocierre (0 si cerró a tiempo).
+  // Devuelve el id de la entrada guardada, o null.
+  function saveSessionToHistory(opts) {
     try {
       var raw = localStorage.getItem(HISTORY_KEY);
       var list = raw ? JSON.parse(raw) : [];
@@ -2170,7 +2573,12 @@ document.addEventListener("DOMContentLoaded", function () {
       state.finishedVo2Min = Math.round(effort.vo2Min * 10) / 10;
       state.finishedKcalMethod = effort.method;
       state.finishedSessionId = endTs;
-      list.unshift(buildSessionEntry(endTs, startTs, endTs, elapsed, effort, state.finishedVo2Min));
+      var entry = buildSessionEntry(endTs, startTs, endTs, elapsed, effort, state.finishedVo2Min);
+      if (opts && opts.late) {
+        entry.cerradaAlReabrir = true;
+        if (opts.lateMin > 0) entry.cierreTardioMin = opts.lateMin;
+      }
+      list.unshift(entry);
       trackEvent("entrenamiento_terminado", {
         nivel: list[0].preset,
         completado: !!list[0].completedFull,
@@ -2179,8 +2587,328 @@ document.addEventListener("DOMContentLoaded", function () {
       });
       if (list.length > HISTORY_MAX) list = list.slice(0, HISTORY_MAX);
       saveHistoryList(list);
-    } catch (e) {}
+      return endTs;
+    } catch (e) {
+      return null;
+    }
   }
+
+  /* ========================================================================
+     PROGRESIÓN: selector de niveles y modal "Sesión terminada"
+     ======================================================================== */
+  var MEDAL_SVG =
+    '<path d="M8.5 2.5l2.3 6M15.5 2.5l-2.3 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>' +
+    '<circle cx="12" cy="15" r="6.5" fill="currentColor"></circle>' +
+    '<path d="M12 11.3l1.1 2.2 2.4.35-1.75 1.7.42 2.4L12 16.8l-2.17 1.15.42-2.4-1.75-1.7 2.4-.35z" fill="var(--bg-surface)" opacity="0.75"></path>';
+  var CHECK_SVG = '<polyline points="20 6 9 17 4 12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></polyline>';
+
+  function svgIcon(cls, inner) {
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("class", cls);
+    svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML = inner;
+    return svg;
+  }
+
+  function medalIcon(kind) {
+    return svgIcon("medal-icon medal-" + kind, MEDAL_SVG);
+  }
+
+  function presetButton(key, lv, isSuggested) {
+    var p = PRESETS[key];
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "preset-btn" + (key === "custom" ? " preset-wide" : "");
+    b.setAttribute("data-preset", key);
+    var name = document.createElement("span");
+    name.className = "preset-name";
+    name.textContent = p.name;
+    var desc = document.createElement("span");
+    desc.className = "preset-desc";
+    desc.textContent = key === "custom" ? "Personalizar tiempos" : presetDescText(p);
+    b.appendChild(name);
+    b.appendChild(desc);
+    var label = p.name + ", " + desc.textContent;
+    var st = null;
+    if (lv) {
+      var stText = levelStatusText(lv);
+      st = document.createElement("span");
+      st.className = "preset-status";
+      if (lv.insignia) st.appendChild(medalIcon(lv.insignia));
+      else if (lv.superadoPorSuperior) st.appendChild(svgIcon("check-icon", CHECK_SVG));
+      if (stText) {
+        var t = document.createElement("span");
+        t.textContent = stText;
+        st.appendChild(t);
+        label += ". " + stText;
+      }
+      b.appendChild(st);
+    }
+    if (isSuggested && st) {
+      var tag = document.createElement("span");
+      tag.className = "preset-tag";
+      tag.textContent = "Sugerido";
+      st.appendChild(tag);
+      label += ". Nivel sugerido";
+    }
+    b.setAttribute("aria-label", label);
+    return b;
+  }
+
+  // Genera el selector desde STAGES y PRESETS; vuelve a aplicar activo y bloqueo.
+  function renderPresetGrid() {
+    var prog = getProgress();
+    var grid = el.presetGrid;
+    grid.innerHTML = "";
+    STAGES.forEach(function (st, i) {
+      var head = document.createElement("div");
+      head.className = "preset-stage-head";
+      var n = document.createElement("span");
+      n.textContent = st.name;
+      var cnt = document.createElement("span");
+      cnt.className = "preset-stage-count";
+      cnt.textContent = prog.stages[i].superados + " de " + prog.stages[i].total + " superados";
+      head.appendChild(n);
+      head.appendChild(cnt);
+      grid.appendChild(head);
+      st.levels.forEach(function (k) {
+        grid.appendChild(presetButton(k, prog.levels[k], prog.sugerido === k));
+      });
+    });
+    var other = document.createElement("div");
+    other.className = "preset-stage-head";
+    other.textContent = "Libre";
+    grid.appendChild(other);
+    grid.appendChild(presetButton("custom", null, false));
+    var locked = sessionConfigLocked();
+    grid.querySelectorAll(".preset-btn").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-preset") === state.preset);
+      b.disabled = locked;
+    });
+  }
+
+  var finishModalTimer = null;
+  var finishShowOnVisible = false;
+  var finishCtx = null; // { id, key, medalBefore } de la sesión recién guardada
+  var finishOverlayPressed = false;
+
+  // Punto único tras guardar una sesión (Terminar o autocierre al acabar el plan).
+  function onSessionSaved(id) {
+    if (id === null || id === undefined) return;
+    var before = getProgress();
+    var entry = null;
+    var hist = getHistory();
+    var idx = findHistoryIndex(hist, id);
+    if (idx >= 0) entry = hist[idx];
+    var key = entry ? presetKeyOfEntry(entry) : null;
+    finishCtx = { id: id, key: key, medalBefore: key ? before.levels[key].insignia : null };
+    syncProgressFromHistory();
+    renderPresetGrid();
+    state.feelingPendingId = id;
+    state.feelingMedalBefore = finishCtx.medalBefore;
+    saveState();
+    scheduleFinishModal(2500);
+  }
+
+  function scheduleFinishModal(delayMs) {
+    clearTimeout(finishModalTimer);
+    finishModalTimer = setTimeout(function () {
+      if (document.hidden) {
+        finishShowOnVisible = true;
+        return;
+      }
+      openFinishModal();
+    }, delayMs);
+  }
+
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && finishShowOnVisible) {
+      finishShowOnVisible = false;
+      scheduleFinishModal(600);
+    }
+  });
+
+  function pendingFinishEntry() {
+    if (state.feelingPendingId === null || state.feelingPendingId === undefined) return null;
+    var hist = getHistory();
+    var idx = findHistoryIndex(hist, state.feelingPendingId);
+    return idx >= 0 ? hist[idx] : null;
+  }
+
+  function openFinishModal() {
+    var h = pendingFinishEntry();
+    if (!h) {
+      state.feelingPendingId = null;
+      saveState();
+      return;
+    }
+    // Tras una recarga, finishCtx se perdió: se reconstruye con lo guardado en state.
+    if (!finishCtx || String(finishCtx.id) !== String(h.id)) {
+      var mb = state.feelingMedalBefore;
+      finishCtx = { id: h.id, key: presetKeyOfEntry(h), medalBefore: MEDAL_NAMES[mb] ? mb : null };
+    }
+    el.finishAskView.hidden = false;
+    el.finishResultView.hidden = true;
+    var key = presetKeyOfEntry(h);
+    el.finishSummary.textContent = (key ? PRESETS[key].name : (h.preset || "Sesión")) +
+      " • " + formatTime(h.analisis ? h.analisis.tiempo_activo_s : h.durationSec) + " de ejercicio";
+    var late = h.cerradaAlReabrir === true;
+    el.finishLateBox.hidden = !late;
+    el.chkFinishCompleted.checked = false;
+    if (late) {
+      el.finishLateText.textContent = "La app no estuvo abierta durante parte del plan y la sesión se cerró sola" +
+        (h.cierreTardioMin ? ", " + h.cierreTardioMin + " minutos después del final" : "") +
+        ". ¿Hiciste la sesión completa? Si no lo confirmas, no cuenta para subir de nivel.";
+    }
+    el.finishModal.classList.add("open");
+    try { el.finishAskView.querySelector(".feel-btn").focus({ preventScroll: true }); } catch (e) {}
+  }
+
+  function closeFinishModal() {
+    clearTimeout(finishModalTimer);
+    finishShowOnVisible = false;
+    el.finishModal.classList.remove("open");
+    if (state.feelingPendingId !== null) {
+      state.feelingPendingId = null;
+      state.feelingMedalBefore = null;
+      saveState();
+    }
+  }
+
+  // Guarda la respuesta (feel null = Omitir) y muestra el resultado de la progresión.
+  function answerFeeling(feel) {
+    var hist = getHistory();
+    var idx = findHistoryIndex(hist, state.feelingPendingId);
+    if (idx < 0) {
+      closeFinishModal();
+      return;
+    }
+    var h = hist[idx];
+    var prevProg = getProgress();
+    if (isFeel(feel)) h.sensacion = feel;
+    // La casilla "Sí, la hice completa" basta para confirmar, aunque se omita la sensación.
+    if (h.cerradaAlReabrir && el.chkFinishCompleted.checked) delete h.cerradaAlReabrir;
+    setHistory(hist);
+    state.feelingPendingId = null;
+    state.feelingMedalBefore = null;
+    saveState();
+    var reg = syncProgressFromHistory();
+    renderPresetGrid();
+    renderModalData();
+    showFinishResult(h, computeProgress(reg, Date.now()), prevProg);
+  }
+
+  // prevProg: progreso antes de responder (para no anunciar un día o una etapa que ya estaban).
+  function showFinishResult(h, prog, prevProg) {
+    var v = sessionValidity(h);
+    var key = v.key;
+    var result = "";
+    var next = "";
+    el.finishMedal.innerHTML = "";
+    if (!key) {
+      result = h.sensacion ? "Sensación guardada." : "Sesión guardada.";
+      next = "Las sesiones A medida no cuentan para subir de nivel.";
+    } else if (!v.ok) {
+      var name = PRESETS[key].name;
+      if (v.reason === "trote_insuficiente") {
+        result = "Esta sesión no cuenta para subir: hiciste el " + v.pct + " % del trote y se necesita el " + Math.round(PROGRESS_MIN_RUN_RATIO * 100) + " %.";
+        next = "Para que cuente, completa los bloques de trote sin saltarlos.";
+      } else if (v.reason === "muy_duro") {
+        result = "Muy duro no cuenta para subir. Repite el " + name + " antes de avanzar.";
+        next = "Si te equivocaste de botón, cámbialo en el historial con Editar sesión.";
+      } else if (v.reason === "cerrada_al_reabrir") {
+        result = "No cuenta para subir: la sesión se cerró sola y no confirmaste que la hiciste completa.";
+        next = "Si la hiciste, confírmalo en el historial con Editar sesión.";
+      } else {
+        result = "Esta sesión no cuenta para subir: no hay datos del trote.";
+      }
+    } else {
+      var lv = prog.levels[key];
+      var nm = PRESETS[key].name;
+      var before = finishCtx && String(finishCtx.id) === String(h.id) ? finishCtx.medalBefore : undefined;
+      var gained = lv.insignia && before !== undefined && lv.insignia !== before;
+      var prevLv = prevProg && prevProg.levels[key];
+      var sameDay = !gained && prevLv && prevLv.dias === lv.dias && lv.dias > 0;
+      if (lv.insignia) el.finishMedal.appendChild(medalIcon(lv.insignia));
+      if (gained && lv.insignia === "bronce") {
+        result = nm + " superado: insignia de bronce.";
+      } else if (gained) {
+        result = "Insignia de " + MEDAL_NAMES[lv.insignia] + " en el " + nm + ".";
+      } else if (sameDay) {
+        result = "Sesión válida para el " + nm + ", pero ya habías entrenado este nivel hoy: cuenta un día por nivel.";
+      } else if (lv.insignia) {
+        result = "Sesión válida para el " + nm + ". Llevas " + lv.dias + " días con este nivel.";
+      } else if (lv.dias >= lv.requeridas) {
+        result = "Sesión válida para el " + nm + ": " + lv.dias + " de " + lv.requeridas + ".";
+        next = lv.faltanDias > 0
+          ? "Faltan " + lv.faltanDias + (lv.faltanDias === 1 ? " día" : " días") + " para superar el nivel: el cuerpo necesita tiempo para adaptarse."
+          : "Una sesión más para superar el nivel.";
+      } else {
+        result = "Sesión válida para el " + nm + ": " + lv.dias + " de " + lv.requeridas + ".";
+      }
+      if (gained) {
+        if (lv.insignia !== "oro") {
+          var nextMedal = lv.insignia === "bronce" ? "plata" : "oro";
+          var need = lv.requeridas * (nextMedal === "plata" ? 2 : 3);
+          next = "Con " + need + " días llegas a la insignia de " + nextMedal + ".";
+        }
+        if (lv.insignia === "bronce") {
+          var st = stageOfLevel(key);
+          var isDone = function (p, k) { return !!(p.levels[k].insignia || p.levels[k].superadoPorSuperior); };
+          var stageDone = st.levels.every(function (k) { return isDone(prog, k); });
+          // Solo se anuncia si la etapa se completa con esta sesión.
+          if (stageDone && prevProg && st.levels.every(function (k) { return isDone(prevProg, k); })) stageDone = false;
+          if (prog.completo) next = "Completaste todas las etapas. Sigue con cualquier nivel o con A medida.";
+          else if (stageDone) next = "Etapa " + st.name + " completada. Siguiente nivel sugerido: " + PRESETS[prog.sugerido].name + ".";
+          else if (prog.sugerido) next = "Siguiente nivel sugerido: " + PRESETS[prog.sugerido].name + ".";
+        }
+        trackEvent("nivel_superado", { nivel: nm, insignia: lv.insignia });
+      }
+    }
+    el.finishResult.textContent = result;
+    el.finishNext.textContent = next;
+    el.finishAskView.hidden = true;
+    el.finishResultView.hidden = false;
+    try { el.btnFinishDone.focus({ preventScroll: true }); } catch (e) {}
+  }
+
+  el.finishAskView.addEventListener("click", function (e) {
+    var b = e.target.closest(".feel-btn");
+    if (b) answerFeeling(b.getAttribute("data-feel"));
+  });
+  // X, fondo o Escape: si aún se está preguntando, equivale a Omitir (muestra el
+  // resultado, que puede traer una insignia); en la vista de resultado, cierra.
+  function dismissFinishModal() {
+    if (!el.finishAskView.hidden) answerFeeling(null);
+    else closeFinishModal();
+  }
+
+  // Al empezar otra sesión o reiniciar, la pregunta de la anterior ya no tiene sentido.
+  function cancelPendingFinishModal() {
+    clearTimeout(finishModalTimer);
+    finishShowOnVisible = false;
+    if (el.finishModal.classList.contains("open")) el.finishModal.classList.remove("open");
+    if (state.feelingPendingId !== null) {
+      state.feelingPendingId = null;
+      state.feelingMedalBefore = null;
+      saveState();
+    }
+  }
+
+  el.btnFinishSkip.addEventListener("click", function () { answerFeeling(null); });
+  el.btnFinishDone.addEventListener("click", closeFinishModal);
+  el.btnCloseFinishModal.addEventListener("click", dismissFinishModal);
+  el.finishModal.addEventListener("pointerdown", function (e) {
+    finishOverlayPressed = e.target === el.finishModal;
+  });
+  el.finishModal.addEventListener("click", function (e) {
+    if (e.target === el.finishModal && finishOverlayPressed) dismissFinishModal();
+    finishOverlayPressed = false;
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && el.finishModal.classList.contains("open")) dismissFinishModal();
+  });
 
   /* ========================================================================
      RENDERING & CONTROLS
@@ -2239,6 +2967,34 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   // Con 0 % se oculta el trazo: con extremos redondeados quedaría un punto visible.
+  // La app está viva: se guarda cada 15 s para que sobreviva a un cierre forzado.
+  var ALIVE_GAP_MS = 90 * 1000; // con la pantalla apagada, Chrome puede espaciar los timers hasta 1 min
+  var aliveSavedAt = 0;
+  function markAlive() {
+    var now = Date.now();
+    state.lastAliveTs = now;
+    if (now - aliveSavedAt > 15000) {
+      aliveSavedAt = now;
+      saveState();
+    }
+  }
+
+  // Segundos de trote del plan que transcurrieron sin la app activa (cerrada o congelada).
+  function unobservedRunSec() {
+    var alive = Number(state.lastAliveTs);
+    if (!state.startTimestamp || !isFinite(alive) || alive <= 0) return 0;
+    if (Date.now() - alive <= ALIVE_GAP_MS) return 0;
+    // lastAliveTs es posterior a la última pausa (en pausa no se actualiza), así que
+    // restar todo totalPausedMs da el segundo del plan en que la app dejó de verse.
+    var fromSec = (alive - state.startTimestamp - (state.totalPausedMs || 0)) / 1000;
+    var total = 0;
+    segments.forEach(function (s) {
+      if (s.type !== "run") return;
+      total += Math.max(0, s.endSec - Math.max(s.startSec, fromSec));
+    });
+    return total;
+  }
+
   function setRing(circle, leftPct) {
     var off = (100 - leftPct).toFixed(2);
     if (circle.getAttribute("data-off") === off) return;
@@ -2260,7 +3016,17 @@ document.addEventListener("DOMContentLoaded", function () {
       stopGeoWatch();
       state.distanceMeters = Math.max(state.distanceMeters, computeWaypointDistanceM(state.waypoints));
       recordWaypoint("FIN_SESION", segments[segments.length - 1], elapsed);
-      saveSessionToHistory();
+      // Fin teórico del plan: si el cierre llega mucho después (app reabierta),
+      // nadie confirmó haber entrenado y la sesión no cuenta hasta que se confirme.
+      var theoreticalEnd = (state.startTimestamp || 0) + (state.totalPausedMs || 0) + totalDurationSec * 1000;
+      var lateMs = state.startTimestamp ? Date.now() - theoreticalEnd : 0;
+      // Además: si la app estuvo cerrada o congelada durante más del 10 % del trote,
+      // nadie vio ese trote en vivo (por ejemplo, dejó de correr y volvió al rato).
+      var unobservedRun = unobservedRunSec();
+      var planRun = plannedRunSec();
+      var late = lateMs > LATE_CLOSE_MS || (planRun > 0 && unobservedRun > planRun * (1 - PROGRESS_MIN_RUN_RATIO));
+      var savedId = saveSessionToHistory(late ? { late: true, lateMin: Math.max(0, Math.round(lateMs / 60000)) } : null);
+      onSessionSaved(savedId);
       showSessionToast();
       playSuccess();
       triggerConfetti();
@@ -2269,6 +3035,8 @@ document.addEventListener("DOMContentLoaded", function () {
       updateConfigLock();
       saveState();
     }
+
+    if (state.status === "running") markAlive();
 
     var info = getSegmentAt(elapsed);
     var seg = info.seg;
@@ -2359,13 +3127,14 @@ document.addEventListener("DOMContentLoaded", function () {
       el.roundIndicator.textContent =
         elapsed < totalDurationSec
           ? "Finalizada en " + formatTime(elapsed)
-          : state.rounds + " rondas finalizadas";
+          : (state.rounds > 1 ? state.rounds + " rondas finalizadas" : "Sesión finalizada");
       el.clockDigits.textContent = "00:00";
       el.phaseTip.textContent = "Sesión terminada. Hidrátate y estira suavemente pantorrillas y cuádriceps.";
     } else {
       el.phaseBadge.textContent = seg.label;
       el.roundIndicator.textContent =
-        isRoundPhase(seg) ? "Ronda " + seg.round + " de " + seg.totalRounds : (seg.type === "warmup" ? "Fase inicial" : "Fase final");
+        isRoundPhase(seg) ? "Ronda " + seg.round + " de " + seg.totalRounds
+          : (seg.type === "run" ? "Trote continuo" : (seg.type === "warmup" ? "Fase inicial" : "Fase final"));
       el.clockDigits.textContent = formatTime(segRemaining);
       el.phaseTip.textContent = state.status === "idle" ? PRE_SESSION_TIP : getDynamicTip(seg, elapsed);
     }
@@ -2429,8 +3198,10 @@ document.addEventListener("DOMContentLoaded", function () {
       // Tras una sesión terminada, el agua se reinicia (ya quedó en el historial).
       // En "idle" se conserva lo registrado antes de pulsar INICIAR.
       if (state.status === "finished") resetWaterSession();
+      cancelPendingFinishModal();
       state.status = "running";
       state.startTimestamp = Date.now();
+      state.lastAliveTs = state.startTimestamp;
       state.pausedAt = null;
       state.totalPausedMs = 0;
       state.finishedElapsedSec = null;
@@ -2473,6 +3244,7 @@ document.addEventListener("DOMContentLoaded", function () {
       }
       state.pausedAt = null;
       state.status = "running";
+      state.lastAliveTs = Date.now();
       // Lo recorrido durante la pausa no es distancia de la sesión: el primer fix
       // tras reanudar arranca de cero en vez de sumar el trayecto de la pausa.
       state.lastCoords = null;
@@ -2500,6 +3272,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     var refNow = state.status === "paused" && state.pausedAt ? state.pausedAt : Date.now();
     state.startTimestamp = refNow - state.totalPausedMs - targetSec * 1000;
+    state.lastAliveTs = Date.now();
     state.lastSegmentIndex = targetIdx;
     // fromSec = posición antes del salto: permite no contar como ejercicio el tramo saltado.
     recordWaypoint(delta > 0 ? "SALTAR_SIGUIENTE" : "VOLVER_ANTERIOR", segments[targetIdx], targetSec, { fromSec: elapsed });
@@ -2543,7 +3316,7 @@ document.addEventListener("DOMContentLoaded", function () {
     stopGeoWatch();
     state.distanceMeters = Math.max(state.distanceMeters, computeWaypointDistanceM(state.waypoints));
     recordWaypoint("FIN_SESION", getSegmentAt(elapsed).seg, elapsed);
-    saveSessionToHistory();
+    onSessionSaved(saveSessionToHistory());
     showSessionToast();
     playSuccess();
     triggerConfetti();
@@ -2575,6 +3348,7 @@ document.addEventListener("DOMContentLoaded", function () {
     clearTimeout(resetArmTimer);
     el.resetBtnLabel.textContent = "Reiniciar";
     el.btnReset.classList.remove("danger-arm");
+    cancelPendingFinishModal();
 
     var wasActiveBeforeReset = state.status !== "idle";
     state.status = "idle";
@@ -2683,6 +3457,8 @@ document.addEventListener("DOMContentLoaded", function () {
           (h.date || "") + timeRange + " • Tiempo: " + formatTime(h.durationSec) +
           " • Hitos: " + (h.waypointsCount || 0) + (h.completedFull === false ? " • Parcial" : "") +
           (typeof h.steps === "number" ? " • " + formatSteps(h.steps) + " pasos" : "") +
+          (isFeel(h.sensacion) ? " • " + SENSACIONES[h.sensacion] : "") +
+          (h.cerradaAlReabrir === true ? " • Sin confirmar" : "") +
           (h.editadoEn ? " • Editada" : "") +
           (h.importadoEn ? " • Importada" : "") +
           (typeof h.kcal === "number" ? " • ~" + h.kcal + " kcal" : "") +
@@ -2711,7 +3487,7 @@ document.addEventListener("DOMContentLoaded", function () {
         editBtn.className = "btn-sec hist-action hist-edit";
         editBtn.setAttribute("data-hist-action", "edit");
         editBtn.setAttribute("data-hist-id", String(h.id));
-        editBtn.innerHTML = SVG_PENCIL_SM + "<span>Editar agua, notas o distancia</span>";
+        editBtn.innerHTML = SVG_PENCIL_SM + "<span>Editar sesión</span>";
         actions.appendChild(editBtn);
 
         var notesEl = null;
@@ -2773,8 +3549,11 @@ document.addEventListener("DOMContentLoaded", function () {
         btn.textContent = "¿Eliminar?";
         return;
       }
+      removeSessionFromProgress(h.id);
       hist.splice(index, 1);
       setHistory(hist);
+      syncProgressFromHistory();
+      renderPresetGrid();
       renderModalData();
       return;
     }
@@ -2862,6 +3641,9 @@ document.addEventListener("DOMContentLoaded", function () {
     el.histEditMeta.textContent = (h.preset || "Sesión") + " • " + (h.date || "");
     el.inpEditWater.value = String(typeof h.waterMlConsumidos === "number" ? h.waterMlConsumidos : 0);
     el.inpEditNotes.value = typeof h.notas === "string" ? h.notas : "";
+    setEditFeel(isFeel(h.sensacion) ? h.sensacion : "");
+    el.editCompletedRow.hidden = h.cerradaAlReabrir !== true;
+    el.chkEditCompleted.checked = false;
     el.inpEditDist.value = formatKmInput(h.distanceM);
     histEditDistInitial = el.inpEditDist.value;
     var original = typeof h.distanciaOriginalM === "number" ? h.distanciaOriginalM : h.distanceM;
@@ -2872,6 +3654,20 @@ document.addEventListener("DOMContentLoaded", function () {
     el.histEditModal.classList.add("open");
     try { el.btnCloseHistEdit.focus({ preventScroll: true }); } catch (e) {}
   }
+
+  var histEditFeel = "";
+
+  function setEditFeel(v) {
+    histEditFeel = v;
+    el.editFeelRow.querySelectorAll("[data-edit-feel]").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-edit-feel") === v ? "true" : "false");
+    });
+  }
+
+  el.editFeelRow.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-edit-feel]");
+    if (b) setEditFeel(b.getAttribute("data-edit-feel"));
+  });
 
   function closeHistEdit() {
     el.histEditModal.classList.remove("open");
@@ -2997,10 +3793,31 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     if (distM !== "vacío" && applyDistanceEdit(h, distM)) changed = true;
 
+    // La sensación y la confirmación no marcan "editada": esa marca significa que se
+    // corrigieron agua, notas o distancia. Sí cambian la progresión.
+    var progressChanged = false;
+    var oldFeel = isFeel(h.sensacion) ? h.sensacion : "";
+    if (histEditFeel !== oldFeel) {
+      if (histEditFeel) h.sensacion = histEditFeel; else delete h.sensacion;
+      progressChanged = true;
+    }
+    if (h.cerradaAlReabrir === true && el.chkEditCompleted.checked) {
+      delete h.cerradaAlReabrir;
+      progressChanged = true;
+    }
+
     if (changed) {
       h.editadoEn = new Date().toISOString();
+    }
+    if (changed || progressChanged) {
       saveHistoryList(list);
+    }
+    if (changed) {
       syncEditedFinishedSession(h, ml - oldMl, histEditRefills > oldRefills);
+    }
+    if (progressChanged) {
+      syncProgressFromHistory();
+      renderPresetGrid();
     }
     el.histEditModal.classList.remove("open");
     clearTimeout(histEditMsgTimer);
@@ -3219,7 +4036,7 @@ document.addEventListener("DOMContentLoaded", function () {
       if (sg.type === "warmup") addStep("warmup", PHASE_GUIDE.warmup.name, durationWords(sg.duration), cur === sg);
     });
     if (run) {
-      addStep("run", PHASE_GUIDE.run.name, durationWords(run.duration) + " por ronda", !!cur && cur.type === "run");
+      addStep("run", PHASE_GUIDE.run.name, durationWords(run.duration) + (rounds > 1 ? " por ronda" : ""), !!cur && cur.type === "run");
     }
     if (walk) {
       addStep("walk", PHASE_GUIDE.walk.name, durationWords(walk.duration) + " por ronda", !!cur && cur.type === "walk");
@@ -3228,10 +4045,10 @@ document.addEventListener("DOMContentLoaded", function () {
       if (sg.type === "cooldown") addStep("cooldown", PHASE_GUIDE.cooldown.name, durationWords(sg.duration), cur === sg);
     });
 
-    var note = rounds > 0
-      ? "Trote y caminata se alternan " + rounds + (rounds === 1 ? " vez" : " veces") + "."
-      : "";
-    if (run && !lastRoundHasWalk && rounds > 0) note += " La última ronda termina con el trote.";
+    var note = rounds > 1
+      ? "Trote y caminata se alternan " + rounds + " veces."
+      : (rounds === 1 ? "Un solo bloque de trote, sin pausas." : "");
+    if (run && !lastRoundHasWalk && rounds > 1) note += " La última ronda termina con el trote.";
     if (!segments.some(function (sg) { return sg.type === "warmup"; })) {
       note += " Este plan no tiene calentamiento ni vuelta a la calma: camina unos minutos antes y después por tu cuenta.";
     }
@@ -3323,6 +4140,9 @@ document.addEventListener("DOMContentLoaded", function () {
   function sanitizePlan(pl) {
     if (!pl || typeof pl !== "object") return null;
     var out = pickTyped(pl, ["trote_min", "caminata_min", "rondas", "duracion_planificada_s"], ["nivel"]);
+    if (typeof pl.nivel_clave === "string" && stageOfLevel(pl.nivel_clave)) out.nivel_clave = pl.nivel_clave;
+    var tp = numOrNull(pl.trote_planificado_s);
+    if (tp !== null && tp > 0) out.trote_planificado_s = tp;
     out.sin_calentamiento = pl.sin_calentamiento === true;
     out.ida_y_vuelta = pl.ida_y_vuelta === true;
     return out;
@@ -3368,6 +4188,12 @@ document.addEventListener("DOMContentLoaded", function () {
     };
     var notas = strOrNull(x.notas, HIST_EDIT_NOTES_MAX);
     if (notas) entry.notas = notas;
+    if (isFeel(x.sensacion)) entry.sensacion = x.sensacion;
+    if (x.cerrada_al_reabrir === true || x.cerradaAlReabrir === true) {
+      entry.cerradaAlReabrir = true;
+      var lateMinIn = numOrNull(isExport ? x.cierre_tardio_min : x.cierreTardioMin);
+      if (lateMinIn !== null && lateMinIn > 0 && lateMinIn < 100000) entry.cierreTardioMin = Math.round(lateMinIn);
+    }
     var stepsTotal = isExport ? (x.pasos && typeof x.pasos === "object" ? numOrNull(x.pasos.total) : null) : numOrNull(x.steps);
     if (stepsTotal !== null && stepsTotal >= 0) {
       entry.steps = Math.round(stepsTotal);
@@ -3395,6 +4221,12 @@ document.addEventListener("DOMContentLoaded", function () {
   // Texto del archivo -> lista de sesiones. Si el .txt trae texto antes del JSON
   // (compartir sin adjunto pega el resumen y luego el JSON), se toma del primer "{" o "[".
   function parseImportText(text) {
+    var d = parseImportData(text);
+    return d ? d.items : null;
+  }
+
+  // Igual que parseImportText, pero además devuelve progreso.registro si el archivo lo trae.
+  function parseImportData(text) {
     var t = String(text || "").replace(/^﻿/, "");
     var data = null;
     try {
@@ -3405,9 +4237,10 @@ document.addEventListener("DOMContentLoaded", function () {
       if (start < 0 || end <= start) return null;
       try { data = JSON.parse(t.slice(start, end + 1)); } catch (e2) { return null; }
     }
-    if (Array.isArray(data)) return data;
-    if (data && Array.isArray(data.sesiones)) return data.sesiones;
-    if (data && typeof data === "object" && data.id !== undefined) return [data];
+    if (Array.isArray(data)) return { items: data, registro: null };
+    var reg = data && data.progreso && typeof data.progreso === "object" ? data.progreso.registro || null : null;
+    if (data && Array.isArray(data.sesiones)) return { items: data.sesiones, registro: reg };
+    if (data && typeof data === "object" && data.id !== undefined) return { items: [data], registro: null };
     return null;
   }
 
@@ -3434,6 +4267,8 @@ document.addEventListener("DOMContentLoaded", function () {
     // borra sesiones que ya estaban en este equipo.
     var skipped = 0;
     if (added > 0) {
+      // Antes de recortar, las sesiones que no caben dejan su día en el registro (como si rotaran).
+      saveProgress(recomputeProgress(loadProgress(), hist));
       hist.sort(function (a, b) { return (numOrNull(b.id) || 0) - (numOrNull(a.id) || 0); });
       for (var i = hist.length - 1; i >= 0 && hist.length > HISTORY_MAX; i--) {
         if (hist[i].importadoEn && !known["local:" + String(hist[i].id)]) {
@@ -3462,12 +4297,21 @@ document.addEventListener("DOMContentLoaded", function () {
       var reader = new FileReader();
       reader.onload = function () {
         try {
-          var items = parseImportText(reader.result);
+          var parsed = parseImportData(reader.result);
+          var items = parsed ? parsed.items : null;
           if (!items) {
             showImportMsg("No reconozco el formato. Usa un archivo exportado con Historial JSON, JSON o Compartir.", true);
             return;
           }
+          // Orden: registro de progreso (solo días que faltan), sesiones y resincronización.
+          if (parsed.registro) {
+            var reg = loadProgress();
+            mergeProgressRegistry(reg, parsed.registro);
+            saveProgress(reg);
+          }
           var r = mergeImportedSessions(items);
+          syncProgressFromHistory();
+          renderPresetGrid();
           var parts = [];
           parts.push(r.added === 1 ? "1 sesión importada" : r.added + " sesiones importadas");
           if (r.dup) parts.push(r.dup + " ya estaban");
@@ -4214,6 +5058,8 @@ document.addEventListener("DOMContentLoaded", function () {
   if (el.appVersion) el.appVersion.textContent = "v" + APP_VERSION;
   updateFullscreenUi();
   lockPortrait();
+  syncProgressFromHistory();
+  renderPresetGrid();
   syncConfigControls();
   loadAnalytics();
   requestPersistentStorage();
@@ -4247,6 +5093,17 @@ document.addEventListener("DOMContentLoaded", function () {
     requestWakeLock();
     startBgAudio();
   }
+  // "¿Cómo te sentiste?" quedó sin responder (recarga): se vuelve a preguntar si la
+  // sesión sigue en el historial y terminó hace menos de 12 h.
+  (function () {
+    var h = pendingFinishEntry();
+    if (h && Date.now() - Number(h.id) < 12 * 3600 * 1000) {
+      scheduleFinishModal(1200);
+    } else if (state.feelingPendingId !== null) {
+      state.feelingPendingId = null;
+      saveState();
+    }
+  })();
   render();
   startLoop();
   try {
