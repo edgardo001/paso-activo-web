@@ -1,6 +1,6 @@
 # Arquitectura
 
-Cómo está construido PasoActivo por dentro. Todo el código vive en `index.html`; este documento explica su estructura lógica sin repetir cada línea.
+Cómo está construido PasoActivo por dentro. El código vive en `index.html` (markup), `app.css` (estilos) y `app.js` (lógica); este documento explica su estructura lógica sin repetir cada línea.
 
 ---
 
@@ -8,7 +8,7 @@ Cómo está construido PasoActivo por dentro. Todo el código vive en `index.htm
 
 | Principio | Consecuencia práctica |
 |---|---|
-| **Single-file** | `index.html` contiene markup, estilos y lógica. No hay build ni módulos. |
+| **Tres archivos, sin build** | `index.html` (markup), `app.css` (estilos) y `app.js` (lógica, script clásico). No hay build ni módulos. Antes de la v1.8.0 todo estaba en `index.html`. |
 | **Offline-first** | Cero peticiones de red en tiempo de ejecución. El Service Worker solo sirve la propia app. |
 | **Tiempo absoluto** | La duración se deriva de `Date.now()`, nunca de un contador que avanza. |
 | **Degradación silenciosa** | Cada API del navegador está aislada en su propio `try/catch`. |
@@ -143,11 +143,11 @@ Exportaciones desde el estado actual: CSV (una fila por hito), JSON (objeto `sta
 
 ```mermaid
 flowchart TD
-    REQ["fetch del navegador"] --> Q{"¿Navegación o texto/html?"}
+    REQ["fetch del navegador"] --> Q{"¿Navegación, texto/html,<br/>app.js o app.css?"}
     Q -->|"Sí"| NET["Red primero"]
     NET -->|"Respuesta OK"| STORE["Guarda copia en caché"]
     STORE --> RESP["Devuelve respuesta"]
-    NET -->|"Sin red"| FALL["Caché<br/>fallback index.html"]
+    NET -->|"Sin red"| FALL["Caché<br/>(HTML: fallback index.html)"]
     Q -->|"No (estáticos)"| CACHE["Caché primero"]
     CACHE -->|"Hit"| RESP
     CACHE -->|"Miss"| FETCH["Red"]

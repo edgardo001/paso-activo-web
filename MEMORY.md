@@ -356,3 +356,10 @@ Registro de mejoras pendientes con impacto técnico o de producto. No borrar ent
   - `stepDet.pending` y `stepDet.denied`, para no mostrar "sin sensor" mientras el diálogo de permiso está abierto y distinguir un permiso denegado.
   - En iOS, una sesión restaurada tras recargar (sin gesto) dice "pausa y reanuda para activarlos".
   - El filtro se reinicia con la pestaña oculta.
+
+### 2026-12-08 — Separación en index.html, app.css y app.js
+
+- **Decisión del usuario:** separar HTML, CSS y JS, sin pasar a React. El usuario descartó React porque el proyecto prohíbe compilación y dependencias, y los bugs que aparecieron eran de lógica.
+- **Cómo se hizo:** el corte fue mecánico, solo se quitó una sangría de 4 espacios. Se verificó que el contenido reconstruido coincide con el original. `app.js` sigue siendo un script clásico al final de `<body>` y arranca en `DOMContentLoaded`.
+- **Trampa evitada:** con cache-first, el HTML nuevo (network-first) se habría mezclado con un `app.js` viejo de la caché. Por eso `app.js` y `app.css` son network-first en `sw.js` (`isAppCode`) y tienen `must-revalidate` en `_headers`.
+- **Verificado en Chrome sin ventana a 360×640:** la prueba de humo completa, el precache de los dos archivos y la recarga sin conexión desde el SW, sin errores de consola. Las pruebas en Node también pasan.

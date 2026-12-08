@@ -49,7 +49,9 @@ Los niveles 1–6 incluyen 5 min de calentamiento y 5 min de enfriamiento (omiti
 
 ```
 .
-├── index.html            # Aplicación completa (HTML + CSS + JS en un solo archivo)
+├── index.html            # Markup de la app
+├── app.css               # Estilos
+├── app.js                # Lógica de la app
 ├── manifest.json         # Manifiesto PWA
 ├── sw.js                 # Service Worker (network-first para HTML, cache-first para estáticos)
 ├── icon.svg              # Icono vectorial fuente

@@ -66,7 +66,7 @@ Tipos: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`
 `_headers` se aplica automáticamente:
 
 - `nosniff`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy: geolocation=(self)`.
-- `index.html` sin caché (`must-revalidate`) para no servir HTML viejo.
+- `index.html`, `app.js` y `app.css` sin caché (`must-revalidate`) para no servir código viejo ni mezclar versiones.
 - `sw.js` sin caché; iconos con caché de una semana.
 
 ## 4. Dominio personalizado y HTTPS

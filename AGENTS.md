@@ -6,7 +6,7 @@ Contexto operativo para cualquier agente que modifique este repositorio. Léelo 
 
 ## 1. Qué es este proyecto
 
-**PasoActivo** es un entrenador de intervalos de running autocontenido. Toda la aplicación vive en **`index.html`** (HTML + CSS + JS en un único archivo, sin dependencias). El resto de archivos es soporte de despliegue estático y PWA.
+**PasoActivo** es un entrenador de intervalos de running autocontenido. La aplicación vive en tres archivos, sin dependencias ni compilación: **`index.html`** (markup), **`app.css`** (estilos) y **`app.js`** (lógica). Antes de la v1.8.0 los tres estaban juntos en `index.html`. El resto de archivos es soporte de despliegue estático y PWA.
 
 - Sin build, sin bundler, sin `npm install`, sin frameworks.
 - Objetivo: desplegar tal cual en **Cloudflare Pages** (o GitHub Pages) como sitio estático.
@@ -15,7 +15,9 @@ Contexto operativo para cualquier agente que modifique este repositorio. Léelo 
 
 | Archivo | Rol |
 |---|---|
-| `index.html` | Aplicación completa. **Es el 99 % del código.** |
+| `index.html` | Markup: pantalla principal, drawer de ajustes y modales. Enlaza `app.css` en `<head>` y `app.js` al final de `<body>`. |
+| `app.css` | Estilos: design tokens, layout y componentes. |
+| `app.js` | Lógica completa de la app, envuelta en `DOMContentLoaded`. |
 | `sw.js` | Service Worker. |
 | `manifest.json` | Manifiesto PWA. |
 | `icon.svg` / `icon-*.png` / `apple-touch-icon.png` | Iconos. |
@@ -51,9 +53,11 @@ No hay tests automatizados. La verificación es manual (ver §7).
 8. **Compatibilidad amplia**: el JS está escrito en estilo ES5 (`var`, funciones clásicas) dentro de `"use strict"`. Mantén ese estilo salvo que se acuerde lo contrario.
 9. **Persistencia**: no renombres las claves `pasoactivo_v2_state` ni `pasoactivo_v2_history` sin migración explícita desde la clave antigua.
 
-## 5. Arquitectura interna de `index.html`
+## 5. Arquitectura interna (`index.html`, `app.css`, `app.js`)
 
 Bloques separados por comentarios de banner (`/* ===== ... ===== */`), en este orden:
+
+Cada bloque está en su archivo: 1 y 2 en `app.css`, 3 en `index.html` y 4 en `app.js`. Sin módulos ES ni compilación: `app.js` es un script clásico.
 
 1. **Design tokens** (`:root` y `body.light-theme`). Los colores de fase salen de `--accent-*`. No hardcodees colores nuevos sin token.
 2. **Layout y componentes** (CSS).
@@ -128,7 +132,8 @@ El preset `custom` **no** genera calentamiento/enfriamiento: empieza en el prime
 
 ## 6. PWA
 
-- El Service Worker es **network-first para navegaciones/HTML** y **cache-first para estáticos**. No lo cambies a cache-first global: dejaría a los usuarios atrapados en versiones viejas.
+- El Service Worker es **network-first para navegaciones/HTML y para `app.js` y `app.css`** y **cache-first para el resto de estáticos** (iconos, manifest). No lo cambies a cache-first global: dejaría a los usuarios atrapados en versiones viejas. Y no pases `app.js` ni `app.css` a cache-first: el HTML nuevo quedaría mezclado con el código viejo.
+- Si agregas otro archivo de código, súmalo a `PRECACHE` y a `isAppCode` en `sw.js`, a `_headers` (`must-revalidate`) y a la lista de `forceAppUpdate()`.
 - Al publicar cambios, **sube `CACHE_VERSION`** en `sw.js`.
 - Rutas siempre **relativas** (`./`) para que funcione tanto en raíz de dominio como en subruta.
 - **Ajustes > Forzar actualización** (`forceAppUpdate()`) sirve de escape para quien quede con una versión vieja. Confirma con dos toques y **comprueba la red antes de borrar nada**. Luego refresca la caché HTTP, desregistra el SW y borra solo las cachés `pasoactivo*`. Nunca toca `localStorage`. No le quites la comprobación de red: sin conexión, la app quedaría sin poder abrirse offline.
@@ -183,7 +188,7 @@ Versión actual: ver el archivo `VERSION` (fuente de verdad).
 Al publicar una versión:
 
 1. Sube `VERSION`.
-2. Sube `APP_VERSION` en `index.html` (se muestra en Ajustes) y `CACHE_VERSION` en `sw.js`.
+2. Sube `APP_VERSION` en `app.js` (se muestra en Ajustes) y `CACHE_VERSION` en `sw.js`.
 3. Añade la entrada correspondiente en `CHANGELOG.md` (Keep a Changelog).
 4. Commit `chore(release): vX.Y.Z`.
 5. Tag anotado: `git tag -a vX.Y.Z -m "vX.Y.Z"` y `git push --tags`.

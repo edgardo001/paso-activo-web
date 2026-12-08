@@ -2,18 +2,22 @@
    PasoActivo — Service Worker
    ----------------------------------------------------------------------------
    Estrategia:
-     - Navegaciones y HTML  -> network-first (con fallback a caché offline).
-       Nunca "congela" la app en una versión vieja cuando hay conexión.
+     - Navegaciones, HTML y el código de la app (app.js, app.css)
+                            -> network-first (con fallback a caché offline).
+       Nunca "congela" la app en una versión vieja cuando hay conexión, y el
+       HTML nuevo nunca se mezcla con un app.js o app.css viejo de la caché.
      - Resto de estáticos   -> cache-first (iconos, manifest).
 
    Sube CACHE_VERSION al publicar cambios para invalidar la caché anterior.
    ========================================================================== */
 
-var CACHE_VERSION = "pasoactivo-v1.7.0";
+var CACHE_VERSION = "pasoactivo-v1.8.0";
 
 var PRECACHE = [
   "./",
   "./index.html",
+  "./app.css",
+  "./app.js",
   "./manifest.json",
   "./icon.svg",
   "./icon-192.png",
@@ -75,7 +79,10 @@ self.addEventListener("fetch", function (event) {
 
   var acceptsHtml = (request.headers.get("accept") || "").indexOf("text/html") !== -1;
 
-  if (request.mode === "navigate" || acceptsHtml) {
+  // El código de la app viaja junto con el HTML: mismo trato (network-first).
+  var isAppCode = /\/app\.(js|css)$/.test(url.pathname);
+
+  if (request.mode === "navigate" || acceptsHtml || isAppCode) {
     event.respondWith(
       fetch(request)
         .then(function (response) {
@@ -93,7 +100,7 @@ self.addEventListener("fetch", function (event) {
           return caches.match(request).then(function (cached) {
             return (
               cached ||
-              caches.match("./index.html").then(function (fallback) {
+              (isAppCode ? Promise.resolve(null) : caches.match("./index.html")).then(function (fallback) {
                 return (
                   fallback ||
                   new Response("Sin conexión", {
