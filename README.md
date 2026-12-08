@@ -4,14 +4,16 @@ Entrenador de intervalos de running **100 % privado y offline-first**. Alterna t
 
 Pensado tanto para trayectos lineales (*run commuting*) como para rutas de ida y vuelta desde casa.
 
-**Versión 1.0.0** · [Historial de cambios](CHANGELOG.md)
+**Versión 1.10.0** · [Historial de cambios](CHANGELOG.md)
 
 ---
 
 ## Características
 
 - **Motor de tiempo absoluto (`Date.now()`)** que sobrevive al bloqueo de pantalla y a la suspensión del navegador.
-- **6 niveles progresivos** y **modo A medida**.
+- **12 niveles en dos etapas** (Principiante e Intermedio) y **modo A medida**.
+- **Progresión con insignias**: al terminar, la app pregunta "¿Cómo te sentiste?" y te dice si la sesión cuenta para subir de nivel. Un nivel se supera (insignia de bronce) con varias sesiones válidas en días distintos y un tiempo mínimo; repetirlo da plata y oro. El selector de niveles muestra tu avance, las insignias y el nivel sugerido. Puedes elegir cualquier nivel cuando quieras: el progreso solo informa.
+- **Reloj con dos anillos**: el exterior muestra cuánto falta de la sesión y el interior cuánto falta de la fase actual, con su color. Debajo se lee "Llevas 05:05 · Faltan 19:55".
 - **Modo Ida y Vuelta**: aviso de voz y tono al 50 % del recorrido ("Mitad del camino. Date la vuelta hacia casa"), con hito GPS `PUNTO_RETORNO`.
 - **Guía del plan**: el botón **Plan** (a la izquierda, frente a la botella) explica qué hacer en cada etapa: calentamiento, trote suave, caminata rápida y vuelta a la calma. Al empezar cada fase, la voz dice qué hacer y por cuánto tiempo.
 - **Consejos de respiración e hidratación**: en pantalla rotan cada 25 s; además, si está activo **Ajustes > Consejos por voz**, se dice uno en voz alta a los 40 s de cada fase (solo en fases con margen suficiente, sin pisar el aviso de 10 s).
@@ -32,6 +34,8 @@ Pensado tanto para trayectos lineales (*run commuting*) como para rutas de ida y
 
 ### Niveles
 
+**Principiante** (meta: aguantar bloques de 8 minutos)
+
 | Nivel | Trote | Caminata | Rondas |
 |-------|-------|----------|--------|
 | 1 | 1 min | 2 min | 5 |
@@ -41,7 +45,35 @@ Pensado tanto para trayectos lineales (*run commuting*) como para rutas de ida y
 | 5 | 5 min | 1 min | 4 |
 | 6 | 8 min | 1 min | 3 |
 
-Los niveles 1–6 incluyen 5 min de calentamiento y 5 min de enfriamiento (omitibles). El modo **A medida** empieza directamente en el bloque de trote configurado.
+**Intermedio** (meta: correr 30 minutos seguidos, aproximadamente 5 km)
+
+| Nivel | Plan |
+|-------|------|
+| Intermedio 1 | 12 min trote / 1 min caminata × 2 |
+| Intermedio 2 | 15 min trote / 1 min caminata × 2 |
+| Intermedio 3 | 20 min de trote continuo |
+| Intermedio 4 | 25 min de trote continuo |
+| Intermedio 5 | 30 min de trote continuo |
+| Intermedio 6 | 35 min de trote continuo |
+
+Todos incluyen 5 min de calentamiento y 5 min de enfriamiento (omitibles). El modo **A medida** empieza directamente en el bloque de trote configurado.
+
+#### Cuándo se supera un nivel
+
+| Etapa | Bronce (nivel superado) | Plata (días en total) | Oro (días en total) |
+|---|---|---|---|
+| Principiante | 3 sesiones válidas en días distintos, a lo largo de al menos 5 días | 6 | 9 |
+| Intermedio | 4 sesiones válidas en días distintos, a lo largo de al menos 10 días | 8 | 12 |
+
+- **El lapso** se cuenta desde el día de la primera sesión válida hasta el de la última, ambos incluidos. Ejemplo: lunes, miércoles y viernes suman 5 días.
+- **Esperar no basta:** si completas las sesiones antes del lapso, el bronce llega con tu próxima sesión válida a partir del día 5. Plata y oro cuentan en total, incluidas las del bronce.
+- **Sesión válida:** hiciste al menos el 90 % de los minutos de trote del plan y no la marcaste como "Muy duro". Se cuenta un día por nivel, aunque entrenes dos veces.
+  - Omitir la pregunta "¿Cómo te sentiste?" no impide que cuente.
+  - "Muy duro" solo hace que esa sesión no cuente; no pierdes las anteriores. Se puede cambiar en **Editar sesión**.
+  - **A medida** no cuenta para subir de nivel.
+- **Cierre automático:** si vuelves a la app más de 15 minutos después de la hora en que el plan debía terminar, o si la app no estuvo abierta durante más del 10 % del trote, la sesión se cierra sola y te pregunta si la hiciste completa. Hasta que lo confirmes, no cuenta.
+- **Superado por un nivel superior:** superar un nivel marca con un check todos los anteriores, incluso los de la etapa previa.
+- Las insignias no se pierden aunque el historial pase de 60 sesiones. Viajan en **Historial JSON** y en **Compartir IA**, y al importar se suman a las que ya tienes.
 
 ---
 
@@ -172,6 +204,8 @@ Las cabeceras de `_headers` se aplican solas al desplegar.
 ## Hoja de ruta
 
 - [x] Empaquetado PWA (manifest + Service Worker + iconos).
+- [ ] Publicación en Google Play como Trusted Web Activity ([plan](docs/spects/2026-12-08-playstore-twa.md)).
+- [ ] Etapa **Avanzado** (fartlek, series y tempo) e historial sin límite ([hoja de ruta 2.0](docs/spects/2026-12-08-hoja-de-ruta-2.0.md)).
 - [ ] Empaquetado nativo en Android con **Capacitor** (acceso a GPS en segundo plano real y notificaciones persistentes).
 - [ ] Modo "carrera libre" sin plan fijo.
 - [ ] Exportación a GPX.

@@ -33,3 +33,17 @@ Carpeta destinada a registrar **planes y checklists de tareas** antes de comenza
 - [ ] Tarea 2
 - [ ] Verificación final y documentación
 ```
+
+## Índice
+
+| Archivo | Estado | Resumen |
+|---|---|---|
+| [2026-12-03-calorias.md](2026-12-03-calorias.md) | Implementado y auditado | Cálculo de calorías derivado de los hitos. |
+| [2026-12-03-mejoras-egm.md](2026-12-03-mejoras-egm.md) | Pendiente de ejecución | Mejoras propuestas por la primera revisión EGM. |
+| [2026-12-03-plan-botella-agua.md](2026-12-03-plan-botella-agua.md) | Corregido tras revisión | Botella de agua y rellenos. |
+| [2026-12-03-viewport-android-arranque.md](2026-12-03-viewport-android-arranque.md) | Falta confirmar en el dispositivo | Botones ocultos bajo la barra de Android. |
+| [2026-12-04-consejos-voz-y-coords.md](2026-12-04-consejos-voz-y-coords.md) | Falta verificación manual | Consejos por voz y coordenadas diferidas. |
+| [2026-12-08-historial-edicion-prompt-tts.md](2026-12-08-historial-edicion-prompt-tts.md) | Falta verificación en el teléfono | Historial JSON, edición de sesiones, prompt para voz y pasos. |
+| [2026-12-08-progresion-niveles.md](2026-12-08-progresion-niveles.md) | Completado (v1.10.0) | Etapas, insignias y "¿Cómo te sentiste?". |
+| [2026-12-08-playstore-twa.md](2026-12-08-playstore-twa.md) | No iniciado | Publicar la PWA en Google Play como TWA. |
+| [2026-12-08-hoja-de-ruta-2.0.md](2026-12-08-hoja-de-ruta-2.0.md) | Solo documentación | Qué justificaría una 2.0, almacenamiento y respaldo. |

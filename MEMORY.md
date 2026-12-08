@@ -10,7 +10,7 @@ Registro persistente de decisiones, esquemas de datos y errores ya resueltos. Ac
 
 | Decisión | Motivo |
 |---|---|
-| **Single-file** (`index.html`) | Despliegue sin build, cero dependencias, máxima portabilidad. |
+| **Sin build, en tres archivos** (`index.html`, `app.css`, `app.js`; hasta la v1.7 todo en `index.html`) | Despliegue sin build, cero dependencias, máxima portabilidad. |
 | **ES5 + `"use strict"`** | Compatibilidad con navegadores móviles antiguos sin transpilador. |
 | **Reloj absoluto** (`Date.now()`) | Los navegadores móviles congelan `setInterval` al bloquear la pantalla; un contador incremental se desfasa. |
 | **Sin `Blob` al arranque** | Evita fallos en iOS/WebView y cumple la restricción del proyecto; solo se usa al exportar. |
@@ -25,7 +25,7 @@ Registro persistente de decisiones, esquemas de datos y errores ya resueltos. Ac
 
 ```js
 {
-  preset, runMin, walkMin, rounds,          // plan (preset: lvl1..lvl6 | custom)
+  preset, runMin, walkMin, rounds,          // plan (preset: lvl1..lvl6 | int1..int6 | custom)
   lightTheme, skipWarmup, roundTrip, keepBg, // preferencias
   status,                                    // "idle" | "running" | "paused" | "finished"
   startTimestamp, pausedAt, totalPausedMs,   // motor de tiempo absoluto
@@ -34,7 +34,10 @@ Registro persistente de decisiones, esquemas de datos y errores ya resueltos. Ac
   distanceMeters, lastCoords, gpsAccuracy, gpsStatus,
   waterMlTotal, waterMlConsumidos, waterMlPorToque, // botella de agua (capacidad y ml por toque persisten)
   waterMlDesdeRelleno, waterRellenos,       // nivel de la botella actual y nº de rellenos de la sesión
-  waypoints: []                              // hitos de la sesión
+  waypoints: [],                             // hitos de la sesión
+  finishedSessionId,                         // id de la entrada de historial de la última sesión terminada
+  feelingPendingId, feelingMedalBefore,      // "¿Cómo te sentiste?" sin responder e insignia previa (v1.10.0)
+  lastAliveTs                                // último instante con la app activa en la sesión (v1.10.0)
 }
 ```
 
@@ -42,8 +45,19 @@ Registro persistente de decisiones, esquemas de datos y errores ya resueltos. Ac
 
 ```js
 { id, date, startTime, endTime, preset, durationSec, distanceM, waypointsCount,
-  plannedDurationSec, completedFull, waterMlConsumidos, waterMlTotal, waterRellenos, waypoints }
+  plannedDurationSec, completedFull, waterMlConsumidos, waterMlTotal, waterRellenos, waypoints,
+  plan: { ..., nivel_clave, trote_planificado_s },      // v1.10.0
+  sensacion,                                           // "facil" | "justo" | "muy_duro" (opcional)
+  cerradaAlReabrir, cierreTardioMin }                  // autocierre sin confirmar (opcional)
 ```
+
+### `pasoactivo_v2_progress` — registro de insignias (v1.10.0)
+
+```js
+{ version: 1, niveles: { lvl3: { "2026-12-08": <id de la primera sesión válida de ese día> } } }
+```
+
+Sobrevive a la rotación del historial. El prefijo `v2` de las claves es histórico y no tiene relación con una versión 2.0 de la app. Si el JSON está dañado, se copia a `pasoactivo_v2_progress_bak`.
 
 Se recorta a `HISTORY_MAX` (60) y se guarda con `saveHistoryList`, que ante `QuotaExceededError` descarta las sesiones más antiguas hasta que quepa la nueva. Antes el error se tragaba y la sesión se perdía en silencio.
 
@@ -69,6 +83,8 @@ Se recorta a `HISTORY_MAX` (60) y se guarda con `saveHistoryList`, que ante `Quo
 
 **Exportación CSV** (cabecera exacta):
 `idx,evento,fase,ronda,segundos_transcurridos,timestamp,latitud,longitud,precision_m,tramo_m,acumulado_m`
+
+(El CSV del historial, distinto de este, termina en `,notas,sensacion`.)
 Archivo: `pasoactivo_YYYY-MM-DD.csv`. El JSON exporta el objeto `state` completo.
 
 ## 4. Constantes relevantes
@@ -79,7 +95,9 @@ Archivo: `pasoactivo_YYYY-MM-DD.csv`. El JSON exporta el objeto `state` completo
 - Cuenta atrás hablada: a los **10 s** restantes; pitidos en los últimos **3 s**.
 - Aviso de ida y vuelta: en `totalDurationSec / 2`.
 - Render: `setInterval(render, 250)` (solo UI).
-- Historial: máx. **15** sesiones.
+- Historial: máx. **60** sesiones (`HISTORY_MAX`; eran 15 hasta 2026-12).
+- Progresión: `PROGRESS_MIN_RUN_RATIO` = 0,9; cierre tardío `LATE_CLOSE_MS` = 15 min; trote no observado: más de 90 s sin latido (`ALIVE_GAP_MS`) y más del 10 % del trote.
+- Modal "¿Cómo te sentiste?": a los 2,5 s; tras recargar se reabre solo si la sesión terminó hace menos de 12 h.
 
 ## 5. Errores históricos ya resueltos
 
@@ -371,3 +389,66 @@ Registro de mejoras pendientes con impacto técnico o de producto. No borrar ent
 - **Solución:** se movió a `.clock-total`, bajo `#clockDigits`, sin duplicarlo. Conserva los ids `#elapsedLabel` y `#remainingLabel`.
 - **Verificado a 360×640:** sin scroll y cabe en el ancho.
 - **Versión:** el cronómetro global llegó en un commit posterior a la v1.8.0 y se publica como **v1.9.0** (MINOR, por ser `feat`).
+
+### 2026-12-08 — Botón Importar (v1.9.1, publicado dentro de v1.10.0)
+
+- **Problema:** el botón estaba pegado a la primera tarjeta del historial y usaba el icono de "subir": una flecha que sale de la bandeja, que se lee al revés junto a las descargas.
+- **Solución:** una flecha que entra en una caja, `margin-bottom: 14px` y borde punteado.
+- **Trampa al probar:** `python -m http.server` no envía `Cache-Control`, así que Chrome aplica su caché heurística y muestra CSS y HTML viejos. Para comparar el antes y el después, hay que usar un perfil limpio. En producción, `_headers` lo evita.
+
+### 2026-12-08 — Anillos de progreso del reloj (v1.10.0)
+
+- **Petición del usuario:** "una línea en forma de rueda que va aumentando o reduciendo": un anillo para el total de la sesión y otro para la fase.
+- **Implementación:** un SVG con dos `<circle>` con `pathLength="100"`, girado -90°.
+  - `setRing(circle, pctQueFalta)` ajusta `stroke-dashoffset`. Si el porcentaje llega a 0, oculta el trazo, porque con extremos redondeados quedaría un punto.
+  - Sin transición CSS: el refresco de 250 ms ya se ve fluido, y una transición haría que el anillo diera la vuelta hacia atrás al cambiar de fase.
+- **Tamaño:** `--ring-size: min(clamp(150px, calc(var(--app-h, 100dvh) - 470px), 290px), 78vw)` y los dígitos a `0.22 × --ring-size`.
+  - A 360×640 mide 170 px y cabe sin scroll.
+  - Si se agrega algo al escenario, hay que restar su alto del valor 470.
+- **Barra lineal eliminada:** repetía la información del anillo exterior. `.progress-track` y `.progress-fill` siguen existiendo porque los usa el modal de la botella.
+- **Pasos:** Chrome de escritorio también expone `DeviceMotionEvent.requestPermission`. Por eso el aviso "pausa y reanuda" ahora depende de `stepDet.asked`.
+
+### 2026-12-08 — Progresión de niveles e insignias (v1.10.0)
+
+- **Decisiones del usuario:**
+  - Los niveles actuales forman la etapa Principiante y se agrega Intermedio; Avanzado queda para después, porque necesita fases "rápido" y "suave".
+  - Reglas: 3 sesiones y 5 días; 4 sesiones y 10 días.
+  - Insignias de bronce, plata y oro según las repeticiones (×1, ×2, ×3).
+  - Pregunta "¿Cómo te sentiste?" al terminar.
+  - Elegir niveles sigue siendo libre.
+- **Trampas que detectó la revisión Goldfish antes de programar:**
+  - El autocierre de `render()` no pasa por `finishWorkout()`. Por eso existe `onSessionSaved` como punto único.
+  - `walkMin: 0` se convertía en 1 minuto. Por eso existe el flag `continuous`.
+  - `sanitizePlan` y `parseImportText` descartaban los campos nuevos.
+  - Una sesión olvidada se autocierra y cuenta todo el plan como trote. Por eso existe `cerradaAlReabrir`, con un umbral de 15 min.
+  - Con "N-ésimo día", el bronce podía quedar bloqueado para siempre. Por eso se usa el último día.
+  - Plata sin bronce.
+  - Borrar a propósito dejaba la medalla. Por eso existe `removeSessionFromProgress`.
+- **Registro aparte (`pasoactivo_v2_progress`):** el historial rota a 60 sesiones, y un oro exige 9 a 12 días de un solo nivel.
+- **Verificado:**
+  - 19 pruebas en Node del núcleo, incluido el cambio de hora de septiembre.
+  - 6 pruebas de ida y vuelta de la importación.
+  - 21 comprobaciones en Chrome sin ventana a 360×640: grid, continuo, modal, cierre tardío y edición.
+- **Pendiente:** etapa Avanzado y calibrar los umbrales con uso real. Qué justificaría una 2.0 (Avanzado, IndexedDB, pruebas en el repositorio) está en `docs/spects/2026-12-08-hoja-de-ruta-2.0.md`. Es una propuesta sin iniciar.
+
+### 2026-12-08 — Decisión: empezar en Google Play con una TWA
+
+- **Decisión del usuario:** lanzar primero la PWA en Play Store como Trusted Web Activity, antes de cualquier app nativa.
+- **Plan documentado** en `docs/spects/2026-12-08-playstore-twa.md`. Aún no se inicia.
+- **Por qué no es la 2.0:** usa el mismo código y el mismo almacenamiento de Chrome. El proyecto Android y la llave de firma van **fuera** de este repositorio, para respetar la regla de no compilar.
+- **Lo que sí se agrega aquí:**
+  - `/.well-known/assetlinks.json`;
+  - `_headers`;
+  - `privacidad.html`.
+- **Ojo:** las cuentas personales nuevas de Play necesitan 12 testers durante 14 días antes de producción.
+
+### 2026-12-08 — Revisión EGM de la v1.10.0
+
+- **Revisión** con 6 revisores Goldfish y un sintetizador. Código: 1 hallazgo mayor y 10 menores. Documentación: 5 bloqueantes (uno era un diagrama Mermaid que no renderizaba por un `;` en una `Note`).
+- **Trote no observado:** antes, dejar de correr en el minuto 22 de un plan de 30 y volver 10 minutos después del fin teórico contaba como sesión completa. Ahora `state.lastAliveTs` se persiste cada 15 s mientras corre; si al autocerrar falta más del 10 % del trote sin latido (más de 90 s), se marca `cerradaAlReabrir`. Puede marcar por error una sesión real con la pestaña congelada: el modal permite confirmarla.
+- **Decisiones del usuario:**
+  - La casilla "Sí, la hice completa" basta para confirmar, aunque se omita la sensación.
+  - Tras recargar, el modal se reabre y anuncia la insignia (`feelingMedalBefore`).
+  - La hoja de ruta 2.0 documenta las dos vías: con ruptura y sin ruptura.
+- **Registro de progreso endurecido:** copia `_bak` si está dañado, no sobrescribe un registro de versión futura, conserva claves desconocidas y libera la sesión más antigua si falta espacio.
+- **Falsa alarma:** se sospechó que la bitácora estaba desordenada; no lo estaba.

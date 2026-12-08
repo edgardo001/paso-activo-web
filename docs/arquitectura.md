@@ -85,12 +85,23 @@ stateDiagram-v2
 
 `buildPlan()` es determinista y se recalcula en cada `render()`:
 
-1. Normaliza entradas: `runMin ≥ 0.1`, `walkMin ≥ 0.1`, `rounds ≥ 1`; cada bloque mínimo 5 s.
+1. Normaliza entradas: un valor 0 o vacío pasa a 1; después, `runMin ≥ 0.1`, `walkMin ≥ 0.1` y `rounds ≥ 1`. Cada bloque dura al menos 5 s.
 2. Si **no** es `custom` y `skipWarmup === false`, antepone `CALENTAMIENTO` (300 s).
 3. Inserta `rounds` bloques `TROTE SUAVE` / `CAMINATA RÁPIDA` alternados.
-   - Si hay calentamiento (o no es la última ronda), añade caminata **después** del último trote: la sesión termina caminando antes del enfriamiento.
+   - Tras cada trote va una caminata, salvo en la última ronda sin calentamiento (A medida). Con calentamiento, la sesión termina caminando antes del enfriamiento.
+   - En los planes continuos (`continuous: true`) no hay ninguna caminata.
 4. Si **no** es `custom` y `skipWarmup === false`, añade `VUELTA A LA CALMA` (300 s).
 5. Encadena `startSec`/`endSec` y fija `totalDurationSec`.
+
+**Presets continuos** (`continuous: true`, Intermedio 3 a 6): no generan **ninguna** caminata, con o sin calentamiento. La regla depende del flag, no de `walkMin: 0`, porque la normalización del paso 1 lo convertiría en un minuto. Con una sola ronda (`totalRounds === 1`), `isRoundPhase()` es falso: la pantalla dice "Trote continuo" y la voz no anuncia "Ronda 1 de 1".
+
+```mermaid
+flowchart LR
+    P{"Preset"} -->|"Nivel 1-6 / Intermedio 1-2"| I["Calentamiento, luego trote y caminata x rondas,<br/>luego vuelta a la calma"]
+    P -->|"Intermedio 3-6 (continuous)"| C["Calentamiento, un solo trote,<br/>vuelta a la calma"]
+    P -->|"A medida"| M["Trote y caminata x rondas<br/>(sin calentamiento)"]
+    C -->|"skipWarmup"| C2["Solo el trote"]
+```
 
 > El preset `custom` no genera calentamiento ni enfriamiento: empieza en el trote configurado. Es intencional (ver `MEMORY.md`).
 
@@ -134,8 +145,9 @@ El audio de fondo es opcional (`state.keepBg`).
 
 | Clave | Contenido |
 |---|---|
-| `pasoactivo_v2_state` | Sesión en curso completa (ver `MEMORY.md` §2). |
+| `pasoactivo_v2_state` | Sesión en curso completa (ver [`MEMORY.md`](../MEMORY.md) §2). |
 | `pasoactivo_v2_history` | Últimas 60 sesiones (`HISTORY_MAX`; array, más reciente primero). Si falta espacio, `saveHistoryList` descarta las más antiguas hasta que quepa la nueva. |
+| `pasoactivo_v2_progress` | Registro de progresión: `{ version, niveles: { lvl3: { "AAAA-MM-DD": idSesion } } }`. Sobrevive a la rotación del historial (ver §9c). |
 
 Exportaciones desde el estado actual: CSV (una fila por hito), JSON (objeto `state`) y resumen al portapapeles. Las descargas usan `Blob` + `URL.createObjectURL`, siempre con `revokeObjectURL` a 1 s.
 
@@ -172,6 +184,22 @@ flowchart TD
 | Aviso ida y vuelta | `totalDurationSec / 2` |
 | Refresco de UI | 250 ms |
 | Historial máximo | 60 sesiones (`HISTORY_MAX`, ≈ 1 mes a 2 sesiones/día); aviso desde 55 |
+| Sesión válida para subir de nivel | ≥ 90 % del trote planificado (`PROGRESS_MIN_RUN_RATIO`) |
+| Cierre tardío | autocierre > 15 min después del fin teórico (`LATE_CLOSE_MS`) |
+| Modal "¿Cómo te sentiste?" | 2,5 s después de guardar; se reabre tras recargar si la sesión tiene < 12 h |
+| Anillos del reloj | `--ring-size: min(clamp(150px, calc(var(--app-h, 100dvh) - 470px), 290px), 78vw)` |
+
+## 9a. Anillos del reloj
+
+Dos `<circle>` con `pathLength="100"` alrededor de `#clockDigits`. En cada `render()`, `setRing(circle, pctQueFalta)` ajusta `stroke-dashoffset`: la línea muestra **lo que falta** y se va vaciando. No hay transición CSS, porque al cambiar de fase el anillo interior daría la vuelta hacia atrás.
+
+```mermaid
+flowchart LR
+    R["render() cada 250 ms"] --> T["Exterior #ringTotal<br/>(total - elapsed) / total"]
+    R --> F["Interior #ringPhase<br/>segRemaining / seg.duration<br/>color --phase-color"]
+    T --> S["setRing: dashoffset = 100 - %<br/>oculto con 0 %"]
+    F --> S
+```
 
 ## 9b. Calorías y análisis procesado
 
@@ -215,6 +243,107 @@ flowchart TD
 ```
 
 - **Compartir:** `shareExport` usa la Web Share API. Adjunta un `.txt` con el JSON, porque Chrome Android no comparte `.json`. Si no hay soporte, descarga el archivo y copia el resumen.
+
+## 9c. Progresión de niveles e insignias
+
+Las etapas y sus números están en una sola tabla, `STAGES`:
+
+| Etapa | Niveles | Bronce (superado) | Plata | Oro |
+|---|---|---|---|---|
+| Principiante | `lvl1`–`lvl6` | 3 días válidos en un lapso ≥ 5 días | 6 días | 9 días |
+| Intermedio | `int1`–`int6` | 4 días válidos en un lapso ≥ 10 días | 8 días | 12 días |
+
+Reglas:
+- Plata y oro exigen tener bronce.
+- Por cada día de calendario cuenta como máximo una sesión por nivel. El día sale del `id`, que es el instante de término.
+- Superar un nivel marca como "superados por un nivel superior" todos los anteriores, en el orden global. Se muestran con un check y sin medalla.
+- El nivel sugerido es el primero sin medalla ni check.
+
+### Sesión válida (`sessionValidity`)
+
+```mermaid
+flowchart TD
+    E["Entrada del historial"] --> K{"¿Es un nivel?<br/>plan.nivel_clave o nombre"}
+    K -->|"No (A medida)"| X1["No cuenta"]
+    K -->|"Sí"| L{"¿cerradaAlReabrir?"}
+    L -->|"Sí, sin confirmar"| X2["No cuenta"]
+    L -->|"No"| A{"¿Tiene analisis?"}
+    A -->|"No"| X3["No cuenta: no se inventa trote"]
+    A -->|"Sí"| R{"Trote real ≥ 90 %<br/>del planificado"}
+    R -->|"No"| X4["No cuenta"]
+    R -->|"Sí"| S{"sensacion = muy_duro"}
+    S -->|"Sí"| X5["No cuenta: repetir nivel"]
+    S -->|"No o sin respuesta"| OK["Válida: suma el día"]
+```
+
+### Al guardar una sesión
+
+Las dos rutas de cierre, Terminar y el autocierre de `render()` al acabar el plan (también al arrancar o al volver a la app), pasan por `onSessionSaved(id)`. El plan completo está en [`spects/2026-12-08-progresion-niveles.md`](spects/2026-12-08-progresion-niveles.md).
+
+Términos:
+
+- **Fin teórico:** inicio + duración del plan + pausas. Es la hora a la que el plan debía terminar.
+- **Trote no observado:** `state.lastAliveTs` guarda el último instante en que la app estuvo activa (se persiste cada 15 s mientras corre). Si al autocerrar hace más de 90 s de ese instante, el trote del plan posterior no lo vio nadie. Si supera el 10 % del trote planificado, la sesión queda como `cerradaAlReabrir`. Puede marcar por error una sesión real si el navegador congeló la pestaña: por eso el modal permite confirmarla.
+- **`faltanDias`:** solo aplica cuando el nivel ya tiene N días pero no el lapso mínimo. Es cuántos días faltan para que una sesión válida complete el lapso. En 0, la interfaz dice "una sesión más": esperar sin entrenar no da la insignia.
+- **Recarga con el modal pendiente:** `state.feelingPendingId` y `state.feelingMedalBefore` persisten. Si la sesión terminó hace menos de 12 h, el modal se reabre y anuncia la insignia igual.
+
+```mermaid
+sequenceDiagram
+    participant U as Persona
+    participant A as App
+    participant H as Historial
+    participant P as Registro de progreso
+    A->>A: finishWorkout() o autocierre en render()
+    A->>A: (solo autocierre) ¿más de 15 min tras el fin teórico,<br/>o más del 10 % del trote sin la app activa? marca cerradaAlReabrir
+    A->>H: saveSessionToHistory()
+    A->>P: onSessionSaved: syncProgressFromHistory()
+    A->>A: renderPresetGrid()
+    Note over A: feelingPendingId persiste, 2,5 s después<br/>(o al volver a estar visible)
+    A->>U: Modal "¿Cómo te sentiste?" (más la casilla "Sí, la hice completa" si se marcó)
+    U->>A: Fácil / Justo / Muy duro / Omitir (la X, el fondo y Escape equivalen a Omitir)
+    A->>H: guarda sensacion (y quita cerradaAlReabrir si la casilla está marcada)
+    A->>P: syncProgressFromHistory()
+    A->>U: Resultado: válida n de N, faltan días, insignia o motivo
+    Note over A: trackEvent("nivel_superado") solo si la insignia subió por esta sesión
+```
+
+### Estado de un nivel
+
+```mermaid
+stateDiagram-v2
+    [*] --> SinEmpezar
+    SinEmpezar --> EnProgreso: primer día válido
+    EnProgreso --> EnProgreso: más días (n/N)
+    EnProgreso --> EsperaTiempo: N días, lapso menor al mínimo
+    EsperaTiempo --> Bronce: un día válido que completa el lapso
+    EnProgreso --> Bronce: N días propios y lapso de al menos el mínimo
+    Bronce --> Plata: 2N días
+    Plata --> Oro: 3N días
+    SinEmpezar --> SuperadoPorSuperior: un nivel posterior gana bronce
+    EnProgreso --> SuperadoPorSuperior: un nivel posterior gana bronce
+    EsperaTiempo --> SuperadoPorSuperior: un nivel posterior gana bronce
+    SuperadoPorSuperior --> Bronce: N días propios
+```
+
+### Registro persistente
+
+El historial rota a 60 sesiones, pero las insignias no deben perderse. Por eso `pasoactivo_v2_progress` guarda un id por día y por nivel.
+
+```mermaid
+flowchart TD
+    T["Al cargar, guardar, responder, editar,<br/>importar o eliminar"] --> S["syncProgressFromHistory()"]
+    S --> K["Conserva los días cuyo id ya NO está<br/>en el historial (rotaron)"]
+    S --> R["Recalcula los días de las sesiones presentes<br/>(la primera válida de cada día)"]
+    D["Eliminar sesión"] --> RM["removeSessionFromProgress(id)<br/>antes de borrar"] --> S
+    I["Importar"] --> M["mergeProgressRegistry: solo agrega<br/>días que faltan, saneados"] --> S
+    K --> C["computeProgress(registro, hoy): función pura"]
+    R --> C
+    C --> G["renderPresetGrid(), modal y exportación (progreso)"]
+```
+
+El día de una sesión es su **fecha local** (`toDateInputValue(id)`). La diferencia entre días se calcula con `Date.UTC` sobre "AAAA-MM-DD" (`dayDiff`), así que el cambio de hora de Chile, a medianoche, no altera los lapsos.
+
+Robustez del registro: si el JSON está dañado, se copia a `pasoactivo_v2_progress_bak` antes de reemplazarlo; un registro con `version` mayor que la conocida no se sobrescribe; las claves de nivel desconocidas (de una versión futura) se conservan; y si falta espacio, se libera la sesión más antigua del historial (su día ya está en el registro) y se reintenta.
 
 ## 10. Limitaciones conocidas
 

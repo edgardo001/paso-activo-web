@@ -51,7 +51,7 @@ No hay tests automatizados. La verificación es manual (ver §7).
      - **Nunca** envíes GPS, peso ni datos personales: solo eventos anónimos (nivel, duración, método).
      - Si quitas el consentimiento, `disableAnalytics()` activa el flag `ga-disable-*` y borra las cookies `_ga*`.
 8. **Compatibilidad amplia**: el JS está escrito en estilo ES5 (`var`, funciones clásicas) dentro de `"use strict"`. Mantén ese estilo salvo que se acuerde lo contrario.
-9. **Persistencia**: no renombres las claves `pasoactivo_v2_state` ni `pasoactivo_v2_history` sin migración explícita desde la clave antigua.
+9. **Persistencia**: no renombres las claves `pasoactivo_v2_state`, `pasoactivo_v2_history` ni `pasoactivo_v2_progress` sin migración explícita desde la clave antigua.
 
 ## 5. Arquitectura interna (`index.html`, `app.css`, `app.js`)
 
@@ -63,7 +63,24 @@ Cada bloque está en su archivo: 1 y 2 en `app.css`, 3 en `index.html` y 4 en `a
 2. **Layout y componentes** (CSS).
 3. **Markup** de pantalla principal, drawer de ajustes y modales.
 4. **Script**, envuelto en `DOMContentLoaded`:
-   - `PRESETS` (niveles 1–6 + `custom`) — única fuente de verdad de los planes.
+   - `PRESETS` (`lvl1`–`lvl6`, `int1`–`int6`, `custom`) — única fuente de verdad de los planes.
+     - Las claves y los nombres de `lvl1`–`lvl6` no se cambian, porque el historial guarda el nombre.
+     - `continuous: true` (Intermedio 3 a 6): `buildPlan()` no genera caminata. Con `totalRounds === 1`, `isRoundPhase()` es falso.
+   - **Progresión** (ver `docs/arquitectura.md` §9c):
+     - `STAGES`: la única tabla de etapas, sesiones y días mínimos.
+     - `sessionValidity`: al menos 90 % del trote, sin `muy_duro` y sin `cerradaAlReabrir`. A medida nunca cuenta, y una sesión sin `analisis` no es válida.
+     - `computeProgress` es una función pura.
+     - El registro está en `pasoactivo_v2_progress` (`loadProgress`, `saveProgress`, `syncProgressFromHistory`, `removeSessionFromProgress`, `mergeProgressRegistry`).
+     - Sincroniza al cargar, al guardar, al responder la sensación, al editar, al importar y al eliminar. Al eliminar, llama antes a `removeSessionFromProgress`.
+     - Días con `toDateInputValue(id)` y `dayDiff` (`Date.UTC`), nunca sumando 86 400 000 ms a instantes locales.
+     - Las claves `lvl*` e `int*` son claves del registro: no las renombres sin migración. El orden de `STAGES` define "superado por un nivel superior": una etapa nueva va al final.
+     - Las insignias se recalculan desde los días. Cambiar los umbrales de `STAGES` o `PROGRESS_MIN_RUN_RATIO` cambia medallas ya ganadas: es un cambio visible y va al CHANGELOG.
+     - El registro no se sobrescribe si su `version` es mayor que `PROGRESS_VERSION`, y conserva las claves de nivel que no conoce.
+     - `#presetGrid` lo genera `renderPresetGrid()`. No pongas botones fijos en el HTML.
+     - `onSessionSaved(id)` es el punto único tras guardar, en las dos rutas de cierre. Abre `#finishModal` a los 2,5 s; `state.feelingPendingId` (con `feelingMedalBefore`) lo reabre tras una recarga si la sesión terminó hace menos de 12 h. La X, el fondo y Escape equivalen a Omitir.
+     - Un autocierre más de 15 min después del fin teórico, o con más del 10 % del trote sin la app activa (`state.lastAliveTs`, `unobservedRunSec`), marca `cerradaAlReabrir`. Se confirma con la casilla del modal (vale también al Omitir) o en Editar sesión.
+     - `trackEvent("nivel_superado")` solo se dispara cuando la insignia sube por esa sesión.
+     - Editar la sensación no marca `editadoEn`.
    - `PHASE_TIPS` — consejos por tipo de fase; rotan cada **25 s** vía `getDynamicTip()`. En idle se muestra `PRE_SESSION_TIP`.
    - `PHASE_GUIDE` — qué hacer en cada tipo de fase (`name`, `say`, `why`). `phaseAnnouncement(seg)` arma la locución del cambio de fase. Solo trote y caminata nombran la ronda (`isRoundPhase(seg)`), en la voz, la pantalla, el bloqueo y MediaSession: la vuelta a la calma no es otra ronda, aunque su segmento guarde `round = totalRounds` para los hitos. `renderPlanGuide()` llena `#planModal`, que se abre con `#btnPlanGuide`.
    - `VOICE_TIPS` — un consejo hablado por fase vía `maybeSpeakVoiceTip()`, a los `VOICE_TIP_AT_SEC` (40 s) de la fase, solo si quedan más de 15 s. Rota por ronda. Se desactiva con `state.voiceTips = false` o con el sonido apagado.
@@ -71,7 +88,7 @@ Cada bloque está en su archivo: 1 y 2 en `app.css`, 3 en `index.html` y 4 en `a
    - Construcción de plan (`buildPlan`) → array `segments` + `totalDurationSec`.
    - Telemetría GPS + Haversine.
    - Persistencia (`saveState`, `loadState`, `saveSessionToHistory`).
-   - Render (`render` cada 250 ms) y controles.
+   - Render (`render` cada 250 ms) y controles. Los anillos del reloj (`#ringTotal`, `#ringPhase`) se pintan con `setRing(circle, pctQueFalta)`. Su tamaño (`--ring-size` en `.clock-ring`) depende de `--app-h`: si agregas algo al escenario, revisa que no haya scroll a 360×640.
    - Audio, voz, Wake Lock y MediaSession.
    - Exportación CSV / JSON / portapapeles.
    - Calorías (`computeSessionEffort`, `getCurrentEffort`, `kcalFromVo2Min`, `updateKcalUi`). Es un cálculo **derivado** de los hitos y los `segments`, sin contador.
