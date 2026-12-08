@@ -362,6 +362,58 @@ body:not(.light-theme) .icon-btn.gps-err {
   max-width: 100%;
 }
 
+/* Reloj con dos anillos de progreso. El tamaño se ajusta al alto real de la pantalla
+   (--app-h) para que no haya scroll a 360x640, y al ancho para no desbordar. */
+.clock-ring {
+  --ring-size: min(clamp(150px, calc(var(--app-h, 100dvh) - 470px), 290px), 78vw);
+  position: relative;
+  width: var(--ring-size);
+  height: var(--ring-size);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.clock-ring-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg); /* el arco empieza arriba */
+}
+
+.clock-ring-svg circle {
+  fill: none;
+}
+
+.ring-track {
+  stroke: var(--track-bg);
+  stroke-width: 4;
+}
+
+.ring-total,
+.ring-phase {
+  stroke-linecap: round;
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: 0;
+}
+
+.ring-total {
+  stroke: var(--text-muted);
+  stroke-width: 4;
+}
+
+.ring-phase {
+  stroke: var(--phase-color);
+  stroke-width: 4;
+}
+
+.clock-ring .clock-digits {
+  position: relative;
+  font-size: calc(var(--ring-size) * 0.22);
+}
+
 .clock-digits {
   font-size: clamp(4rem, 17.5vw, 6rem);
   font-weight: 900;
@@ -503,10 +555,6 @@ body:not(.light-theme) .clock-digits {
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.progress-wrap {
-  width: 100%;
 }
 
 /* Cronómetro global bajo el reloj de fase: cuánto llevas y cuánto falta. */

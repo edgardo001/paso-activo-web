@@ -216,7 +216,8 @@ document.addEventListener("DOMContentLoaded", function () {
     phaseTip: document.getElementById("phaseTip"),
     elapsedLabel: document.getElementById("elapsedLabel"),
     remainingLabel: document.getElementById("remainingLabel"),
-    progressFill: document.getElementById("progressFill"),
+    ringTotal: document.getElementById("ringTotal"),
+    ringPhase: document.getElementById("ringPhase"),
     btnStartPause: document.getElementById("btnStartPause"),
     btnPrev: document.getElementById("btnPrev"),
     btnNext: document.getElementById("btnNext"),
@@ -2237,6 +2238,15 @@ document.addEventListener("DOMContentLoaded", function () {
     el.configLockNote.classList.toggle("is-visible", locked);
   }
 
+  // Con 0 % se oculta el trazo: con extremos redondeados quedaría un punto visible.
+  function setRing(circle, leftPct) {
+    var off = (100 - leftPct).toFixed(2);
+    if (circle.getAttribute("data-off") === off) return;
+    circle.setAttribute("data-off", off);
+    circle.style.strokeDashoffset = off;
+    circle.style.visibility = leftPct <= 0.05 ? "hidden" : "visible";
+  }
+
   function render() {
     buildPlan();
     var elapsed = getElapsedSec();
@@ -2360,8 +2370,13 @@ document.addEventListener("DOMContentLoaded", function () {
       el.phaseTip.textContent = state.status === "idle" ? PRE_SESSION_TIP : getDynamicTip(seg, elapsed);
     }
 
-    var pct = totalDurationSec > 0 ? Math.min(100, (elapsed / totalDurationSec) * 100) : 0;
-    el.progressFill.style.width = pct.toFixed(1) + "%";
+    // Anillos: la línea muestra lo que falta y se va vaciando (pathLength = 100).
+    var totalLeftPct = state.status === "finished" ? 0
+      : (totalDurationSec > 0 ? Math.max(0, Math.min(100, (totalDurationSec - elapsed) / totalDurationSec * 100)) : 100);
+    var phaseLeftPct = state.status === "finished" ? 0
+      : (seg.duration > 0 ? Math.max(0, Math.min(100, segRemaining / seg.duration * 100)) : 100);
+    setRing(el.ringTotal, totalLeftPct);
+    setRing(el.ringPhase, phaseLeftPct);
     if (state.status === "idle") {
       el.elapsedLabel.textContent = "Sesión total";
       el.remainingLabel.textContent = formatTime(totalDurationSec);
