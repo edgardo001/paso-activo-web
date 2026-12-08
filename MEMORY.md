@@ -370,3 +370,4 @@ Registro de mejoras pendientes con impacto técnico o de producto. No borrar ent
 - **Por qué el usuario no lo veía:** ya existía, pero abajo y en 0,72 rem sobre la barra de progreso.
 - **Solución:** se movió a `.clock-total`, bajo `#clockDigits`, sin duplicarlo. Conserva los ids `#elapsedLabel` y `#remainingLabel`.
 - **Verificado a 360×640:** sin scroll y cabe en el ancho.
+- **Versión:** el cronómetro global llegó en un commit posterior a la v1.8.0 y se publica como **v1.9.0** (MINOR, por ser `feat`).
