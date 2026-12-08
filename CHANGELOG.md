@@ -6,6 +6,21 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-12-08
+
+### Cambiado
+
+- La lógica de la app pasa de un solo `app.js` (5334 líneas) a 21 archivos en `js/`, numerados en orden de carga y con un encabezado que dice qué contiene cada uno. Facilita que cualquier persona o agente encuentre y edite una parte sin leer todo. No cambia nada visible.
+- Mientras cargan los scripts, la página no acepta toques, y el estado no se guarda hasta haberse leído. Evita que un toque muy temprano borre la sesión guardada.
+
+### Añadido
+
+- Pruebas dentro del repositorio, en Node puro: `node tests/run.js` (unitarias) y `node tests/smoke/correr.js` (en Chrome, incluida la actualización desde la v1.10.0 con su Service Worker).
+
+### Eliminado
+
+- `app.js`: su contenido está en `js/`.
+
 ## [1.10.0] - 2026-12-08
 
 ### Añadido
