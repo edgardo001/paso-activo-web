@@ -307,3 +307,20 @@ Registro de mejoras pendientes con impacto técnico o de producto. No borrar ent
   - Verificado en Node con 8 casos: bordes de medianoche, rango invertido, rango incompleto y sesión en curso.
 - **Trampa (cambio de hora):** los límites de día **no** se calculan con múltiplos de 24 h. En Chile el cambio de hora ocurre a medianoche, así que un día dura 23 o 25 h. Usar `addLocalDays(ts, n)` (aritmética de calendario). Verificado con `TZ=America/Santiago` alrededor del 2026-09-06.
 
+### 2026-12-08 — Importar registros
+
+- **Petición del usuario:** en el PC de desarrollo no hay sesiones reales; solo se generan al correr con el teléfono. Necesita traerlas para desarrollar y probar.
+- **Decisión:** se importa el mismo formato que la app exporta, para no crear otro, y se convierte de vuelta al de historial. Verificado en Node con un viaje de ida y vuelta: todos los campos de la entrada se conservan.
+- **Seguridad:** el archivo se trata como no confiable.
+  - Los hitos se reconstruyen campo a campo con su tipo: una `lat` no numérica pasa a `null` y no puede inyectarse en el enlace del mapa.
+  - `event` y `phase` se limpian para el CSV.
+  - Las notas siguen mostrándose con `textContent`.
+- La sesión en curso (`en_curso`) no se importa porque es provisional. Una sesión que ya existe no se toca.
+- **Auditoría Goldfish de la importación:**
+  - **Límite:** recortar a 60 por fecha borraba sesiones locales y el mensaje contaba como importadas las que se descartaban. Ahora solo quedan fuera importadas y se informa "no cupieron".
+  - **Sesión terminada:** las sincronizaciones asumían que era `list[0]`. Ahora la buscan por id.
+  - **Análisis y plan sin validar:** un `null` en `fases` rompía la exportación de las sesiones más antiguas. Ahora se reconstruyen con campos tipados.
+  - **Tamaño:** hay tope de 2000 hitos y 200 KB por sesión.
+  - **Otros:** `try/catch` en `onload` y el `timestamp` del GPX escapado.
+  - Verificado en Node con 12 casos.
+

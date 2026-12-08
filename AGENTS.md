@@ -82,6 +82,14 @@ Bloques separados por comentarios de banner (`/* ===== ... ===== */`), en este o
        - Al exportar **una** sesión, `previousSummaries(hist, index)` agrega `sesiones_anteriores_resumen`, con hasta 10 sesiones más antiguas, para que pueda comparar.
      - **Historial JSON** (`#btnDownloadHistory`) descarga y **Compartir IA** (`#btnShareAll`) comparte. Ambos usan `getSessionsForExport()`: el historial más la sesión en curso como entrada provisional (`buildCurrentSessionEntry()`, `id: "en_curso"`, sin mutar `state`). `buildSessionEntry()` es la constructora pura que también usa `saveSessionToHistory`.
        - Ambos abren antes `#exportRangeModal` para elegir el período. `filterSessionsByRange()` filtra por `id`, que es el instante de término en ms; la sesión en curso cuenta como de hoy. `runExportRange()` se ejecuta en el mismo toque, porque `navigator.share` exige un gesto del usuario. El JSON lleva `periodo`.
+     - **Importar** (`#btnImportHistory` y el input oculto `#inpImportHistory`):
+       - `parseImportText`: lee el JSON aunque el `.txt` traiga texto antes. Acepta `{ sesiones: [...] }`, un arreglo o una sola sesión.
+       - `importedSessionToEntry`: convierte del formato de exportación (o del historial en bruto) al de historial. Los hitos pasan por `sanitizeWaypoint`, que conserva solo campos conocidos con su tipo.
+       - `mergeImportedSessions`: deduplica por `id`, ignora `en_curso` y ordena por `id`. Al aplicar `HISTORY_MAX` **solo quita importadas**, nunca sesiones locales.
+       - `sanitizeAnalysis` y `sanitizePlan` reconstruyen el análisis y el plan con campos tipados. Hay un tope de 2000 hitos y 200 KB por sesión.
+       - `syncFinishedSessionWater` y `syncFinishedSessionKcal` buscan la sesión terminada por `id` (`findHistoryIndex`), porque una importada más reciente puede quedar en `list[0]`.
+       - Solo agrega: nunca modifica una sesión existente. Marca: `importadoEn`.
+       - **Si agregas un campo a `sessionForExport`, añádelo también a `importedSessionToEntry`**, o se perderá al importar.
      - **Edición post-entrenamiento** (`#histEditModal`, `openHistEdit`, `saveHistEdit`): agua, rellenos, `notas` (máximo 500) y distancia.
        - Guardar **relee** el historial y busca por `id`.
        - `applyDistanceEdit` solo ajusta la parte de las kcal con GPS válido (`a·Δd`). Con distancia original 0 no reparte nada.
