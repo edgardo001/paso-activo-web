@@ -98,6 +98,13 @@ Bloques separados por comentarios de banner (`/* ===== ... ===== */`), en este o
        - Marcas: `editadoEn` y `distanciaOriginalM`. Los hitos nunca se editan.
        - El campo de distancia muestra el valor redondeado a 10 m. Si el texto no cambió (`histEditDistInitial`), no es una edición.
      - Agua en 0 ml (`registrada: false`) significa solo que no hay registro; el prompt prohíbe tomarlo como prueba de que no hubo hidratación.
+   - Contador de pasos (`#stageSteps`; también en `#lockMeta`):
+     - `onDeviceMotion` detecta picos del módulo de `accelerationIncludingGravity`, con paso bajo α=0,25, media lenta α=0,02, umbral 1,1 m/s² e intervalo mínimo de 280 ms.
+     - Solo cuenta con `status === "running"` y la pestaña visible.
+     - `updateStepsUi()` (desde `render`) agrega el listener mientras corre y lo quita en pausa, idle o finished.
+     - En iOS, `requestMotionPermission()` se llama en el toque de Iniciar o Reanudar.
+     - Estado: `state.steps`, `state.stepsByType` y `state.stepsSensorOk`, que se reinician junto con `waypoints`. Historial: `steps` y `stepsByType` (`null` sin sensor). Exportación: `pasos` (`stepsForExport`, con cadencia). El importador también los lee.
+     - Es una estimación: nunca inventes pasos sin sensor.
    - Botella de agua (`#btnWater` y modal `#waterModal`). No uses `prompt()`/`alert()`: toda entrada va en modales propios.
      - Un toque llama a `quickAddWater()`, que suma `waterMlPorToque`. Con la botella vacía, o si solo quedaba una parte, abre el modal con un aviso.
      - Una pulsación larga de 500 ms, el menú contextual o Shift+Enter llaman a `openWaterModal()`.

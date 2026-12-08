@@ -341,3 +341,18 @@ Registro de mejoras pendientes con impacto técnico o de producto. No borrar ent
   - **Otros:** `try/catch` en `onload` y el `timestamp` del GPX escapado.
   - Verificado en Node con 12 casos.
 
+### 2026-12-08 — Contador de pasos
+
+- **Petición del usuario:** un contador de pasos bajo "Bloquear pantalla", visible también en el bloqueo de la app.
+- **Límite de la web:** no hay podómetro del sistema. Se usa `DeviceMotionEvent` con detección de picos, y el navegador **no entrega el sensor con la pantalla apagada**: el bloqueo propio de la app (pantalla encendida) es la forma de contar toda la sesión.
+- **iOS:** exige `DeviceMotionEvent.requestPermission()` dentro de un gesto. Por eso se llama en Iniciar y Reanudar.
+- **Verificado en Node** con señal simulada a 60 Hz:
+  - caminar a 120 pasos/min da 119;
+  - trotar a 168 pasos/min da 168;
+  - quieto con ruido da 0;
+  - en pausa o con la pestaña oculta da 0.
+- **Pendiente:** calibrar el umbral (1,1 m/s²) con datos reales del teléfono en el bolsillo, en la mano y en un brazalete. Si cuenta de más o de menos, ese es el parámetro.
+- **Auditoría Goldfish de pasos:** sin bugs graves. Se agregó lo siguiente:
+  - `stepDet.pending` y `stepDet.denied`, para no mostrar "sin sensor" mientras el diálogo de permiso está abierto y distinguir un permiso denegado.
+  - En iOS, una sesión restaurada tras recargar (sin gesto) dice "pausa y reanuda para activarlos".
+  - El filtro se reinicia con la pestaña oculta.
