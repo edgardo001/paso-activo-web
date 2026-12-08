@@ -6,7 +6,7 @@ Contexto operativo para cualquier agente que modifique este repositorio. Léelo 
 
 ## 1. Qué es este proyecto
 
-**PasoActivo** es un entrenador de intervalos de running autocontenido. La aplicación vive en tres archivos, sin dependencias ni compilación: **`index.html`** (markup), **`app.css`** (estilos) y **`app.js`** (lógica). Antes de la v1.8.0 los tres estaban juntos en `index.html`. El resto de archivos es soporte de despliegue estático y PWA.
+**PasoActivo** es un entrenador de intervalos de running autocontenido. La aplicación no tiene dependencias ni compilación: **`index.html`** (markup), **`app.css`** (estilos) y la lógica en **`js/`**, 21 scripts clásicos numerados en orden de carga. Antes de la v1.8.0 todo estaba en `index.html`, y hasta la v1.10.0 la lógica estaba en un solo `app.js`. El resto de archivos es soporte de despliegue estático y PWA.
 
 - Sin build, sin bundler, sin `npm install`, sin frameworks.
 - Objetivo: desplegar tal cual en **Cloudflare Pages** (o GitHub Pages) como sitio estático.
@@ -15,9 +15,10 @@ Contexto operativo para cualquier agente que modifique este repositorio. Léelo 
 
 | Archivo | Rol |
 |---|---|
-| `index.html` | Markup: pantalla principal, drawer de ajustes y modales. Enlaza `app.css` en `<head>` y `app.js` al final de `<body>`. |
+| `index.html` | Markup: pantalla principal, drawer de ajustes y modales. Enlaza `app.css` en `<head>` y los `js/*.js` al final de `<body>`, en orden. Empieza con `<html class="booting">`. |
 | `app.css` | Estilos: design tokens, layout y componentes. |
-| `app.js` | Lógica completa de la app, envuelta en `DOMContentLoaded`. |
+| `js/NN-*.js` | Lógica de la app, en 21 archivos (ver la tabla de abajo). |
+| `tests/` | Pruebas en Node puro: unitarias (`tests/unit/`) y de humo en Chrome (`tests/smoke/`). |
 | `sw.js` | Service Worker. |
 | `manifest.json` | Manifiesto PWA. |
 | `icon.svg` / `icon-*.png` / `apple-touch-icon.png` | Iconos. |
@@ -26,6 +27,34 @@ Contexto operativo para cualquier agente que modifique este repositorio. Léelo 
 | `LICENSE` | Licencia MIT (© 2026 Edgardo Vasquez). |
 | `docs/` | Índice (`README.md`), `arquitectura.md` (interno), `despliegue.md` (publicación) y `spects/` (planes y checklists de tareas). |
 
+### Dónde está cada cosa en `js/`
+
+El número es el orden de carga. Cada archivo empieza con un encabezado que dice qué contiene y qué otros archivos usa.
+
+| Archivo | Contenido |
+|---|---|
+| `01-datos.js` | `APP_VERSION`, `APP_CODE_FILES`, claves de almacenamiento, `PRESETS`, `STAGES`, `PHASE_TIPS`, `PHASE_GUIDE`, `VOICE_TIPS`, `state` por defecto, `stateLoaded` y variables de módulo. Sin DOM. |
+| `02-dom.js` | `el`: referencias a los elementos del DOM. |
+| `03-dispositivo.js` | Tema, pantalla completa, alto real del viewport (`syncViewportMetrics`), bloqueo de pantalla, audio de fondo, MediaSession y Wake Lock. |
+| `04-pasos.js` | Contador de pasos (acelerómetro). |
+| `05-voz.js` | Tonos, síntesis de voz, anuncios de fase y consejos hablados. |
+| `06-plan.js` | `buildPlan`, segmentos, fases, rondas y guía del plan (`renderPlanGuide`). |
+| `07-gps.js` | GPS, filtro de precisión, Haversine e hitos (`recordWaypoint`). |
+| `08-almacen.js` | `saveState`/`loadState`, historial (`getHistory`, `saveHistoryList`, `HISTORY_MAX`), agua, `buildSessionEntry` y `saveSessionToHistory`. |
+| `09-calorias.js` | Calorías (`computeSessionEffort`, `kcalFromVo2Min`). |
+| `10-analisis.js` | Análisis (`buildSessionAnalysis`), exportación para IA (`buildAiExport`, `buildCoachPrompt`), CSV, GPX, `triggerDownload` y `copyText`. |
+| `11-analytics.js` | Google Analytics con consentimiento (`loadAnalytics`, `trackEvent`). |
+| `12-progreso.js` | Progresión: `sessionValidity`, registro de insignias y `computeProgress`. Sin DOM. |
+| `13-progreso-ui.js` | `renderPresetGrid` y modal "¿Cómo te sentiste?" (`onSessionSaved`). |
+| `14-render.js` | `render()`, anillos, autocierre, `toggleStartPause`, `finishWorkout`, `resetWorkout` y `jumpSegment`. |
+| `15-edicion.js` | Editar sesión (`openHistEdit`, `saveHistEdit`). |
+| `16-exportar.js` | Período a exportar, Historial JSON y Compartir IA. |
+| `17-importar.js` | Importar registros (`parseImportData`, `importedSessionToEntry`, `mergeImportedSessions`). |
+| `18-modales.js` | Modales de GPS y bienvenida, aviso de sesión, instalación PWA, aviso de actualización y `forceAppUpdate`. |
+| `19-eventos.js` | Todos los listeners de la interfaz. |
+| `20-arranque.js` | Arranque: `loadState`, sincroniza, pinta y quita `booting`. |
+| `21-pwa.js` | Registro del Service Worker y banner de instalación (se ejecuta al cargar, después del arranque). |
+
 ## 3. Comandos
 
 ```bash
@@ -33,7 +62,17 @@ npx serve .                # servidor local en http://localhost:3000
 python -m http.server 8080 # alternativa
 ```
 
-No hay tests automatizados. La verificación es manual (ver §7).
+Pruebas (Node puro, sin dependencias; ver `tests/`):
+
+```bash
+node tests/run.js           # unitarias: cargan js/ en un contexto vm de Node, sin navegador
+node tests/smoke/correr.js  # de humo en Chrome sin ventana (Node >= 22; CHROME_PATH si no lo encuentra)
+```
+
+- Las unitarias corren en America/Santiago y ejecutan los archivos uno por uno: un `ReferenceError` al cargar indica que se rompió la regla de carga (§4, regla 10). Su DOM es un comodín, así que `run.js` comprueba aparte, como texto, que cada `getElementById` exista en `index.html` y que las tres listas de archivos coincidan.
+- `tests/smoke/transicion.js` lee la versión anterior de la etiqueta git `v1.10.0` (`git show`): crea las etiquetas de cada versión (§10).
+- Las de humo prueban a 360×640 una sesión, el historial, la progresión, el modo sin conexión y la transición del Service Worker desde la v1.10.0. Fallan ante cualquier error de consola.
+- Si cambias el comportamiento, agrega o ajusta una prueba. No cambies las expectativas de una prueba solo para que pase.
 
 ## 4. Reglas duras (NO romper)
 
@@ -52,17 +91,25 @@ No hay tests automatizados. La verificación es manual (ver §7).
      - Si quitas el consentimiento, `disableAnalytics()` activa el flag `ga-disable-*` y borra las cookies `_ga*`.
 8. **Compatibilidad amplia**: el JS está escrito en estilo ES5 (`var`, funciones clásicas) dentro de `"use strict"`. Mantén ese estilo salvo que se acuerde lo contrario.
 9. **Persistencia**: no renombres las claves `pasoactivo_v2_state`, `pasoactivo_v2_history` ni `pasoactivo_v2_progress` sin migración explícita desde la clave antigua.
+10. **Regla de carga de `js/`**: los archivos son scripts clásicos que comparten el ámbito global, sin módulos ni envoltorio.
+    - Lo que se ejecuta **al cargar** (listeners que pasan una función por nombre, llamadas, IIFE, inicializadores) solo puede usar nombres del **mismo archivo o de uno anterior**. Dentro de funciones se puede llamar a cualquier archivo.
+    - Un nombre de un archivo posterior lanza `ReferenceError` y **los archivos siguientes se ejecutan igual**: la app queda a medias sin que se note.
+    - Sin `defer` ni `async` en los `<script>`, y nada de markup después de ellos.
+    - Un nombre global no puede coincidir con una propiedad de `window`, con `gtag` o `dataLayer`, ni con un `id` del HTML (la prueba de humo lo comprueba).
+    - Una función nueva va en el archivo de su tema. Si la necesita un archivo anterior **al cargar**, va en el anterior.
+    - Un archivo nuevo se suma a los `<script>` de `index.html`, a `APP_CODE_FILES` (`01-datos.js`) y a `PRECACHE` en `sw.js`, en el mismo orden.
+    - `saveState()` no escribe hasta que `loadState()` corre (`stateLoaded`), y `<html class="booting">` bloquea los toques hasta el final del arranque. No los quites. `20-arranque.js` quita `booting` en un `finally`: si el arranque falla (por ejemplo, por un dato guardado corrupto), Ajustes > Forzar actualización sigue disponible.
 
-## 5. Arquitectura interna (`index.html`, `app.css`, `app.js`)
+## 5. Arquitectura interna (`index.html`, `app.css`, `js/`)
 
 Bloques separados por comentarios de banner (`/* ===== ... ===== */`), en este orden:
 
-Cada bloque está en su archivo: 1 y 2 en `app.css`, 3 en `index.html` y 4 en `app.js`. Sin módulos ES ni compilación: `app.js` es un script clásico.
+Cada bloque está en su archivo: 1 y 2 en `app.css`, 3 en `index.html` y 4 en `js/` (ver la tabla de §2). Sin módulos ES ni compilación: son scripts clásicos (§4, regla 10).
 
 1. **Design tokens** (`:root` y `body.light-theme`). Los colores de fase salen de `--accent-*`. No hardcodees colores nuevos sin token.
 2. **Layout y componentes** (CSS).
 3. **Markup** de pantalla principal, drawer de ajustes y modales.
-4. **Script**, envuelto en `DOMContentLoaded`:
+4. **Script** (`js/`):
    - `PRESETS` (`lvl1`–`lvl6`, `int1`–`int6`, `custom`) — única fuente de verdad de los planes.
      - Las claves y los nombres de `lvl1`–`lvl6` no se cambian, porque el historial guarda el nombre.
      - `continuous: true` (Intermedio 3 a 6): `buildPlan()` no genera caminata. Con `totalRounds === 1`, `isRoundPhase()` es falso.
@@ -149,14 +196,16 @@ El preset `custom` **no** genera calentamiento/enfriamiento: empieza en el prime
 
 ## 6. PWA
 
-- El Service Worker es **network-first para navegaciones/HTML y para `app.js` y `app.css`** y **cache-first para el resto de estáticos** (iconos, manifest). No lo cambies a cache-first global: dejaría a los usuarios atrapados en versiones viejas. Y no pases `app.js` ni `app.css` a cache-first: el HTML nuevo quedaría mezclado con el código viejo.
-- Si agregas otro archivo de código, súmalo a `PRECACHE` y a `isAppCode` en `sw.js`, a `_headers` (`must-revalidate`) y a la lista de `forceAppUpdate()`.
+- El Service Worker es **network-first para navegaciones/HTML y para el código (`app.css` y `js/*.js`)** y **cache-first para el resto de estáticos** (iconos, manifest). No lo cambies a cache-first global: dejaría a los usuarios atrapados en versiones viejas. Y no pases el código a cache-first: el HTML nuevo quedaría mezclado con código viejo.
+- Si agregas otro archivo de código en `js/`, súmalo a `PRECACHE` (`sw.js`), a los `<script>` de `index.html` y a `APP_CODE_FILES` (`js/01-datos.js`, que usa `forceAppUpdate()`), en el mismo orden. `isAppCode` y `_headers` ya cubren `js/*`. Un archivo de código fuera de `js/` necesita además `isAppCode` y `_headers`.
+- El SW nuevo **no** llama a `skipWaiting` hasta que la persona toca "Recargar": mientras tanto, el SW anterior sirve el HTML nuevo y el código que tenga en su caché. Después de publicar un cambio en `js/`, evita publicar otro que toque `js/` durante una semana, para no mezclar versiones. `tests/smoke/transicion.js` prueba ese paso.
 - Al publicar cambios, **sube `CACHE_VERSION`** en `sw.js`.
 - Rutas siempre **relativas** (`./`) para que funcione tanto en raíz de dominio como en subruta.
 - **Ajustes > Forzar actualización** (`forceAppUpdate()`) sirve de escape para quien quede con una versión vieja. Confirma con dos toques y **comprueba la red antes de borrar nada**. Luego refresca la caché HTTP, desregistra el SW y borra solo las cachés `pasoactivo*`. Nunca toca `localStorage`. No le quites la comprobación de red: sin conexión, la app quedaría sin poder abrirse offline.
 
 ## 7. Checklist antes de dar algo por terminado
 
+- [ ] `node tests/run.js` y `node tests/smoke/correr.js` pasan.
 - [ ] Abre la app servida por HTTP local y completa una sesión corta (Nivel 1 o A medida).
 - [ ] Verifica que el cronómetro sigue exacto tras cambiar de pestaña y volver.
 - [ ] Prueba modo claro y oscuro; el `theme-color` debe cambiar.
@@ -205,7 +254,7 @@ Versión actual: ver el archivo `VERSION` (fuente de verdad).
 Al publicar una versión:
 
 1. Sube `VERSION`.
-2. Sube `APP_VERSION` en `app.js` (se muestra en Ajustes) y `CACHE_VERSION` en `sw.js`.
+2. Sube `APP_VERSION` en `js/01-datos.js` (se muestra en Ajustes) y `CACHE_VERSION` en `sw.js`.
 3. Añade la entrada correspondiente en `CHANGELOG.md` (Keep a Changelog).
 4. Commit `chore(release): vX.Y.Z`.
 5. Tag anotado: `git tag -a vX.Y.Z -m "vX.Y.Z"` y `git push --tags`.

@@ -66,9 +66,10 @@ Fue excluida a propósito del plan de progresión. Ya se acordó con el usuario:
   - **Reglas que se mantienen:** un `try/catch` por API y volver a `localStorage` si IndexedDB no está disponible (modo privado de algunos navegadores).
   - **Pendiente:** si el historial deja de rotar, decidir si `pasoactivo_v2_progress` se mantiene como caché o se recalcula siempre.
 
-### 3. Pruebas automáticas dentro del repositorio
+### 3. Pruebas automáticas dentro del repositorio (hecho en la v1.10.1)
 
-- Hoy las pruebas (t5–t14 en Node y las pruebas de humo en Chrome, controlado por CDP) viven en una carpeta temporal y se pierden.
+- **Hecho:** `tests/` con `node tests/run.js` y `node tests/smoke/correr.js`, junto con la separación de `app.js` en `js/` (ver [`2026-12-08-separar-app-js.md`](2026-12-08-separar-app-js.md)). Lo que sigue queda como registro de la propuesta original.
+- Antes, las pruebas (t5–t14 en Node y las pruebas de humo en Chrome, controlado por CDP) vivían en una carpeta temporal y se perdían.
 - **Propuesta:** una carpeta `tests/` con Node puro (`node --test`, sin dependencias) y un script de prueba de humo opcional. Habría que actualizar `AGENTS.md` §3 y §7.
 - **Requisito previo:** que las funciones puras (progresión, calorías, importación y fechas) se puedan cargar fuera de `DOMContentLoaded`.
 - No rompe la compatibilidad. Conviene hacerlo **antes** de los puntos 1 y 2, en las dos vías.
@@ -109,8 +110,8 @@ Por ejemplo, "la app completa de 0 a 5 km". Es válido, pero contradice la regla
 
 ## Orden sugerido
 
-1. Google Play como TWA (ver su spec): no requiere 2.0.
-2. Pruebas en el repositorio.
+1. Google Play como TWA (ver su spec): no requiere 2.0. Sin fecha: falta la cuenta de desarrollador.
+2. ~~Pruebas en el repositorio~~ (hecho en la v1.10.1).
 3. Aviso de último respaldo.
 4. Elegir la vía A o B para Avanzado y el historial.
 5. Solo si se elige la vía A, publicar como **2.0.0**:

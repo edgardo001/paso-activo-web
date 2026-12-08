@@ -1,6 +1,6 @@
 # Arquitectura
 
-Cómo está construido PasoActivo por dentro. El código vive en `index.html` (markup), `app.css` (estilos) y `app.js` (lógica); este documento explica su estructura lógica sin repetir cada línea.
+Cómo está construido PasoActivo por dentro. El código vive en `index.html` (markup), `app.css` (estilos) y `js/` (lógica, 21 scripts en orden de carga; ver la tabla de [`AGENTS.md`](../AGENTS.md) §2); este documento explica su estructura lógica sin repetir cada línea.
 
 ---
 
@@ -8,7 +8,7 @@ Cómo está construido PasoActivo por dentro. El código vive en `index.html` (m
 
 | Principio | Consecuencia práctica |
 |---|---|
-| **Tres archivos, sin build** | `index.html` (markup), `app.css` (estilos) y `app.js` (lógica, script clásico). No hay build ni módulos. Antes de la v1.8.0 todo estaba en `index.html`. |
+| **Sin build, scripts clásicos** | `index.html` (markup), `app.css` (estilos) y `js/NN-*.js` (lógica). Comparten el ámbito global, sin build ni módulos. Antes de la v1.8.0 todo estaba en `index.html`; hasta la v1.10.0, la lógica en un solo `app.js`. |
 | **Offline-first** | Cero peticiones de red en tiempo de ejecución. El Service Worker solo sirve la propia app. |
 | **Tiempo absoluto** | La duración se deriva de `Date.now()`, nunca de un contador que avanza. |
 | **Degradación silenciosa** | Cada API del navegador está aislada en su propio `try/catch`. |
@@ -151,11 +151,27 @@ El audio de fondo es opcional (`state.keepBg`).
 
 Exportaciones desde el estado actual: CSV (una fila por hito), JSON (objeto `state`) y resumen al portapapeles. Las descargas usan `Blob` + `URL.createObjectURL`, siempre con `revokeObjectURL` a 1 s.
 
+## 7b. Carga de los scripts
+
+Los 21 archivos de `js/` son scripts clásicos al final de `<body>`, sin `defer` ni `async`. El navegador los ejecuta en orden y comparten el ámbito global: una función de `08-almacen.js` se llama igual desde `14-render.js`.
+
+```mermaid
+flowchart TD
+    H["index.html: html class booting<br/>(no acepta toques)"] --> D["01-datos y 02-dom:<br/>constantes, state y el"]
+    D --> F["03 a 18: solo declaran funciones<br/>(13, 14, 15: algunos listeners)"]
+    F --> E["19-eventos: registra los listeners"]
+    E --> B["20-arranque: loadState (stateLoaded = true),<br/>sincroniza, pinta y quita booting"]
+    B --> P["21-pwa: registra el Service Worker"]
+```
+
+- **Regla de carga** (`AGENTS.md` §4, regla 10): lo que se ejecuta al cargar solo usa nombres del mismo archivo o de uno anterior. Un nombre posterior lanza `ReferenceError`, y como los archivos siguientes se ejecutan igual, la app quedaría a medias. `tests/cargar.js` ejecuta los archivos uno por uno para detectarlo.
+- **Protecciones del arranque:** mientras carga, `<html class="booting">` desactiva los toques (`pointer-events: none`), y `saveState()` no escribe hasta que `loadState()` corrió. Sin ellas, un toque entre dos scripts podía guardar el `state` por defecto encima de la sesión guardada. El arranque quita `booting` en un `finally`: si falla, la app sigue respondiendo y Forzar actualización queda disponible. Si un archivo de `js/` no carga, el arranque nunca corre y la página queda sin toques en vez de medio rota.
+
 ## 8. PWA
 
 ```mermaid
 flowchart TD
-    REQ["fetch del navegador"] --> Q{"¿Navegación, texto/html,<br/>app.js o app.css?"}
+    REQ["fetch del navegador"] --> Q{"¿Navegación, texto/html,<br/>app.css o js/*.js?"}
     Q -->|"Sí"| NET["Red primero"]
     NET -->|"Respuesta OK"| STORE["Guarda copia en caché"]
     STORE --> RESP["Devuelve respuesta"]

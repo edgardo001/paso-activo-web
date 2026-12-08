@@ -1,7 +1,7 @@
 # Publicar la PWA en Google Play (Trusted Web Activity)
 
 - **Fecha:** 2026-12-08
-- **Estado:** Opción elegida por el usuario para empezar en Play Store. Documentada, **no iniciada**.
+- **Estado:** Deseable, **sin fecha**, no iniciada. El usuario debe crear primero la cuenta de desarrollador de Google Play (pago único; ver "Requisitos de Google Play").
 - **Objetivo:** tener PasoActivo en Google Play sin reescribir la app ni romper las reglas del proyecto. Es el primer paso antes de una posible app nativa (ver `2026-12-08-hoja-de-ruta-2.0.md`).
 
 ## Qué es una Trusted Web Activity (TWA)

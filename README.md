@@ -83,7 +83,11 @@ Todos incluyen 5 min de calentamiento y 5 min de enfriamiento (omitibles). El mo
 .
 ├── index.html            # Markup de la app
 ├── app.css               # Estilos
-├── app.js                # Lógica de la app
+├── js/                   # Lógica de la app: 21 scripts numerados en orden de carga
+│   ├── 01-datos.js       #   niveles, consejos y estado por defecto
+│   ├── ...               #   uno por área (voz, plan, GPS, progreso, importar...)
+│   └── 21-pwa.js         #   registro del Service Worker
+├── tests/                # Pruebas en Node puro (node tests/run.js)
 ├── manifest.json         # Manifiesto PWA
 ├── sw.js                 # Service Worker (network-first para HTML, cache-first para estáticos)
 ├── icon.svg              # Icono vectorial fuente
@@ -148,6 +152,13 @@ Abre `http://localhost:8080`.
 
 **Opción 2 — abrir `index.html` directamente:** funciona, pero el Service Worker y la instalación PWA quedan desactivados (`file://`).
 
+**Pruebas** (Node puro, sin instalar nada):
+
+```bash
+node tests/run.js           # pruebas unitarias
+node tests/smoke/correr.js  # prueba completa en Chrome sin ventana (Node 22 o superior)
+```
+
 > El GPS y el Wake Lock requieren un **contexto seguro** (HTTPS o `localhost`). En producción, Cloudflare Pages sirve con HTTPS automáticamente.
 
 ---
@@ -204,7 +215,8 @@ Las cabeceras de `_headers` se aplican solas al desplegar.
 ## Hoja de ruta
 
 - [x] Empaquetado PWA (manifest + Service Worker + iconos).
-- [ ] Publicación en Google Play como Trusted Web Activity ([plan](docs/spects/2026-12-08-playstore-twa.md)).
+- [ ] Publicación en Google Play como Trusted Web Activity, sin fecha: primero hay que crear la cuenta de desarrollador de Google Play ([plan](docs/spects/2026-12-08-playstore-twa.md)).
+- [ ] Idiomas español e inglés, sin fecha ([plan](docs/spects/2026-12-08-i18n-es-en.md)).
 - [ ] Etapa **Avanzado** (fartlek, series y tempo) e historial sin límite ([hoja de ruta 2.0](docs/spects/2026-12-08-hoja-de-ruta-2.0.md)).
 - [ ] Empaquetado nativo en Android con **Capacitor** (acceso a GPS en segundo plano real y notificaciones persistentes).
 - [ ] Modo "carrera libre" sin plan fijo.

@@ -66,7 +66,8 @@ Tipos: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`
 `_headers` se aplica automáticamente:
 
 - `nosniff`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy: geolocation=(self)`.
-- `index.html`, `app.js` y `app.css` sin caché (`must-revalidate`) para no servir código viejo ni mezclar versiones.
+- `index.html`, `app.css` y `js/*` sin caché (`must-revalidate`) para no servir código viejo ni mezclar versiones.
+- Después de publicar un cambio en `js/`, espera una semana antes de publicar otro que toque `js/`: hasta que cada persona toca "Recargar", su Service Worker anterior sirve el código que tenga guardado (ver `AGENTS.md` §6).
 - `sw.js` sin caché; iconos con caché de una semana.
 
 ## 4. Dominio personalizado y HTTPS

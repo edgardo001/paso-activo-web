@@ -45,5 +45,7 @@ Carpeta destinada a registrar **planes y checklists de tareas** antes de comenza
 | [2026-12-04-consejos-voz-y-coords.md](2026-12-04-consejos-voz-y-coords.md) | Falta verificación manual | Consejos por voz y coordenadas diferidas. |
 | [2026-12-08-historial-edicion-prompt-tts.md](2026-12-08-historial-edicion-prompt-tts.md) | Falta verificación en el teléfono | Historial JSON, edición de sesiones, prompt para voz y pasos. |
 | [2026-12-08-progresion-niveles.md](2026-12-08-progresion-niveles.md) | Completado (v1.10.0) | Etapas, insignias y "¿Cómo te sentiste?". |
-| [2026-12-08-playstore-twa.md](2026-12-08-playstore-twa.md) | No iniciado | Publicar la PWA en Google Play como TWA. |
+| [2026-12-08-playstore-twa.md](2026-12-08-playstore-twa.md) | Sin fecha (falta la cuenta de Google Play) | Publicar la PWA en Google Play como TWA. |
+| [2026-12-08-separar-app-js.md](2026-12-08-separar-app-js.md) | Completado (v1.10.1) | Separar `app.js` en `js/` y llevar las pruebas al repositorio. |
+| [2026-12-08-i18n-es-en.md](2026-12-08-i18n-es-en.md) | Sin fecha | Idiomas español e inglés (i18n), sin romper datos ni exportaciones. |
 | [2026-12-08-hoja-de-ruta-2.0.md](2026-12-08-hoja-de-ruta-2.0.md) | Solo documentación | Qué justificaría una 2.0, almacenamiento y respaldo. |

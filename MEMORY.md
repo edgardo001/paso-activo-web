@@ -10,7 +10,7 @@ Registro persistente de decisiones, esquemas de datos y errores ya resueltos. Ac
 
 | Decisión | Motivo |
 |---|---|
-| **Sin build, en tres archivos** (`index.html`, `app.css`, `app.js`; hasta la v1.7 todo en `index.html`) | Despliegue sin build, cero dependencias, máxima portabilidad. |
+| **Sin build, scripts clásicos** (`index.html`, `app.css` y `js/NN-*.js`; hasta la v1.7 todo en `index.html`, hasta la v1.10.0 la lógica en `app.js`) | Despliegue sin build, cero dependencias, máxima portabilidad. |
 | **ES5 + `"use strict"`** | Compatibilidad con navegadores móviles antiguos sin transpilador. |
 | **Reloj absoluto** (`Date.now()`) | Los navegadores móviles congelan `setInterval` al bloquear la pantalla; un contador incremental se desfasa. |
 | **Sin `Blob` al arranque** | Evita fallos en iOS/WebView y cumple la restricción del proyecto; solo se usa al exportar. |
@@ -452,3 +452,25 @@ Registro de mejoras pendientes con impacto técnico o de producto. No borrar ent
   - La hoja de ruta 2.0 documenta las dos vías: con ruptura y sin ruptura.
 - **Registro de progreso endurecido:** copia `_bak` si está dañado, no sobrescribe un registro de versión futura, conserva claves desconocidas y libera la sesión más antigua si falta espacio.
 - **Falsa alarma:** se sospechó que la bitácora estaba desordenada; no lo estaba.
+
+### 2026-12-08 — Separación de `app.js` en `js/` y pruebas en el repositorio (v1.10.1)
+
+- **Por qué:** varios agentes de código trabajan en el proyecto, no solo uno. Un archivo de 5334 líneas obligaba a leerlo entero o a depender de búsquedas. Plan y resultado en `docs/spects/2026-12-08-separar-app-js.md`.
+- **Cómo:** corte mecánico por los banners, sin envoltorio `DOMContentLoaded`: 21 scripts clásicos que comparten el ámbito global. Se movieron bloques de funciones solo **hacia archivos anteriores**, para que cada archivo contenga lo que dice su nombre.
+- **Trampas evitadas** (la revisión Goldfish previa las encontró):
+  - `app.js:4673` registraba `closeIosInstallModal`, declarada después del arranque. Separado, habría sido un `ReferenceError` que corta el resto de los listeners **sin detener la app**: agua, exportar y editar sesión quedaban muertos en silencio.
+  - Entre dos scripts, el navegador procesa toques: uno antes del arranque llamaba a `saveState()` con el `state` por defecto y borraba la sesión guardada. Ahora `<html class="booting">` y `stateLoaded` lo impiden.
+  - La variable `histEditRefills` chocaba, al volverse global, con el `id` del mismo nombre: se renombró a `histEditRefillCount`.
+- **Pruebas:** `tests/` en Node puro. `tests/cargar.js` ejecuta los scripts en un contexto `vm` con un DOM comodín, uno por uno, y quita solo la sección del arranque. Funciona igual con la v1.10.0 y con `js/`. Las 81 comprobaciones de antes pasan igual.
+- **Auditoría final:** si el arranque falla, la página no debe quedar sin toques (se perdería Forzar actualización): `booting` se quita en un `finally`.
+- **Guardarraíl local:** un hook bloquea los comandos de shell que contienen el texto `process.env` (lo confunde con un archivo `.env`). Por eso la zona horaria de las pruebas se fija en `tests/ejecutar.js` y no dentro de cada prueba.
+
+### 2026-12-08 — Google Play sin fecha
+
+- **Aclaración del usuario:** publicar en Google Play es deseable, pero sin fecha. Primero debe crear la cuenta de desarrollador de Google Play (pago único). El plan sigue en `docs/spects/2026-12-08-playstore-twa.md`.
+
+### 2026-12-08 — Idiomas español e inglés: sin fecha
+
+- **Pedido del usuario:** poder usar la app en español e inglés "en algún momento". Plan en `docs/spects/2026-12-08-i18n-es-en.md`.
+- **Lo que no debe romperse:** los nombres de nivel guardados ("Nivel 3"), las claves y el formato de exportación siguen en español en los dos idiomas; solo se traduce al mostrar.
+
