@@ -1503,17 +1503,20 @@ input[type="checkbox"]:checked + .switch-box::after {
   cursor: not-allowed;
 }
 
+/* Importar: acción secundaria, separada de las tarjetas del historial. */
 .import-row {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+  margin-bottom: 14px;
 }
 
 .import-row .btn-sec {
   flex-direction: row;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
   font-size: 0.78rem;
+  border-style: dashed;
 }
 
 .import-msg {
