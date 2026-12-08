@@ -576,7 +576,7 @@ document.addEventListener("DOMContentLoaded", function () {
   var STEP_THRESHOLD = 1.1;      // m/s² sobre la media lenta para contar un pico
   var STEP_MIN_INTERVAL_MS = 280; // máx. ~214 pasos/min: descarta rebotes del mismo paso
   var STEP_CADENCE_WINDOW_MS = 30000;
-  var stepDet = { listening: false, sinceTs: 0, lpf: null, avg: null, above: false, lastStepTs: 0, recent: [], gotEvent: false, pending: false, denied: false };
+  var stepDet = { listening: false, sinceTs: 0, lpf: null, avg: null, above: false, lastStepTs: 0, recent: [], gotEvent: false, pending: false, denied: false, asked: false };
 
   function countStep(now) {
     state.steps = (state.steps || 0) + 1;
@@ -646,6 +646,7 @@ document.addEventListener("DOMContentLoaded", function () {
     try {
       if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
         stepDet.pending = true;
+        stepDet.asked = true;
         DeviceMotionEvent.requestPermission().then(function (res) {
           stepDet.pending = false;
           stepDet.denied = res !== "granted";
@@ -683,7 +684,7 @@ document.addEventListener("DOMContentLoaded", function () {
     try { iosNeedsTap = typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function"; } catch (e) {}
     if (!("DeviceMotionEvent" in window) || noSensor) {
       var why = stepDet.denied ? "sin permiso de movimiento"
-        : (iosNeedsTap ? "pausa y reanuda para activarlos" : "sin sensor de movimiento");
+        : (iosNeedsTap && !stepDet.asked ? "pausa y reanuda para activarlos" : "sin sensor de movimiento");
       text = "Pasos: " + (state.steps > 0 ? formatSteps(state.steps) + " · " : "") + why;
     } else {
       var cad = state.status === "running" ? currentCadence() : null;
