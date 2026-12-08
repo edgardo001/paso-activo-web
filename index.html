@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="booting">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
@@ -869,7 +869,30 @@
     </div>
   </div>
 
-  <script src="./app.js"></script>
+  <!-- Código de la app: scripts clásicos en orden, sin defer ni async, y nada de
+       markup después (AGENTS.md §4, regla de carga). Mantener igual que
+       APP_CODE_FILES (js/01-datos.js) y PRECACHE (sw.js). -->
+  <script src="./js/01-datos.js"></script>
+  <script src="./js/02-dom.js"></script>
+  <script src="./js/03-dispositivo.js"></script>
+  <script src="./js/04-pasos.js"></script>
+  <script src="./js/05-voz.js"></script>
+  <script src="./js/06-plan.js"></script>
+  <script src="./js/07-gps.js"></script>
+  <script src="./js/08-almacen.js"></script>
+  <script src="./js/09-calorias.js"></script>
+  <script src="./js/10-analisis.js"></script>
+  <script src="./js/11-analytics.js"></script>
+  <script src="./js/12-progreso.js"></script>
+  <script src="./js/13-progreso-ui.js"></script>
+  <script src="./js/14-render.js"></script>
+  <script src="./js/15-edicion.js"></script>
+  <script src="./js/16-exportar.js"></script>
+  <script src="./js/17-importar.js"></script>
+  <script src="./js/18-modales.js"></script>
+  <script src="./js/19-eventos.js"></script>
+  <script src="./js/20-arranque.js"></script>
+  <script src="./js/21-pwa.js"></script>
 </body>
 </html>
 

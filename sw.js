@@ -2,10 +2,12 @@
    PasoActivo — Service Worker
    ----------------------------------------------------------------------------
    Estrategia:
-     - Navegaciones, HTML y el código de la app (app.js, app.css)
+     - Navegaciones, HTML y el código de la app (app.css y js/*.js)
                             -> network-first (con fallback a caché offline).
        Nunca "congela" la app en una versión vieja cuando hay conexión, y el
-       HTML nuevo nunca se mezcla con un app.js o app.css viejo de la caché.
+       HTML nuevo nunca se mezcla con código viejo de la caché.
+       PRECACHE debe listar los mismos js/*.js que index.html y que
+       APP_CODE_FILES (js/01-datos.js), en el mismo orden.
      - Resto de estáticos   -> cache-first (iconos, manifest).
 
    Sube CACHE_VERSION al publicar cambios para invalidar la caché anterior.
@@ -17,7 +19,27 @@ var PRECACHE = [
   "./",
   "./index.html",
   "./app.css",
-  "./app.js",
+  "./js/01-datos.js",
+  "./js/02-dom.js",
+  "./js/03-dispositivo.js",
+  "./js/04-pasos.js",
+  "./js/05-voz.js",
+  "./js/06-plan.js",
+  "./js/07-gps.js",
+  "./js/08-almacen.js",
+  "./js/09-calorias.js",
+  "./js/10-analisis.js",
+  "./js/11-analytics.js",
+  "./js/12-progreso.js",
+  "./js/13-progreso-ui.js",
+  "./js/14-render.js",
+  "./js/15-edicion.js",
+  "./js/16-exportar.js",
+  "./js/17-importar.js",
+  "./js/18-modales.js",
+  "./js/19-eventos.js",
+  "./js/20-arranque.js",
+  "./js/21-pwa.js",
   "./manifest.json",
   "./icon.svg",
   "./icon-192.png",
@@ -80,7 +102,7 @@ self.addEventListener("fetch", function (event) {
   var acceptsHtml = (request.headers.get("accept") || "").indexOf("text/html") !== -1;
 
   // El código de la app viaja junto con el HTML: mismo trato (network-first).
-  var isAppCode = /\/app\.(js|css)$/.test(url.pathname);
+  var isAppCode = /\/(app\.(js|css)|js\/[^/]+\.js)$/.test(url.pathname);
 
   if (request.mode === "navigate" || acceptsHtml || isAppCode) {
     event.respondWith(
@@ -136,7 +158,3 @@ self.addEventListener("fetch", function (event) {
     })
   );
 });
-
-
-
-

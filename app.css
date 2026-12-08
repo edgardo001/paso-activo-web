@@ -2,6 +2,10 @@
    PasoActivo — estilos (antes en <style> dentro de index.html)
    ========================================================================== */
 
+/* Mientras cargan los scripts (index.html empieza con class="booting"), la página
+   no acepta toques: 20-arranque.js quita la clase al terminar el arranque. */
+.booting body { pointer-events: none; }
+
 /* ==========================================================================
    1. DESIGN TOKENS (DARK DEFAULT & LIGHT THEME)
    ========================================================================== */
