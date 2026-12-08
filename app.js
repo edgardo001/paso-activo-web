@@ -11,7 +11,7 @@ document.addEventListener("DOMContentLoaded", function () {
   var WELCOME_KEY = "pasoactivo_v2_welcome_seen";
 
   // Sincronizar con el archivo VERSION al publicar (ver AGENTS.md §10).
-  var APP_VERSION = "1.9.0";
+  var APP_VERSION = "1.10.0";
 
   var PRESETS = {
     lvl1: { name: "Nivel 1", runMin: 1, walkMin: 2, rounds: 5 },

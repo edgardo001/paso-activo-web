@@ -6,6 +6,34 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-08
+
+### Añadido
+
+- **Progresión de niveles con insignias:**
+  - Los niveles actuales pasan a ser la etapa **Principiante**. Se agrega la etapa **Intermedio**: 12 min × 2 y 15 min × 2, y luego 20, 25, 30 y 35 min de trote continuo.
+  - Un nivel se supera (insignia de bronce) con 3 sesiones válidas en días distintos, a lo largo de al menos 5 días (Intermedio: 4 sesiones y 10 días). Plata y oro piden el doble y el triple.
+  - Una sesión es válida con al menos el 90 % del trote y sin marcarla como "Muy duro". Superar un nivel supera los anteriores.
+  - El selector de niveles muestra cada etapa con su avance, insignias y la marca "Sugerido" en el siguiente nivel recomendado. Las insignias se guardan aparte del historial, así que no se pierden al pasar de 60 sesiones, y viajan en la exportación y la importación.
+- **"¿Cómo te sentiste?" al terminar:** Fácil, Justo o Muy duro. Luego muestra si la sesión cuenta, cuánto falta y la insignia ganada. La sensación se puede cambiar después con **Editar sesión**, y la tarjeta y el CSV la muestran.
+- **Sesiones cerradas al reabrir:** si la app cierra sola una sesión más de 15 minutos después del final del plan, o si no estuvo abierta durante más del 10 % del trote, pregunta si la hiciste completa. Hasta que lo confirmes con la casilla "Sí, la hice completa", no cuenta para subir de nivel.
+- **Exportación para IA:** incluye `progreso` (etapa, nivel sugerido e insignias), `sensacion`, `cerrada_al_reabrir` y `cierre_tardio_min`. El prompt pide no recomendar subir de nivel después de una sesión "muy duro". `version_esquema` pasa a 3.
+- **Anillos de progreso alrededor del reloj:** el exterior muestra lo que falta de la sesión completa y el interior lo que falta de la fase, con el color de la fase. Ambos se van vaciando. Su tamaño se ajusta al alto de la pantalla (170 px a 360×640 y hasta 290 px en pantallas altas), sin scroll.
+
+### Cambiado
+
+- En planes de una sola ronda, la pantalla dice "Trote continuo" en vez de "Ronda 1 de 1" y la voz ya no anuncia la ronda. Al terminar, la pantalla dice "Sesión finalizada".
+- El botón de la tarjeta del historial pasa a llamarse "Editar sesión".
+
+### Eliminado
+
+- La barra de progreso lineal del escenario: el anillo exterior muestra lo mismo.
+
+### Corregido
+
+- Contador de pasos: en Chrome de escritorio ya no dice "pausa y reanuda para activarlos" después de haber pedido el permiso; ahora dice "sin sensor de movimiento".
+- **Botón Importar registros:** ahora queda separado de las tarjetas del historial (antes estaba a 0 px) y tiene borde punteado para distinguirlo de las exportaciones. El icono cambia a una flecha que entra en una caja: el anterior era el de "subir" o "compartir" y, junto a las descargas, se leía al revés.
+
 ## [1.9.0] - 2026-12-08
 
 ### Añadido

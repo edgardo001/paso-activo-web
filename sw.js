@@ -11,7 +11,7 @@
    Sube CACHE_VERSION al publicar cambios para invalidar la caché anterior.
    ========================================================================== */
 
-var CACHE_VERSION = "pasoactivo-v1.9.0";
+var CACHE_VERSION = "pasoactivo-v1.10.0";
 
 var PRECACHE = [
   "./",
