@@ -301,7 +301,7 @@ Términos:
 - **Fin teórico:** inicio + duración del plan + pausas. Es la hora a la que el plan debía terminar.
 - **Trote no observado:** `state.lastAliveTs` guarda el último instante en que la app estuvo activa (se persiste cada 15 s mientras corre). Si al autocerrar hace más de 90 s de ese instante, el trote del plan posterior no lo vio nadie. Si supera el 10 % del trote planificado, la sesión queda como `cerradaAlReabrir`. Puede marcar por error una sesión real si el navegador congeló la pestaña: por eso el modal permite confirmarla.
 - **`faltanDias`:** solo aplica cuando el nivel ya tiene N días pero no el lapso mínimo. Es cuántos días faltan para que una sesión válida complete el lapso. En 0, la interfaz dice "una sesión más": esperar sin entrenar no da la insignia.
-- **Recarga con el modal pendiente:** `state.feelingPendingId` y `state.feelingMedalBefore` persisten. Si la sesión terminó hace menos de 12 h, el modal se reabre y anuncia la insignia igual.
+- **Recarga con el modal pendiente:** `state.feelingPendingId`, `feelingMedalBefore`, `feelingHadDayBefore` y `feelingStageDoneBefore` persisten (se capturan antes de sincronizar el registro, para no decir "ya entrenaste hoy" en falso). Si la sesión terminó hace menos de 12 h, el modal se reabre y anuncia la insignia igual.
 
 ```mermaid
 sequenceDiagram
