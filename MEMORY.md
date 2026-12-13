@@ -474,3 +474,8 @@ Registro de mejoras pendientes con impacto técnico o de producto. No borrar ent
 - **Pedido del usuario:** poder usar la app en español e inglés "en algún momento". Plan en `docs/spects/2026-12-08-i18n-es-en.md`.
 - **Lo que no debe romperse:** los nombres de nivel guardados ("Nivel 3"), las claves y el formato de exportación siguen en español en los dos idiomas; solo se traduce al mostrar.
 
+
+### 2026-12-12 — Aviso de media ruta y resultado de sesión (v1.10.2)
+
+- **Audio:** dos `speak()` seguidos se cancelan. Si el giro de ida y vuelta coincide con un cambio de fase, `render()` dice ambos en una sola locución (`TURN_ANNOUNCEMENT`). `speak(text,{queue:true})` no cancela una locución reciente; `playTone` con frecuencia 0 es silencio.
+- **Progresión:** `onSessionSaved` sincronizaba el registro antes de capturar el estado, así que "mismo día" y "etapa completada" se calculaban con datos ya contaminados. Ahora se guardan `hadDayBefore` y `stageDoneBefore` (también en `state.feelingHadDayBefore/feelingStageDoneBefore`) antes de sincronizar.

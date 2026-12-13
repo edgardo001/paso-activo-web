@@ -146,7 +146,12 @@ function render() {
   var segRemaining = Math.max(0, seg.endSec - elapsed);
 
   if (state.status === "running") {
-    if (state.lastSegmentIndex !== info.index) {
+    var phaseChanged = state.lastSegmentIndex !== info.index;
+    var halfSec = Math.floor(totalDurationSec / 2);
+    var turnNow = state.roundTrip && !state.turnAnnounced && elapsed >= halfSec && elapsed < totalDurationSec;
+    var phaseTone = null;
+    var phaseVib = null;
+    if (phaseChanged) {
       var prevSegIdx = state.lastSegmentIndex;
       // Si el navegador suspendió la pestaña, pueden haberse cruzado varias
       // fases. Registrar las intermedias evita perder hitos y distancia.
@@ -157,21 +162,30 @@ function render() {
       }
       state.lastSegmentIndex = info.index;
       recordWaypoint("CAMBIO_FASE", seg, elapsed);
-      var toneSeq = seg.type === "run" ? [660, 880, 1046.5] : (seg.type === "cooldown" ? [587.33, 440, 349.23] : [520, 440]);
-      playTone(toneSeq, 0.14);
-      vibrate(seg.type === "run" ? [220, 90, 220] : (seg.type === "walk" ? [350] : [180, 80, 180]));
-      speak(phaseAnnouncement(seg));
+      phaseTone = seg.type === "run" ? [660, 880, 1046.5] : (seg.type === "cooldown" ? [587.33, 440, 349.23] : [520, 440]);
+      phaseVib = seg.type === "run" ? [220, 90, 220] : (seg.type === "walk" ? [350] : [180, 80, 180]);
       if (el.planModal.classList.contains("open")) renderPlanGuide();
       updateMediaSession(seg.label + (isRoundPhase(seg) ? " (" + seg.round + "/" + seg.totalRounds + ")" : ""), "PasoActivo");
     }
-
-    var halfSec = Math.floor(totalDurationSec / 2);
-    if (state.roundTrip && !state.turnAnnounced && elapsed >= halfSec && elapsed < totalDurationSec) {
+    if (turnNow) {
       state.turnAnnounced = true;
       recordWaypoint("PUNTO_RETORNO", seg, elapsed);
-      playTone([440, 554.37, 659.25, 880], 0.14);
-      vibrate([160, 90, 160, 90, 220]);
-      speak("Mitad del camino. Date la vuelta hacia casa.");
+    }
+    // Si coinciden, una sola locución: dos speak() seguidos se anulan y se perdía
+    // la indicación de la fase (p. ej. no se oía que había que volver a trotar).
+    if (phaseChanged && turnNow) {
+      playTone(TURN_TONE.concat([0], phaseTone), 0.14);
+      vibrate(TURN_VIB.concat([200], phaseVib));
+      speak(TURN_ANNOUNCEMENT + " " + phaseAnnouncement(seg));
+    } else if (phaseChanged) {
+      playTone(phaseTone, 0.14);
+      vibrate(phaseVib);
+      speak(phaseAnnouncement(seg));
+    } else if (turnNow) {
+      playTone(TURN_TONE, 0.14);
+      vibrate(TURN_VIB);
+      // queue: no corta la indicación de fase recién dada (ver speak).
+      speak(TURN_ANNOUNCEMENT, { queue: true });
     }
 
     if (elapsed !== state.lastAnnouncedSec && segRemaining <= 3 && segRemaining > 0) {
@@ -379,9 +393,14 @@ function jumpSegment(delta) {
   // fromSec = posición antes del salto: permite no contar como ejercicio el tramo saltado.
   recordWaypoint(delta > 0 ? "SALTAR_SIGUIENTE" : "VOLVER_ANTERIOR", segments[targetIdx], targetSec, { fromSec: elapsed });
   saveState();
+  var turnBefore = state.turnAnnounced;
   render();
   // El salto fija lastSegmentIndex, así que render() no anuncia la fase: se dice aquí.
-  if (state.status === "running") speak(phaseAnnouncement(segments[targetIdx]));
+  if (state.status === "running") {
+    // Si render() acaba de marcar la media ruta, se une al aviso de fase (un speak cancela al otro).
+    var turnMsg = !turnBefore && state.turnAnnounced ? TURN_ANNOUNCEMENT + " " : "";
+    speak(turnMsg + phaseAnnouncement(segments[targetIdx]));
+  }
   if (el.planModal.classList.contains("open")) renderPlanGuide();
 }
 

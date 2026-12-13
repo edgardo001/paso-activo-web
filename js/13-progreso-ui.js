@@ -112,19 +112,36 @@ var finishCtx = null; // { id, key, medalBefore } de la sesión recién guardada
 var finishOverlayPressed = false;
 
 // Punto único tras guardar una sesión (Terminar o autocierre al acabar el plan).
+function isStageLevelDone(p, k) { return !!(p.levels[k].insignia || p.levels[k].superadoPorSuperior); }
+
+function clearPendingFeeling() {
+  state.feelingPendingId = null;
+  state.feelingMedalBefore = null;
+  state.feelingHadDayBefore = null;
+  state.feelingStageDoneBefore = null;
+}
+
 function onSessionSaved(id) {
   if (id === null || id === undefined) return;
-  var before = getProgress();
+  var regBefore = loadProgress();
+  var before = computeProgress(regBefore, Date.now());
   var entry = null;
   var hist = getHistory();
   var idx = findHistoryIndex(hist, id);
   if (idx >= 0) entry = hist[idx];
   var key = entry ? presetKeyOfEntry(entry) : null;
-  finishCtx = { id: id, key: key, medalBefore: key ? before.levels[key].insignia : null };
+  var hadDay = !!(key && entry && regBefore.niveles && regBefore.niveles[key] &&
+    Object.prototype.hasOwnProperty.call(regBefore.niveles[key], sessionDayKey(entry)));
+  var stDone = false;
+  if (key) stDone = stageOfLevel(key).levels.every(function (k) { return isStageLevelDone(before, k); });
+  finishCtx = { id: id, key: key, medalBefore: key ? before.levels[key].insignia : null,
+    hadDayBefore: hadDay, stageDoneBefore: stDone };
   syncProgressFromHistory();
   renderPresetGrid();
   state.feelingPendingId = id;
   state.feelingMedalBefore = finishCtx.medalBefore;
+  state.feelingHadDayBefore = hadDay;
+  state.feelingStageDoneBefore = stDone;
   saveState();
   scheduleFinishModal(2500);
 }
@@ -164,7 +181,8 @@ function openFinishModal() {
   // Tras una recarga, finishCtx se perdió: se reconstruye con lo guardado en state.
   if (!finishCtx || String(finishCtx.id) !== String(h.id)) {
     var mb = state.feelingMedalBefore;
-    finishCtx = { id: h.id, key: presetKeyOfEntry(h), medalBefore: MEDAL_NAMES[mb] ? mb : null };
+    finishCtx = { id: h.id, key: presetKeyOfEntry(h), medalBefore: MEDAL_NAMES[mb] ? mb : null,
+      hadDayBefore: state.feelingHadDayBefore === true, stageDoneBefore: state.feelingStageDoneBefore === true };
   }
   el.finishAskView.hidden = false;
   el.finishResultView.hidden = true;
@@ -188,8 +206,7 @@ function closeFinishModal() {
   finishShowOnVisible = false;
   el.finishModal.classList.remove("open");
   if (state.feelingPendingId !== null) {
-    state.feelingPendingId = null;
-    state.feelingMedalBefore = null;
+    clearPendingFeeling();
     saveState();
   }
 }
@@ -203,22 +220,25 @@ function answerFeeling(feel) {
     return;
   }
   var h = hist[idx];
-  var prevProg = getProgress();
+  if (!finishCtx || String(finishCtx.id) !== String(h.id)) {
+    var mb = state.feelingMedalBefore;
+    finishCtx = { id: h.id, key: presetKeyOfEntry(h), medalBefore: MEDAL_NAMES[mb] ? mb : null,
+      hadDayBefore: state.feelingHadDayBefore === true, stageDoneBefore: state.feelingStageDoneBefore === true };
+  }
   if (isFeel(feel)) h.sensacion = feel;
   // La casilla "Sí, la hice completa" basta para confirmar, aunque se omita la sensación.
   if (h.cerradaAlReabrir && el.chkFinishCompleted.checked) delete h.cerradaAlReabrir;
   setHistory(hist);
-  state.feelingPendingId = null;
-  state.feelingMedalBefore = null;
+  clearPendingFeeling();
   saveState();
   var reg = syncProgressFromHistory();
   renderPresetGrid();
   renderModalData();
-  showFinishResult(h, computeProgress(reg, Date.now()), prevProg);
+  showFinishResult(h, computeProgress(reg, Date.now()));
 }
 
-// prevProg: progreso antes de responder (para no anunciar un día o una etapa que ya estaban).
-function showFinishResult(h, prog, prevProg) {
+// El contexto (finishCtx) se captura en onSessionSaved, antes de sincronizar el registro.
+function showFinishResult(h, prog) {
   var v = sessionValidity(h);
   var key = v.key;
   var result = "";
@@ -246,17 +266,22 @@ function showFinishResult(h, prog, prevProg) {
     var nm = PRESETS[key].name;
     var before = finishCtx && String(finishCtx.id) === String(h.id) ? finishCtx.medalBefore : undefined;
     var gained = lv.insignia && before !== undefined && lv.insignia !== before;
-    var prevLv = prevProg && prevProg.levels[key];
-    var sameDay = !gained && prevLv && prevLv.dias === lv.dias && lv.dias > 0;
+    var ctxOk = finishCtx && String(finishCtx.id) === String(h.id);
+    var sameDay = !gained && ctxOk && finishCtx.hadDayBefore === true;
     if (lv.insignia) el.finishMedal.appendChild(medalIcon(lv.insignia));
     if (gained && lv.insignia === "bronce") {
       result = nm + " superado: insignia de bronce.";
     } else if (gained) {
       result = "Insignia de " + MEDAL_NAMES[lv.insignia] + " en el " + nm + ".";
     } else if (sameDay) {
-      result = "Sesión válida para el " + nm + ", pero ya habías entrenado este nivel hoy: cuenta un día por nivel.";
+      result = "Sesión válida para el " + nm + ", pero ya habías entrenado este nivel " +
+        (sessionDayKey(h) === toDateInputValue(Date.now()) ? "hoy" : "ese día") + ": cuenta un día por nivel.";
     } else if (lv.insignia) {
       result = "Sesión válida para el " + nm + ". Llevas " + lv.dias + " días con este nivel.";
+      if (lv.insignia !== "oro") {
+        var nm2 = lv.insignia === "bronce" ? "plata" : "oro";
+        next = "Con " + (lv.requeridas * (nm2 === "plata" ? 2 : 3)) + " días llegas a la insignia de " + nm2 + ".";
+      }
     } else if (lv.dias >= lv.requeridas) {
       result = "Sesión válida para el " + nm + ": " + lv.dias + " de " + lv.requeridas + ".";
       next = lv.faltanDias > 0
@@ -273,10 +298,9 @@ function showFinishResult(h, prog, prevProg) {
       }
       if (lv.insignia === "bronce") {
         var st = stageOfLevel(key);
-        var isDone = function (p, k) { return !!(p.levels[k].insignia || p.levels[k].superadoPorSuperior); };
-        var stageDone = st.levels.every(function (k) { return isDone(prog, k); });
+        var stageDone = st.levels.every(function (k) { return isStageLevelDone(prog, k); });
         // Solo se anuncia si la etapa se completa con esta sesión.
-        if (stageDone && prevProg && st.levels.every(function (k) { return isDone(prevProg, k); })) stageDone = false;
+        if (stageDone && ctxOk && finishCtx.stageDoneBefore === true) stageDone = false;
         if (prog.completo) next = "Completaste todas las etapas. Sigue con cualquier nivel o con A medida.";
         else if (stageDone) next = "Etapa " + st.name + " completada. Siguiente nivel sugerido: " + PRESETS[prog.sugerido].name + ".";
         else if (prog.sugerido) next = "Siguiente nivel sugerido: " + PRESETS[prog.sugerido].name + ".";
@@ -308,8 +332,7 @@ function cancelPendingFinishModal() {
   finishShowOnVisible = false;
   if (el.finishModal.classList.contains("open")) el.finishModal.classList.remove("open");
   if (state.feelingPendingId !== null) {
-    state.feelingPendingId = null;
-    state.feelingMedalBefore = null;
+    clearPendingFeeling();
     saveState();
   }
 }

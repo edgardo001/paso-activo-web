@@ -41,7 +41,7 @@ var APP_CODE_FILES = [
 ];
 
 // Sincronizar con el archivo VERSION al publicar (ver AGENTS.md §10).
-var APP_VERSION = "1.10.1";
+var APP_VERSION = "1.10.2";
 
 var PRESETS = {
   lvl1: { name: "Nivel 1", runMin: 1, walkMin: 2, rounds: 5 },
@@ -161,6 +161,11 @@ var VOICE_TIP_AT_SEC = 40;
 var VOICE_TIP_WINDOW_SEC = 5;
 var VOICE_TIP_MIN_REMAINING_SEC = 15;
 
+// Aviso de media ruta (modo Ida y Vuelta).
+var TURN_ANNOUNCEMENT = "Mitad del camino. Date la vuelta hacia casa.";
+var TURN_TONE = [440, 554.37, 659.25, 880];
+var TURN_VIB = [160, 90, 160, 90, 220];
+
 var SVG_SUN = '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
 var SVG_MOON = '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
 var SVG_PENCIL_SM = '<svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>';
@@ -207,6 +212,8 @@ var state = {
   finishedSessionId: null, // id de la entrada de historial de la última sesión terminada
   feelingPendingId: null,  // sesión guardada que aún no responde "¿Cómo te sentiste?"
   feelingMedalBefore: null, // insignia de ese nivel antes de la sesión (para anunciarla tras recargar)
+  feelingHadDayBefore: null, // ¿ese día ya contaba para el nivel ANTES de esta sesión? (null = desconocido)
+  feelingStageDoneBefore: null, // ¿la etapa ya estaba completa antes de esta sesión?
   lastAliveTs: null,       // último instante en que la app estuvo activa durante la sesión
   analyticsConsent: false, // estadísticas de uso (GA4): solo si la persona lo activa
   waypoints: []

@@ -36,6 +36,7 @@ function playTone(freqs, durationSec) {
       var now = ctx.currentTime;
       toneUntilTs = Date.now() + Math.ceil(freqs.length * (durationSec + 0.045) * 1000);
       freqs.forEach(function (f, idx) {
+        if (!f) return; // 0 = silencio entre dos secuencias
         var osc = ctx.createOscillator();
         var gain = ctx.createGain();
         var start = now + idx * (durationSec + 0.045);
@@ -124,7 +125,7 @@ function triggerConfetti() {
   } catch (e) {}
 }
 
-function speak(text) {
+function speak(text, opts) {
   if (!state.sound) return;
   try {
     // Los navegadores móviles bloquean speechSynthesis con pantalla bloqueada/segundo plano;
@@ -134,7 +135,9 @@ function speak(text) {
     // cancel() + speak() en el mismo tick hace que algunos móviles se
     // traguen la locución. Se cancela solo si hay audio pendiente y se
     // deja pasar un instante antes de hablar.
-    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+    // opts.queue: si hubo otra locución hace menos de 8 s no se corta: se encola detrás.
+    var keepRecent = !!(opts && opts.queue) && Date.now() - lastSpeakRequestTs < 8000;
+    if (!keepRecent && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
       window.speechSynthesis.cancel();
     }
     clearTimeout(speakTimer);

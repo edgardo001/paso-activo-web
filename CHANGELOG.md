@@ -6,6 +6,14 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+## [1.10.2] - 2026-12-12
+
+### Corregido
+
+- Ida y vuelta: el aviso de media ruta ya no tapa el cambio de fase. Si coinciden, se dicen en una sola locución (y un solo tono).
+- Resultado de la sesión: ya no dice "ya habías entrenado este nivel hoy" en la primera sesión del día. Ahora muestra "Llevas N días" y cuántos días faltan para la siguiente insignia.
+- El anuncio de etapa completada ya no se suprimía por error.
+
 ## [1.10.1] - 2026-12-08
 
 ### Cambiado
