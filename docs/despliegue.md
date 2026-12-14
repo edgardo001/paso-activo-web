@@ -128,7 +128,8 @@ El envoltorio Android vive en el repositorio privado hermano `edgardo001/paso-ac
    - `https://pasoactivo.edgardovasquez.cl/privacidad`
    - `https://pasoactivo.edgardovasquez.cl/.well-known/assetlinks.json` (con `Content-Type: application/json`)
 2. **Llave definitiva de subida y Google Play App Signing:** la primera generación de `paso-activo-android` usó una llave temporal. Antes de subir a Play Console, genera una llave definitiva fuera de Git (ver `paso-activo-android/README.md`) y añade tanto su SHA-256 como la SHA-256 de **Play App Signing** (Play Console → Integridad de la app) a `sha256_cert_fingerprints` en [`.well-known/assetlinks.json`](../.well-known/assetlinks.json).
-3. **Actualizaciones:** cada `git push` a `main` en `paso-activo-web` actualiza la app TWA automáticamente vía web/Service Worker; solo hace falta recompilar y subir un `.aab` nuevo en `paso-activo-android` si cambian icono, nombre, colores, permisos o `targetSdkVersion`.
+3. **Compilación y descarga en GitHub Actions:** `edgardo001/paso-activo-android` compila automáticamente `.apk` y `.aab` en GitHub Actions (descargables desde **Actions → Artifacts** o **Releases**), usando los Secrets del repositorio para firmar los builds de producción.
+4. **Actualizaciones:** cada `git push` a `main` en `paso-activo-web` actualiza la app TWA automáticamente vía web/Service Worker; solo hace falta recompilar y subir un `.aab` nuevo en `paso-activo-android` si cambian icono, nombre, colores, permisos o `targetSdkVersion`.
 
 ## 9. Referencia
 
