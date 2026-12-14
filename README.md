@@ -82,6 +82,7 @@ Todos incluyen 5 min de calentamiento y 5 min de enfriamiento (omitibles). El mo
 ```
 .
 ├── index.html            # Markup de la app
+├── privacidad.html       # Política de privacidad estática
 ├── app.css               # Estilos
 ├── js/                   # Lógica de la app: 21 scripts numerados en orden de carga
 │   ├── 01-datos.js       #   niveles, consejos y estado por defecto
@@ -209,6 +210,7 @@ Las cabeceras de `_headers` se aplican solas al desplegar.
   - Al desactivarlas se detiene el envío y se borran las cookies `_ga`.
 - Las coordenadas GPS solo se guardan en `localStorage` del propio dispositivo.
 - Al borrar los datos del sitio desaparece todo el historial.
+- Detalle completo en [privacidad.html](privacidad.html) (también accesible desde **Ajustes**).
 
 ---
 

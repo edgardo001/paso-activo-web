@@ -48,13 +48,64 @@ function leer(rel) { return fs.readFileSync(path.join(RAIZ, rel), "utf8"); }
     if (pre.join() !== scripts.join()) errores.push("PRECACHE (sw.js) no coincide con los <script> de index.html");
   }
 
+  // Privacidad, manifiesto, precache y cabeceras TWA Fase 1.
+  if (!fs.existsSync(path.join(RAIZ, "privacidad.html"))) {
+    errores.push("falta privacidad.html");
+  } else {
+    var priv = leer("privacidad.html");
+    if (/[\uD800-\uDFFF\u2600-\u27BF]/.test(priv)) errores.push("privacidad.html contiene emojis");
+    if (/<[a-z][^>]*\son[a-z]+\s*=/i.test(priv)) errores.push("privacidad.html contiene atributos inline on*=");
+    if (/<(?:script|link|img)[^>]*\b(?:src|href)\s*=\s*["'](?:https?:)?\/\//i.test(priv) ||
+        /<script[^>]*\bsrc\s*=/i.test(priv) ||
+        /googletagmanager\.com|fonts\.googleapis|fonts\.gstatic/i.test(priv)) {
+      errores.push("privacidad.html contiene recursos o scripts externos");
+    }
+    if (/app\.css/i.test(priv)) errores.push("privacidad.html no debe enlazar app.css");
+    if (/\bBlob\b|createObjectURL/i.test(priv)) errores.push("privacidad.html no debe usar Blob");
+    if (/user-scalable\s*=\s*no|maximum-scale/i.test(priv)) errores.push("privacidad.html no debe bloquear el zoom");
+    if (html.indexOf('href="./privacidad.html"') === -1) errores.push("index.html no enlaza ./privacidad.html");
+  }
+
+  try {
+    var man = JSON.parse(leer("manifest.json"));
+    if (man.id !== "./") errores.push("manifest.json: falta id === \"./\"");
+    if (man.start_url !== "./") errores.push("manifest.json: start_url debe ser \"./\"");
+    if (man.scope !== "./") errores.push("manifest.json: scope debe ser \"./\"");
+    if (man.display !== "standalone") errores.push("manifest.json: display debe ser \"standalone\"");
+    var icons = Array.isArray(man.icons) ? man.icons : [];
+    var has192 = false, has512Any = false, has512Mask = false;
+    icons.forEach(function (ic) {
+      var relIcon = String((ic && ic.src) || "").replace(/^\.\//, "");
+      if (!relIcon || !fs.existsSync(path.join(RAIZ, relIcon))) {
+        errores.push("manifest.json: icono no encontrado (" + (ic && ic.src) + ")");
+      }
+      var purp = String((ic && ic.purpose) || "any");
+      if (ic && ic.sizes === "192x192" && purp.indexOf("any") !== -1) has192 = true;
+      if (ic && ic.sizes === "512x512" && purp.indexOf("any") !== -1) has512Any = true;
+      if (ic && ic.sizes === "512x512" && purp.indexOf("maskable") !== -1) has512Mask = true;
+    });
+    if (!has192 || !has512Any || !has512Mask) {
+      errores.push("manifest.json: faltan iconos requeridos (192 any, 512 any, 512 maskable)");
+    }
+  } catch (e) {
+    errores.push("manifest.json inválido: " + e.message);
+  }
+
+  if (!precache || precache[1].indexOf('"./privacidad.html"') === -1) {
+    errores.push("PRECACHE (sw.js) no incluye \"./privacidad.html\"");
+  }
+  var headersTxt = leer("_headers");
+  if (!/^\/privacidad\.html$/m.test(headersTxt) || !/^\/privacidad$/m.test(headersTxt)) {
+    errores.push("_headers debe incluir /privacidad.html y /privacidad");
+  }
+
   if (errores.length) {
     fallidas.push("comprobaciones estáticas");
     console.log("FALLA  comprobaciones estáticas");
     errores.forEach(function (e) { console.log("       FAIL " + e); });
   } else {
-    totalOk += 2;
-    console.log("ok     comprobaciones estáticas (ids del DOM y listas de archivos)");
+    totalOk += 5;
+    console.log("ok     comprobaciones estáticas (ids del DOM, listas de archivos, privacidad, manifest, sw/_headers)");
   }
 })();
 

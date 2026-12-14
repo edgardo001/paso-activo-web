@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" id="metaThemeColor" content="#090d16" />
+  <meta name="description" content="Política de privacidad de PasoActivo: entrenamiento de intervalos 100 % local, sin cuentas ni publicidad, con estadísticas opcionales bajo consentimiento." />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <title>Política de Privacidad — PasoActivo</title>
+  <script>
+    (function () {
+      "use strict";
+      var root = document.documentElement;
+      var meta = document.getElementById("metaThemeColor");
+      var decided = false;
+      var isLight = false;
+      try {
+        var raw = localStorage.getItem("pasoactivo_v2_state");
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.lightTheme === "boolean") {
+            decided = true;
+            isLight = parsed.lightTheme;
+            root.classList.add(isLight ? "theme-light" : "theme-dark");
+          }
+        }
+      } catch (e) {}
+      if (!decided) {
+        try {
+          if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) {
+            isLight = true;
+          }
+        } catch (e) {}
+      }
+      if (meta) meta.setAttribute("content", isLight ? "#f1f5f9" : "#090d16");
+    })();
+  </script>
+  <style>
+    :root {
+      --bg-base: #090d16;
+      --bg-surface: #121826;
+      --border-subtle: rgba(255, 255, 255, 0.1);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #10b981;
+      --link: #38bdf8;
+    }
+
+    :root.theme-light {
+      --bg-base: #f1f5f9;
+      --bg-surface: #ffffff;
+      --border-subtle: rgba(15, 23, 42, 0.12);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --accent: #059669;
+      --link: #0284c7;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root:not(.theme-dark) {
+        --bg-base: #f1f5f9;
+        --bg-surface: #ffffff;
+        --border-subtle: rgba(15, 23, 42, 0.12);
+        --text-main: #0f172a;
+        --text-muted: #475569;
+        --accent: #059669;
+        --link: #0284c7;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+      user-select: text;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      padding:
+        max(16px, env(safe-area-inset-top))
+        max(16px, env(safe-area-inset-right))
+        max(28px, env(safe-area-inset-bottom))
+        max(16px, env(safe-area-inset-left));
+    }
+
+    .page {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .btn-open {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      min-height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-surface);
+      color: var(--text-main);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .btn-open:hover,
+    .btn-open:focus-visible {
+      border-color: var(--accent);
+      outline: none;
+    }
+
+    .svg-icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .session-note {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 20px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    h1 {
+      font-size: clamp(1.45rem, 4vw, 1.9rem);
+      line-height: 1.25;
+      margin-bottom: 6px;
+    }
+
+    .updated {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 22px;
+    }
+
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 18px 16px;
+      margin-bottom: 14px;
+    }
+
+    h2 {
+      font-size: 1.05rem;
+      line-height: 1.35;
+      margin-bottom: 10px;
+      color: var(--text-main);
+    }
+
+    p {
+      font-size: 0.94rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    ul {
+      padding-left: 20px;
+      margin: 6px 0 10px;
+    }
+
+    ul:last-child {
+      margin-bottom: 0;
+    }
+
+    li {
+      font-size: 0.93rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    li:last-child {
+      margin-bottom: 0;
+    }
+
+    strong {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84em;
+      color: var(--text-main);
+      background-color: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      border-radius: 5px;
+      padding: 1px 5px;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    a {
+      color: var(--link);
+      overflow-wrap: anywhere;
+    }
+
+    a:hover,
+    a:focus-visible {
+      text-decoration: underline;
+    }
+
+    .page-footer {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-icon" src="./icon.svg" alt="" width="32" height="32" />
+        <span class="brand-title">PasoActivo — Intervalos &amp; GPS</span>
+      </div>
+      <a class="btn-open" href="./">
+        <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="5 3 19 12 5 21 5 3"></polygon>
+        </svg>
+        <span>Abrir PasoActivo</span>
+      </a>
+    </header>
+
+    <p class="session-note">Si abriste esta página desde Ajustes durante un entrenamiento, cierra esta pestaña para regresar sin interrumpir tu sesión.</p>
+
+    <h1>Política de Privacidad</h1>
+    <p class="updated">Última actualización: 2026-12-14</p>
+
+    <section class="card">
+      <h2>1. Resumen</h2>
+      <p><strong>PasoActivo</strong> es un entrenador de intervalos de running diseñado para funcionar de forma privada y sin conexión. No requiere crear cuentas ni registro, no incluye publicidad y no envía tus entrenamientos a ningún servidor propio.</p>
+    </section>
+
+    <section class="card">
+      <h2>2. Datos guardados localmente en tu dispositivo</h2>
+      <p>Toda tu configuración, el estado de la sesión y el historial se almacenan únicamente en el navegador de tu dispositivo mediante <code>localStorage</code> y almacenamiento de caché:</p>
+      <ul>
+        <li><code>pasoactivo_v2_state</code>: nivel o plan elegido, preferencias de tema, sonido, vibración, peso corporal opcional, estado del cronómetro, hidratación de la sesión actual, pasos estimados e hitos GPS en curso.</li>
+        <li><code>pasoactivo_v2_history</code>: historial local de hasta 60 sesiones finalizadas (fecha, horas de inicio y término, plan, duración, distancia, calorías estimadas, agua bebida, pasos estimados, hitos GPS, sensación y notas).</li>
+        <li><code>pasoactivo_v2_progress</code> y <code>pasoactivo_v2_progress_bak</code>: registro de días válidos e insignias de progreso por nivel, más una copia de respaldo automática si el registro principal llegara a dañarse.</li>
+        <li><code>pasoactivo_v2_welcome_seen</code> y <code>pasoactivo_pwa_install_dismissed</code>: indicadores locales para recordar si ya cerraste la bienvenida o el aviso de instalación PWA.</li>
+        <li><strong>Cache Storage</strong> (<code>pasoactivo-*</code>) y almacenamiento persistente: guardan los archivos de la aplicación para abrirla sin conexión y solicitan <code>navigator.storage.persist()</code> al navegador para reducir el riesgo de borrado automático.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>3. Permisos y capacidades del dispositivo (opcionales)</h2>
+      <p>Cada permiso es opcional y un rechazo nunca detiene el cronómetro:</p>
+      <ul>
+        <li><strong>Ubicación (GPS):</strong> se solicita al fijar GPS o iniciar una sesión para medir distancia, ritmo, hitos y estimar calorías por velocidad. Si la deniegas, la sesión sigue funcionando sin distancia GPS.</li>
+        <li><strong>Sensores de movimiento (acelerómetro):</strong> se usan mientras la sesión está en curso con la pantalla encendida para estimar pasos y cadencia.</li>
+        <li><strong>Pantalla activa, audio y vibración:</strong> se utilizan Wake Lock (mantener pantalla encendida), <code>AudioContext</code>, síntesis de voz (<code>speechSynthesis</code>), audio silencioso vinculado a <code>MediaSession</code> y vibración para guiarte en cada fase.</li>
+        <li><strong>Portapapeles y compartir del sistema:</strong> solo se activan cuando pulsas explícitamente copiar o compartir un resumen.</li>
+      </ul>
+      <p>PasoActivo <strong>no</strong> solicita ni utiliza cámara, micrófono, agenda de contactos, notificaciones push, cuentas de usuario ni redes publicitarias.</p>
+    </section>
+
+    <section class="card">
+      <h2>4. Cuándo salen datos del dispositivo</h2>
+      <p>Tus entrenamientos solo salen de tu teléfono cuando tú realizas una acción directa:</p>
+      <ul>
+        <li><strong>Exportar, copiar y compartir:</strong> al descargar archivos (CSV, JSON, GPX o Historial JSON), copiar un resumen al portapapeles o usar <strong>Compartir</strong> / <strong>Compartir IA</strong>, el contenido generado incluye los datos de las sesiones elegidas (coordenadas GPS si las hay, peso corporal configurado, calorías, agua, pasos, progreso e insignias, sensación y notas) y se entrega únicamente a la aplicación o destino que selecciones.</li>
+        <li><strong>Importar registros:</strong> al importar un archivo <code>.json</code> o <code>.txt</code>, la lectura y fusión con tu historial ocurre íntegramente en tu navegador, sin subir archivos a servidores externos.</li>
+        <li><strong>Enlaces a Google Maps:</strong> en el detalle de cada hito GPS hay un enlace a <code>maps.google.com</code> con la latitud y longitud de ese punto. Solo si tocas ese enlace se envían esas coordenadas a Google Maps bajo la política de privacidad de Google.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>5. Estadísticas de uso anónimas (opcionales — Google Analytics 4)</h2>
+      <p>Las estadísticas están <strong>desactivadas por defecto</strong>. El script externo solo se carga si activas manualmente <strong>Ajustes &gt; Estadísticas de uso anónimas</strong> y tienes conexión a internet.</p>
+      <ul>
+        <li><strong>Proveedor y configuración:</strong> Google LLC (Google Analytics 4, identificador <code>G-HQ7V2L86TR</code>), configurado con <code>allow_google_signals: false</code> y <code>allow_ad_personalization_signals: false</code>.</li>
+        <li><strong>Qué envía PasoActivo:</strong> vistas de página, versión de la aplicación (<code>app_version</code>) y cuatro eventos de uso: <code>entrenamiento_iniciado</code> (nivel), <code>entrenamiento_terminado</code> (nivel, si se completó, minutos activos y método de calorías), <code>compartir_registro</code> (si llevó archivo adjunto) y <code>nivel_superado</code> (nivel e insignia).</li>
+        <li><strong>Qué nunca envía PasoActivo:</strong> coordenadas GPS, peso corporal, hidratación, pasos, notas ni datos que te identifiquen directamente.</li>
+        <li><strong>Datos técnicos de Google:</strong> al activarse, Google procesa cookies (<code>_ga*</code>), un identificador técnico de cliente, el agente de usuario y la dirección IP técnica de la solicitud conforme a su propia <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Política de Privacidad de Google</a>.</li>
+        <li><strong>Cómo revocarlo:</strong> puedes apagar el interruptor en Ajustes en cualquier momento; la aplicación activa la bandera <code>ga-disable-*</code> y elimina las cookies <code>_ga*</code> del sitio.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>6. Control y eliminación de tus datos</h2>
+      <ul>
+        <li>Puedes eliminar sesiones individuales desde <strong>Telemetría GPS e Historial</strong> (y descargar un respaldo previo con <strong>Historial JSON</strong> si lo deseas).</li>
+        <li>Para borrar todos los datos locales, elimina los datos y el almacenamiento del sitio en la configuración de tu navegador (Chrome, Safari u otro).</li>
+        <li><strong>Nota sobre la app Android (TWA):</strong> la versión instalada como Trusted Web Activity comparte el almacenamiento local del navegador Chrome para este sitio. Por ello, desinstalar el acceso o la app en Android puede no eliminar tu historial hasta que borres los datos del sitio en Chrome.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>7. Menores de edad</h2>
+      <p>PasoActivo es una herramienta de uso general para entrenamiento físico y no está dirigida a menores de edad.</p>
+    </section>
+
+    <section class="card">
+      <h2>8. Cambios, licencia y contacto</h2>
+      <p>Esta política puede actualizarse cuando cambien las funciones o integraciones de la aplicación; la fecha vigente aparece al inicio de este documento.</p>
+      <p>PasoActivo es software de código abierto bajo licencia MIT desarrollado por <strong>Edgardo Vasquez</strong>. Si tienes dudas o consultas sobre privacidad, puedes escribir a través de <a href="https://edgardovasquez.cl" target="_blank" rel="noopener noreferrer">edgardovasquez.cl</a> o revisar el proyecto en <a href="https://github.com/edgardo001/paso-activo-web" target="_blank" rel="noopener noreferrer">github.com/edgardo001/paso-activo-web</a>.</p>
+    </section>
+
+    <footer class="page-footer">
+      <span>PasoActivo — Licencia MIT</span>
+      <a href="./">Abrir PasoActivo</a>
+    </footer>
+  </main>
+</body>
+</html>

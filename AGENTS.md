@@ -16,6 +16,7 @@ Contexto operativo para cualquier agente que modifique este repositorio. Léelo 
 | Archivo | Rol |
 |---|---|
 | `index.html` | Markup: pantalla principal, drawer de ajustes y modales. Enlaza `app.css` en `<head>` y los `js/*.js` al final de `<body>`, en orden. Empieza con `<html class="booting">`. |
+| `privacidad.html` | Política de privacidad estática (sin `app.css` ni dependencias), sincronizada con el tema claro/oscuro de la app y enlazada desde Ajustes. |
 | `app.css` | Estilos: design tokens, layout y componentes. |
 | `js/NN-*.js` | Lógica de la app, en 21 archivos (ver la tabla de abajo). |
 | `tests/` | Pruebas en Node puro: unitarias (`tests/unit/`) y de humo en Chrome (`tests/smoke/`). |

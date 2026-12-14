@@ -175,7 +175,7 @@ flowchart TD
     Q -->|"Sí"| NET["Red primero"]
     NET -->|"Respuesta OK"| STORE["Guarda copia en caché"]
     STORE --> RESP["Devuelve respuesta"]
-    NET -->|"Sin red"| FALL["Caché<br/>(HTML: fallback index.html)"]
+    NET -->|"Sin red"| FALL["Caché<br/>(HTML: fallback index.html / privacidad.html)"]
     Q -->|"No (estáticos)"| CACHE["Caché primero"]
     CACHE -->|"Hit"| RESP
     CACHE -->|"Miss"| FETCH["Red"]
@@ -183,7 +183,8 @@ flowchart TD
     STORE2 --> RESP
 ```
 
-- `manifest.json`: `display: standalone`, `start_url: "./"`, iconos `any` + `maskable`.
+- `manifest.json`: `id: "./"`, `display: standalone`, `start_url: "./"`, iconos `any` + `maskable`.
+- `sw.js` limpia la marca de redirección (`cleanRedirect`, eliminando `content-encoding` y `content-length`, sin `Blob`) al precachear y responder desde caché para sobrevivir a las redirecciones `308` de Cloudflare Pages sin conexión.
 - Rutas relativas para sobrevivir a despliegues en subruta.
 - Subir `CACHE_VERSION` en `sw.js` es el mecanismo de invalidación.
 

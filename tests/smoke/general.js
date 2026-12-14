@@ -150,14 +150,81 @@ async function main() {
   var faltan = (codigo || []).filter(function (p) { return !cached || cached.indexOf(p) < 0; });
   ok(codigo && codigo.length > 0 && faltan.length === 0, "SW guardó todo el código (" + (codigo || []).length + " archivos)" + (faltan.length ? ", faltan: " + faltan.join(", ") : ""));
 
+  // Helper CDP: Network.emulateNetworkConditions en el target de página no desconecta al Service Worker;
+  // se aplica también al target service_worker mientras dura la prueba offline.
+  var swWs = null;
+  async function setOffline(on) {
+    if (on) {
+      await ev("navigator.serviceWorker.ready.then(function(){ return true; })");
+      var getSwTarget = async function () {
+        var list2 = await (await fetch("http://127.0.0.1:" + port + "/json/list")).json();
+        return list2.find(function (t) { return t.type === "service_worker" && String(t.url || "").indexOf(":8765/") !== -1; });
+      };
+      var swTarget = await getSwTarget();
+      if (!swTarget) {
+        await ev("fetch('./manifest.json').catch(function(){ return null; })");
+        swTarget = await getSwTarget();
+      }
+      if (swTarget && swTarget.webSocketDebuggerUrl) {
+        swWs = new WebSocket(swTarget.webSocketDebuggerUrl);
+        var swId = 0, swPend = {};
+        swWs.onmessage = function (ev2) { var m = JSON.parse(ev2.data); if (m.id && swPend[m.id]) { swPend[m.id](m); delete swPend[m.id]; } };
+        await new Promise(function (r) { swWs.onopen = r; });
+        swWs._send = function (method, params) {
+          return new Promise(function (r) { swId += 1; swPend[swId] = r; swWs.send(JSON.stringify({ id: swId, method: method, params: params || {} })); });
+        };
+        await swWs._send("Network.enable");
+        await swWs._send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+      }
+      await send("Network.enable");
+      await send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    } else {
+      await send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+      if (swWs) {
+        try { await swWs._send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }); } catch (e) {}
+        try { swWs.close(); } catch (e) {}
+        swWs = null;
+      }
+    }
+  }
+
   // Sin conexión: recargar y comprobar que la app arranca desde el SW
-  await send("Network.enable");
-  await send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+  await setOffline(true);
   await send("Page.reload", { ignoreCache: false });
   await sleep(2500);
   ok(await ev("document.getElementById('btnStartPause').textContent.length > 0 && getComputedStyle(document.body).backgroundColor !== 'rgba(0, 0, 0, 0)'"), "sin conexión: la app arranca con estilos y JS");
   ok(String(await ev("document.getElementById('stageSteps').textContent")).indexOf("Pasos") === 0, "sin conexión: el JS corre (contador de pasos pintado)");
-  await send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+  await setOffline(false);
+
+  // Privacidad online (360x640): fallback prefers-color-scheme, precedencia de estado, theme-color, sin desborde, enlace a ./
+  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
+  await ev("localStorage.removeItem('pasoactivo_v2_state'); true");
+  await send("Page.navigate", { url: "http://127.0.0.1:8765/privacidad.html" });
+  await sleep(800);
+  ok(await ev("document.title.indexOf('Privacidad') !== -1"), "privacidad.html carga con título correcto");
+  ok(await ev("!document.documentElement.classList.contains('theme-dark') && !document.documentElement.classList.contains('theme-light') && document.getElementById('metaThemeColor').getAttribute('content') === '#f1f5f9' && getComputedStyle(document.body).backgroundColor === 'rgb(241, 245, 249)'"), "privacidad.html sigue prefers-color-scheme claro sin estado guardado");
+
+  await ev("localStorage.setItem('pasoactivo_v2_state', JSON.stringify({ lightTheme: false })); true");
+  await send("Page.reload", { ignoreCache: false });
+  await sleep(800);
+  ok(await ev("document.documentElement.classList.contains('theme-dark') && document.getElementById('metaThemeColor').getAttribute('content') === '#090d16' && getComputedStyle(document.body).backgroundColor === 'rgb(9, 13, 22)'"), "privacidad.html aplica tema oscuro sobre prefers-color-scheme claro");
+  await send("Emulation.setEmulatedMedia", { features: [] });
+  ok(await ev("document.documentElement.scrollWidth <= innerWidth + 1 && !!document.querySelector('a[href=\"./\"]')"), "privacidad.html sin desborde horizontal a 360x640 y con enlace a ./");
+
+  await ev("var s = JSON.parse(localStorage.getItem('pasoactivo_v2_state') || '{}'); s.lightTheme = true; localStorage.setItem('pasoactivo_v2_state', JSON.stringify(s)); true");
+  await send("Page.reload", { ignoreCache: false });
+  await sleep(800);
+  ok(await ev("document.documentElement.classList.contains('theme-light') && document.getElementById('metaThemeColor').getAttribute('content') === '#f1f5f9'"), "privacidad.html aplica tema claro y theme-color");
+
+  // Privacidad sin conexión: ruta .html y ruta limpia (/privacidad de Cloudflare Pages)
+  await setOffline(true);
+  await send("Page.navigate", { url: "http://127.0.0.1:8765/privacidad.html" });
+  await sleep(1200);
+  ok(await ev("document.title.indexOf('Privacidad') !== -1 && !document.getElementById('btnStartPause')"), "sin conexión: privacidad.html abre desde caché del SW");
+  await send("Page.navigate", { url: "http://127.0.0.1:8765/privacidad" });
+  await sleep(1200);
+  ok(await ev("document.title.indexOf('Privacidad') !== -1 && !document.getElementById('btnStartPause')"), "sin conexión: ruta limpia /privacidad abre privacidad y no index.html");
+  await setOffline(false);
 
   results.forEach(function (r) { console.log(r); });
   console.log("ERRORES/ADVERTENCIAS DE CONSOLA: " + errors.length);

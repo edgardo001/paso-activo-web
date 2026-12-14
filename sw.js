@@ -13,11 +13,13 @@
    Sube CACHE_VERSION al publicar cambios para invalidar la caché anterior.
    ========================================================================== */
 
-var CACHE_VERSION = "pasoactivo-v1.10.2";
+// Sube sin tocar VERSION/APP_VERSION (1.10.2) mientras dure la ventana de 1 semana sin cambios en js/.
+var CACHE_VERSION = "pasoactivo-v1.10.2-1";
 
 var PRECACHE = [
   "./",
   "./index.html",
+  "./privacidad.html",
   "./app.css",
   "./js/01-datos.js",
   "./js/02-dom.js",
@@ -47,10 +49,37 @@ var PRECACHE = [
   "./apple-touch-icon.png"
 ];
 
+// Cloudflare Pages redirige /index.html -> / y /privacidad.html -> /privacidad (308).
+// Si una navegación offline recibe una Response con redirected === true, Chrome falla con ERR_FAILED.
+function cleanRedirect(response) {
+  if (!response || !response.redirected) return Promise.resolve(response);
+  return response.arrayBuffer().then(function (buf) {
+    var headers = new Headers(response.headers);
+    headers.delete("content-encoding");
+    headers.delete("content-length");
+    return new Response(buf, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: headers
+    });
+  });
+}
+
 self.addEventListener("install", function (event) {
   event.waitUntil(
     caches.open(CACHE_VERSION).then(function (cache) {
-      return cache.addAll(PRECACHE);
+      return Promise.all(
+        PRECACHE.map(function (url) {
+          return fetch(url).then(function (res) {
+            if (!res || !res.ok) {
+              throw new Error("Precache HTTP error: " + url);
+            }
+            return cleanRedirect(res).then(function (clean) {
+              return cache.put(url, clean);
+            });
+          });
+        })
+      );
     })
     // No se llama a skipWaiting() aquí a propósito: la app muestra el aviso
     // #pwaUpdateBanner y solo activa la nueva versión cuando la persona pulsa
@@ -112,26 +141,26 @@ self.addEventListener("fetch", function (event) {
           // la app sirviendo un error desde caché cuando vuelva la red.
           if (response && response.ok) {
             var copy = response.clone();
-            caches.open(CACHE_VERSION).then(function (cache) {
-              cache.put(request, copy);
-            });
+            var cacheWrite = caches.open(CACHE_VERSION).then(function (cache) {
+              return cleanRedirect(copy).then(function (clean) {
+                return cache.put(request, clean);
+              });
+            }).catch(function () {});
+            if (typeof event.waitUntil === "function") event.waitUntil(cacheWrite);
           }
           return response;
         })
         .catch(function () {
           return caches.match(request).then(function (cached) {
-            return (
-              cached ||
-              (isAppCode ? Promise.resolve(null) : caches.match("./index.html")).then(function (fallback) {
-                return (
-                  fallback ||
-                  new Response("Sin conexión", {
-                    status: 503,
-                    headers: { "Content-Type": "text/plain; charset=utf-8" }
-                  })
-                );
-              })
-            );
+            if (cached) return cleanRedirect(cached);
+            var fallbackUrl = /\/privacidad(?:\.html)?$/.test(url.pathname) ? "./privacidad.html" : "./index.html";
+            return (isAppCode ? Promise.resolve(null) : caches.match(fallbackUrl)).then(function (fallback) {
+              if (fallback) return cleanRedirect(fallback);
+              return new Response("Sin conexión", {
+                status: 503,
+                headers: { "Content-Type": "text/plain; charset=utf-8" }
+              });
+            });
           });
         })
     );

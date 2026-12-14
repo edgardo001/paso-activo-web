@@ -1,9 +1,10 @@
 {
   "name": "PasoActivo — Intervalos & GPS",
   "short_name": "PasoActivo",
-  "description": "Entrenador de intervalos de running 100 % privado y offline. Niveles 1-6, aviso de ida y vuelta al 50 %, telemetría GPS e historial local.",
+  "description": "Entrenador de intervalos de running 100 % privado y offline. 12 niveles (Principiante e Intermedio), aviso de ida y vuelta al 50 %, telemetría GPS e historial local.",
   "lang": "es",
   "dir": "ltr",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

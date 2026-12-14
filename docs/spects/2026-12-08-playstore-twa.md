@@ -1,7 +1,7 @@
 # Publicar la PWA en Google Play (Trusted Web Activity)
 
-- **Fecha:** 2026-12-08
-- **Estado:** Deseable, **sin fecha**, no iniciada. El usuario debe crear primero la cuenta de desarrollador de Google Play (pago único; ver "Requisitos de Google Play").
+- **Fecha:** 2026-12-08 (actualizado 2026-12-14)
+- **Estado:** En progreso — Fase 1 (preparación web genérica); pendiente cuenta de Play Console, dominio definitivo y Fase 2 (Bubblewrap + assetlinks.json).
 - **Objetivo:** tener PasoActivo en Google Play sin reescribir la app ni romper las reglas del proyecto. Es el primer paso antes de una posible app nativa (ver `2026-12-08-hoja-de-ruta-2.0.md`).
 
 ## Qué es una Trusted Web Activity (TWA)
@@ -36,23 +36,28 @@
 | Proyecto Android (`twa-manifest.json`, Gradle, `.aab`) | **Repositorio o carpeta aparte**, por ejemplo `paso-activo-android` | Es un paso de compilación con dependencias. `AGENTS.md` los prohíbe en este repositorio. |
 | Llave de firma (`.keystore`) y contraseñas | **Fuera de todo repositorio**, con respaldo seguro | Si se pierde la llave de subida, hay que pedir su reemplazo a Google. Nunca debe subirse a git. |
 | `/.well-known/assetlinks.json` | **Este repositorio**, desplegado en Cloudflare Pages | Debe servirse desde el mismo dominio que la PWA. |
-| Página de política de privacidad | **Este repositorio** (por ejemplo `privacidad.html`) | Play exige una URL pública de política de privacidad. |
+| Página de política de privacidad | **Este repositorio** (`privacidad.html`) | Play exige una URL pública de política de privacidad. |
 
 ## Cambios necesarios en este repositorio (pequeños)
 
-1. **`/.well-known/assetlinks.json`** con:
+1. **`/.well-known/assetlinks.json`** (Fase 2, cuando exista dominio y llaves) con:
    - el nombre del paquete, por ejemplo `cl.edgardovasquez.pasoactivo` (decisión pendiente);
    - las huellas SHA-256 de la **llave de firma de Play** (Play Console > Integridad de la app) y de la **llave de subida**. Google recomienda ambas para poder depurar en local.
-2. **`_headers`:** `Content-Type: application/json` para `/.well-known/assetlinks.json` y una caché corta. Hay que comprobar después del despliegue que Cloudflare Pages sirve la carpeta `.well-known`.
-3. **`privacidad.html`:** página estática, sin dependencias, con el mismo estilo de la app. Debe explicar:
-   - Los datos (historial, peso, GPS, pasos y agua) **se quedan en el teléfono**. Solo salen si la persona exporta o comparte.
-   - Google Analytics 4 es **opcional**, solo se activa con consentimiento y envía eventos anónimos, sin GPS, peso ni datos personales (regla 7 de `AGENTS.md`).
-   - Cómo borrar los datos.
+2. **`_headers`:**
+   - `/privacidad.html` y `/privacidad` (por la redirección 308 de Cloudflare Pages) con `Cache-Control: public, max-age=0, must-revalidate`.
+   - En Fase 2, `/.well-known/assetlinks.json` con `Content-Type: application/json` y una caché corta (no añadir antes porque Cloudflare Pages en modo SPA serviría `index.html` como JSON). Hay que comprobar después del despliegue que Cloudflare Pages sirve la carpeta `.well-known`.
+3. **`privacidad.html`:** página estática, sin dependencias, con el estilo claro/oscuro sincronizado con la app. Debe explicar:
+   - Los datos locales (`localStorage` con 6 claves, `Cache Storage` y `storage.persist()`): historial, progreso/insignias, peso, GPS, pasos y agua **se quedan en el teléfono**. Solo salen si la persona exporta/comparte o abre un hito en Google Maps.
+   - Google Analytics 4 (`G-HQ7V2L86TR`) es **opcional**, solo se activa con consentimiento (`allow_google_signals: false`, `allow_ad_personalization_signals: false`) y envía vistas y 4 eventos anónimos, sin GPS, peso ni datos personales (regla 7 de `AGENTS.md`), procesando Google cookies `_ga*` e IP técnica bajo su política.
+   - Cómo borrar los datos (incluido limpiar datos del sitio en Chrome si se usó la TWA).
 4. **`manifest.json`:** revisar que esté listo para la TWA:
-   - `name`, `short_name`, `start_url: "./"`, `display: "standalone"`;
-   - iconos de 192 y 512, e idealmente uno *maskable*;
+   - `id: "./"`, `name`, `short_name`, `start_url: "./"`, `display: "standalone"`;
+   - iconos de 192 y 512, e idealmente uno *maskable* (nota Fase 2: verificar visualmente el recorte adaptativo Android de `icon-512.png`, ya que el radio exterior del anillo es 188 px frente a la zona segura adaptativa de ~156,4 px; si se recorta, generar `icon-maskable-512.png` dedicado);
    - `theme_color` y `background_color`.
-5. **Documentación:** `docs/despliegue.md` (sección "Google Play"), README (cómo instalarla desde Play), CHANGELOG y MEMORY.
+5. **Notas para la siguiente versión de `js/` y Fase 2:**
+   - En el próximo release que toque `js/` (v1.10.3, respetando la ventana de 1 semana de `AGENTS.md` §6), añadir `"./privacidad.html"` a `urls` de `forceAppUpdate()` en `js/18-modales.js`.
+   - Al crear la cuenta de Google Play Console en Fase 2, alinear el correo público de desarrollador con `privacidad.html`.
+6. **Documentación:** `docs/despliegue.md` (§3 Cabeceras y sección Google Play en Fase 2), README, `AGENTS.md`, `CHANGELOG.md` y `MEMORY.md`.
 
 ## Permisos dentro de la TWA
 
@@ -76,20 +81,25 @@
 - **Web:** sigue el SemVer de `VERSION` y `CHANGELOG`, sin cambios.
 - **App Android:** tiene su propio `versionCode` (un entero que crece) y su `versionName`. Como la TWA solo carga el sitio, **solo se publica una versión nueva en Play** si cambia algo del envoltorio: icono, nombre, colores, permisos o el SDK objetivo. Se recomienda `versionName` igual a la versión web del momento, como referencia.
 
-## Checklist (cuando se decida empezar)
+## Checklist
 
-- [ ] Elegir el dominio definitivo y el nombre del paquete Android.
-- [ ] Crear la cuenta de Google Play Console (personal u organización: ver la regla de los 12 testers).
-- [ ] Revisar `manifest.json` (icono *maskable*, colores).
-- [ ] Escribir `privacidad.html` y enlazarla desde Ajustes.
-- [ ] Crear el proyecto Bubblewrap en una carpeta o repositorio aparte; `bubblewrap validate`.
-- [ ] Publicar `/.well-known/assetlinks.json` y `_headers`; verificar que se sirve con `application/json`.
+### Fase 1 — Preparación web genérica
+- [x] Revisar `manifest.json` (`id`, `description`, icono *maskable*, colores).
+- [x] Escribir `privacidad.html` genérica y enlazarla desde Ajustes (`index.html`).
+- [x] Configurar `_headers` (`/privacidad.html` y `/privacidad`) y `sw.js` (precache + limpieza de redirecciones 308 para modo offline).
+- [x] Añadir pruebas estáticas y de humo para `privacidad.html` y `manifest.json`.
+- [x] Actualizar documentación viva (`README.md`, `AGENTS.md`, `MEMORY.md`, `CHANGELOG.md`, `docs/despliegue.md`, `docs/spects/README.md`).
+- [x] Revisión Goldfish (EGM) de `privacidad.html` y de los cambios del repositorio (sin bloqueantes; hallazgos menores corregidos en `sw.js` y pruebas).
+
+### Fase 2 — Dominio definitivo, Bubblewrap y Google Play (pendiente)
+- [ ] Elegir el dominio definitivo y el nombre del paquete Android (ej. `cl.edgardovasquez.pasoactivo`).
+- [ ] Crear la cuenta de Google Play Console (personal u organización: ver la regla de los 12 testers) y alinear el correo público de desarrollador con `privacidad.html`.
+- [ ] Crear el proyecto Bubblewrap en una carpeta o repositorio aparte (`paso-activo-android`); `bubblewrap validate` y verificar visualmente el recorte del icono adaptativo (`icon-512.png` vs `icon-maskable-512.png`).
+- [ ] Publicar `/.well-known/assetlinks.json` y su regla en `_headers`; verificar en producción que se sirve con `application/json`.
 - [ ] Subir el `.aab` a una prueba cerrada; reunir 12 testers durante 14 días.
 - [ ] Probar en la TWA: sin barra de Chrome, GPS denegado y permitido, voz y Wake Lock con la pantalla bloqueada, actualización del Service Worker y Forzar actualización.
 - [ ] Ficha de la tienda, Seguridad de los datos y clasificación.
-- [ ] Pedir acceso a producción.
-- [ ] Documentar el resultado en `docs/despliegue.md`, MEMORY y CHANGELOG.
-- [ ] Revisión Goldfish (EGM) de `privacidad.html` y de los cambios del repositorio.
+- [ ] Pedir acceso a producción y documentar el resultado en `docs/despliegue.md`, `MEMORY.md` y `CHANGELOG.md`.
 
 ## Fuentes
 
