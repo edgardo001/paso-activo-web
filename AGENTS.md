@@ -24,6 +24,7 @@ Contexto operativo para cualquier agente que modifique este repositorio. Léelo 
 | `manifest.json` | Manifiesto PWA. |
 | `icon.svg` / `icon-*.png` / `apple-touch-icon.png` | Iconos. |
 | `_headers` | Cabeceras de Cloudflare Pages. |
+| `.well-known/assetlinks.json` | Digital Asset Links para verificar el dominio de la app Android TWA (`cl.edgardovasquez.pasoactivo`). |
 | `README.md`, `MEMORY.md` | Documentación. |
 | `LICENSE` | Licencia MIT (© 2026 Edgardo Vasquez). |
 | `docs/` | Índice (`README.md`), `arquitectura.md` (interno), `despliegue.md` (publicación) y `spects/` (planes y checklists de tareas). |

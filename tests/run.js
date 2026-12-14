@@ -98,14 +98,49 @@ function leer(rel) { return fs.readFileSync(path.join(RAIZ, rel), "utf8"); }
   if (!/^\/privacidad\.html$/m.test(headersTxt) || !/^\/privacidad$/m.test(headersTxt)) {
     errores.push("_headers debe incluir /privacidad.html y /privacidad");
   }
+  if (!/^\/\.well-known\/assetlinks\.json\s*\n(?:[ \t]+.*\n)*?[ \t]+Content-Type:\s*application\/json\b/m.test(headersTxt)) {
+    errores.push("_headers debe incluir /.well-known/assetlinks.json con Content-Type: application/json");
+  }
+
+  var assetLinksPath = path.join(RAIZ, ".well-known", "assetlinks.json");
+  if (!fs.existsSync(assetLinksPath)) {
+    errores.push("falta .well-known/assetlinks.json");
+  } else {
+    try {
+      var al = JSON.parse(leer(".well-known/assetlinks.json"));
+      if (!Array.isArray(al) || al.length < 1) {
+        errores.push(".well-known/assetlinks.json debe ser un arreglo con al menos un elemento");
+      } else {
+        var entry = al[0] || {};
+        var rels = Array.isArray(entry.relation) ? entry.relation : [];
+        var tgt = entry.target || {};
+        var fps = Array.isArray(tgt.sha256_cert_fingerprints) ? tgt.sha256_cert_fingerprints : [];
+        if (rels.indexOf("delegate_permission/common.handle_all_urls") === -1) {
+          errores.push("assetlinks.json: falta relation delegate_permission/common.handle_all_urls");
+        }
+        if (tgt.namespace !== "android_app") {
+          errores.push("assetlinks.json: target.namespace debe ser android_app");
+        }
+        if (tgt.package_name !== "cl.edgardovasquez.pasoactivo") {
+          errores.push("assetlinks.json: package_name inesperado");
+        }
+        var fpOk = fps.length > 0 && fps.every(function (fp) {
+          return /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(String(fp || ""));
+        });
+        if (!fpOk) errores.push("assetlinks.json: sha256_cert_fingerprints inválido");
+      }
+    } catch (e) {
+      errores.push(".well-known/assetlinks.json inválido: " + e.message);
+    }
+  }
 
   if (errores.length) {
     fallidas.push("comprobaciones estáticas");
     console.log("FALLA  comprobaciones estáticas");
     errores.forEach(function (e) { console.log("       FAIL " + e); });
   } else {
-    totalOk += 5;
-    console.log("ok     comprobaciones estáticas (ids del DOM, listas de archivos, privacidad, manifest, sw/_headers)");
+    totalOk += 6;
+    console.log("ok     comprobaciones estáticas (ids del DOM, listas de archivos, privacidad, manifest, sw/_headers, assetlinks)");
   }
 })();
 

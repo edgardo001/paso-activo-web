@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "cl.edgardovasquez.pasoactivo",
+      "sha256_cert_fingerprints": [
+        "04:3B:22:3A:9B:F5:41:B8:EA:08:F9:9F:47:51:C1:5E:DD:65:B8:13:54:50:F7:D8:B6:8C:C3:56:F5:A6:9A:D8"
+      ]
+    }
+  }
+]

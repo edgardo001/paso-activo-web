@@ -67,6 +67,7 @@ Tipos: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`
 
 - `nosniff`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy: geolocation=(self)`.
 - `index.html`, `/privacidad.html`, `/privacidad`, `app.css` y `js/*` sin caché (`must-revalidate`) para no servir código ni políticas viejas ni mezclar versiones (en Cloudflare Pages `/privacidad.html` redirige con `308` a `/privacidad`, por eso se cubren ambas rutas y `sw.js` limpia las respuestas redirigidas antes de cachearlas).
+- `/.well-known/assetlinks.json` con `Content-Type: application/json` y caché de 1 hora (`max-age=3600`).
 - Después de publicar un cambio en `js/`, espera una semana antes de publicar otro que toque `js/`: hasta que cada persona toca "Recargar", su Service Worker anterior sirve el código que tenga guardado (ver `AGENTS.md` §6).
 - `sw.js` sin caché; iconos con caché de una semana.
 
@@ -118,6 +119,17 @@ Limitación: GitHub Pages no aplica `_headers`, así que se pierden las cabecera
 - [ ] Lighthouse (móvil): PWA instalable, sin errores de consola.
 - [ ] `theme-color` cambia al alternar claro/oscuro.
 
-## 8. Referencia
+## 8. Android TWA (Google Play)
+
+El envoltorio Android vive en el repositorio privado hermano `edgardo001/paso-activo-android` (para mantener `paso-activo-web` sin compilación ni dependencias) y apunta a **`https://pasoactivo.edgardovasquez.cl`** con paquete **`cl.edgardovasquez.pasoactivo`**.
+
+1. **Configurar dominio personalizado en Cloudflare Pages:** añadir `pasoactivo.edgardovasquez.cl` en **Custom domains** y comprobar que devuelven HTTP `200`:
+   - `https://pasoactivo.edgardovasquez.cl/manifest.json`
+   - `https://pasoactivo.edgardovasquez.cl/privacidad`
+   - `https://pasoactivo.edgardovasquez.cl/.well-known/assetlinks.json` (con `Content-Type: application/json`)
+2. **Llave definitiva de subida y Google Play App Signing:** la primera generación de `paso-activo-android` usó una llave temporal. Antes de subir a Play Console, genera una llave definitiva fuera de Git (ver `paso-activo-android/README.md`) y añade tanto su SHA-256 como la SHA-256 de **Play App Signing** (Play Console → Integridad de la app) a `sha256_cert_fingerprints` en [`.well-known/assetlinks.json`](../.well-known/assetlinks.json).
+3. **Actualizaciones:** cada `git push` a `main` en `paso-activo-web` actualiza la app TWA automáticamente vía web/Service Worker; solo hace falta recompilar y subir un `.aab` nuevo en `paso-activo-android` si cambian icono, nombre, colores, permisos o `targetSdkVersion`.
+
+## 9. Referencia
 
 La estructura y el enfoque de despliegue estático toman como referencia [edgardo001/ui-templates](https://github.com/edgardo001/ui-templates).
