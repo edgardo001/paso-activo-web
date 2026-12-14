@@ -7,7 +7,8 @@
       "namespace": "android_app",
       "package_name": "cl.edgardovasquez.pasoactivo",
       "sha256_cert_fingerprints": [
-        "04:3B:22:3A:9B:F5:41:B8:EA:08:F9:9F:47:51:C1:5E:DD:65:B8:13:54:50:F7:D8:B6:8C:C3:56:F5:A6:9A:D8"
+        "04:3B:22:3A:9B:F5:41:B8:EA:08:F9:9F:47:51:C1:5E:DD:65:B8:13:54:50:F7:D8:B6:8C:C3:56:F5:A6:9A:D8",
+        "B7:EB:3E:3D:71:A9:C6:D2:6F:22:B8:6A:7C:86:07:29:35:40:BD:EE:DD:2E:D8:F5:C6:E5:05:DC:BC:FF:F1:BD"
       ]
     }
   }
