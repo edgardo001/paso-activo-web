@@ -121,15 +121,15 @@ Limitación: GitHub Pages no aplica `_headers`, así que se pierden las cabecera
 
 ## 8. Android TWA (Google Play)
 
-El envoltorio Android vive en el repositorio privado hermano `edgardo001/paso-activo-android` (para mantener `paso-activo-web` sin compilación ni dependencias) y apunta a **`https://pasoactivo.edgardovasquez.cl`** con paquete **`cl.edgardovasquez.pasoactivo`**.
+El envoltorio Android vive en el repositorio privado hermano `edgardo001/paso-activo-android` (para mantener `paso-activo-web` sin compilación ni dependencias) y apunta a **`https://paso-activo.edgardovasquez.cl`** con paquete **`cl.edgardovasquez.pasoactivo`**.
 
-1. **Configurar dominio personalizado en Cloudflare Pages:** añadir `pasoactivo.edgardovasquez.cl` en **Custom domains** y comprobar que devuelven HTTP `200`:
-   - `https://pasoactivo.edgardovasquez.cl/manifest.json`
-   - `https://pasoactivo.edgardovasquez.cl/privacidad`
-   - `https://pasoactivo.edgardovasquez.cl/.well-known/assetlinks.json` (con `Content-Type: application/json`)
+1. **Configurar dominio personalizado en Cloudflare Pages:** añadir `paso-activo.edgardovasquez.cl` en **Custom domains** y comprobar que devuelven HTTP `200`:
+   - `https://paso-activo.edgardovasquez.cl/manifest.json`
+   - `https://paso-activo.edgardovasquez.cl/privacidad`
+   - `https://paso-activo.edgardovasquez.cl/.well-known/assetlinks.json` (con `Content-Type: application/json`)
 2. **Llave definitiva de subida y Google Play App Signing:** la primera generación de `paso-activo-android` usó una llave temporal. Antes de subir a Play Console, genera una llave definitiva fuera de Git (ver `paso-activo-android/README.md`) y añade tanto su SHA-256 como la SHA-256 de **Play App Signing** (Play Console → Integridad de la app) a `sha256_cert_fingerprints` en [`.well-known/assetlinks.json`](../.well-known/assetlinks.json).
 3. **Compilación y descarga en GitHub Actions:** `edgardo001/paso-activo-android` compila automáticamente `.apk` y `.aab` en GitHub Actions (descargables desde **Actions → Artifacts** o **Releases**), usando los Secrets del repositorio para firmar los builds de producción.
-4. **URL interna y cambio de dominio:** la URL que abre el APK queda compilada en `paso-activo-android` desde `app/build.gradle` (`hostName`, `launchUrl`, `webManifestUrl`), `app/src/main/res/values/strings.xml` (`assetStatements`) y `twa-manifest.json` (consumidos por `AndroidManifest.xml`). Cambiar el dominio requiere recompilar el APK/AAB. Ten en cuenta que `localStorage` y el Service Worker se aíslan por origen: si la app web ya se usaba en otro subdominio del mismo proyecto (p. ej. `paso-activo.edgardovasquez.cl`), usar ese mismo dominio en la TWA comparte historial y ajustes.
+4. **URL interna y cambio de dominio:** la URL que abre el APK queda compilada en `paso-activo-android` desde `app/build.gradle` (`hostName`, `launchUrl`, `webManifestUrl`), `app/src/main/res/values/strings.xml` (`assetStatements`) y `twa-manifest.json` (consumidos por `AndroidManifest.xml`). Cambiar el dominio requiere recompilar el APK/AAB. Ten en cuenta que `localStorage` y el Service Worker se aíslan por origen: usar el mismo dominio de la PWA web (`paso-activo.edgardovasquez.cl`) comparte historial y ajustes entre web y app Android.
 5. **Actualizaciones y caché de Asset Links:** cada `git push` a `main` en `paso-activo-web` actualiza la app TWA automáticamente vía web/Service Worker; solo hace falta recompilar y subir un `.aab` nuevo en `paso-activo-android` si cambian URL, icono, nombre, colores, permisos o `targetSdkVersion`. Si tras actualizar `assetlinks.json` sigue viéndose la barra de Chrome en Android, fuerza la detención y borra la caché/almacenamiento de la app (o reinstala) con Chrome como navegador predeterminado.
 
 ## 9. Referencia

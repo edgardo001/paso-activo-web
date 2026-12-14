@@ -9,7 +9,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 ### Añadido
 
 - Página estática [privacidad.html](privacidad.html) con la política de privacidad completa (almacenamiento local, permisos opcionales, exportaciones, enlaces a Google Maps, Google Analytics 4 opcional y borrado de datos en web/TWA), sincronizada con el tema claro/oscuro de la app y accesible desde **Ajustes**.
-- Archivo `.well-known/assetlinks.json` para vincular el dominio `pasoactivo.edgardovasquez.cl` con la app Android TWA (`cl.edgardovasquez.pasoactivo` en el repo privado hermano `paso-activo-android`).
+- Archivo `.well-known/assetlinks.json` para vincular el dominio `paso-activo.edgardovasquez.cl` con la app Android TWA (`cl.edgardovasquez.pasoactivo` en el repo privado hermano `paso-activo-android`).
 
 ### Cambiado
 

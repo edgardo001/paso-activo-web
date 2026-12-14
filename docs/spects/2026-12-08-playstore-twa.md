@@ -41,7 +41,7 @@
 ## Cambios en este repositorio y decisiones tomadas
 
 1. **`/.well-known/assetlinks.json`** (creado en Fase 2):
-   - dominio: **`https://pasoactivo.edgardovasquez.cl`**;
+   - dominio: **`https://paso-activo.edgardovasquez.cl`** *(unificado con la PWA existente; originalmente se probó `pasoactivo.edgardovasquez.cl` y se retiró para compartir `localStorage` y Service Worker)*;
    - nombre del paquete: **`cl.edgardovasquez.pasoactivo`**;
    - `sha256_cert_fingerprints`: inicia con la huella de la llave temporal de prueba (`04:3B:22:...`); cuando generes la llave definitiva de subida y actives **Play App Signing** (Play Console > Integridad de la app), añade ambas huellas definitivas aquí y retira la temporal.
 2. **`_headers`:**
@@ -92,10 +92,10 @@
 - [x] Revisión Goldfish (EGM) de `privacidad.html` y de los cambios del repositorio (sin bloqueantes; hallazgos menores corregidos en `sw.js` y pruebas).
 
 ### Fase 2 — Dominio definitivo, Bubblewrap y Google Play
-- [x] Elegir el dominio definitivo (`https://pasoactivo.edgardovasquez.cl`) y el nombre del paquete Android (`cl.edgardovasquez.pasoactivo`).
+- [x] Elegir el dominio definitivo (`https://paso-activo.edgardovasquez.cl`) y el nombre del paquete Android (`cl.edgardovasquez.pasoactivo`).
 - [x] Crear el repositorio privado aparte `edgardo001/paso-activo-android` con Bubblewrap, verificar firma inicial (`apksigner verify` / `jarsigner`), retirar `locationDelegation` y confirmar compilación limpia con `./gradlew assembleRelease bundleRelease`, e inspeccionar visualmente `ic_maskable.png` (sin recorte visible con el padding de `ic_launcher.xml`).
 - [x] Publicar `/.well-known/assetlinks.json` y su regla en `_headers` (validado en `tests/run.js`).
-- [x] Configurar el dominio personalizado `pasoactivo.edgardovasquez.cl` en Cloudflare Pages y verificar en producción que `/.well-known/assetlinks.json` responde con `200` y `application/json`. *(Nota 2026-12-14: se verificó además que `https://paso-activo.edgardovasquez.cl` apunta al mismo proyecto y sirve los mismos archivos; pendiente decidir si se consolida la TWA en ese origen para compartir `localStorage`/SW. También se añadió temporalmente a `assetlinks.json` la huella de prueba `v1.10.2-b1` hasta configurar la llave definitiva.)*
+- [x] Configurar el dominio personalizado `paso-activo.edgardovasquez.cl` en Cloudflare Pages y verificar en producción que `/.well-known/assetlinks.json` responde con `200` y `application/json`. *(Nota 2026-12-14: el usuario decidió consolidar web y TWA en `paso-activo.edgardovasquez.cl` y eliminar `pasoactivo.edgardovasquez.cl`; `paso-activo-android` actualizado a `versionCode 2`.)*
 - [ ] Crear la cuenta de Google Play Console (personal u organización: ver la regla de los 12 testers), generar la llave definitiva de subida fuera de Git, actualizar `sha256_cert_fingerprints` (llave definitiva + Play App Signing) y alinear el correo público de desarrollador con `privacidad.html`.
 - [ ] Ejecutar `bubblewrap update` y `bubblewrap build` una vez activo el dominio; validar con `bubblewrap validate`.
 - [ ] Subir el `.aab` a una prueba cerrada; reunir 12 testers durante 14 días.
