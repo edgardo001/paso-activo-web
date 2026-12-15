@@ -6,15 +6,20 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+## [1.10.3] - 2026-12-15
+
 ### Añadido
 
 - Página estática [privacidad.html](privacidad.html) con la política de privacidad completa (almacenamiento local, permisos opcionales, exportaciones, enlaces a Google Maps, Google Analytics 4 opcional y borrado de datos en web/TWA), sincronizada con el tema claro/oscuro de la app y accesible desde **Ajustes**.
 - Archivo `.well-known/assetlinks.json` para vincular el dominio `paso-activo.edgardovasquez.cl` con la app Android TWA (`cl.edgardovasquez.pasoactivo` en el repo privado hermano `paso-activo-android`).
+- Navegación con el botón/gesto **Atrás** de Android (`popstate` / `history.pushState`): cierra modales y el panel de Ajustes antes de salir de la app, y coordina el bloqueo de pantalla (`uiLocked`) con los modales pendientes.
 
 ### Cambiado
 
 - `manifest.json` y descripción en `index.html`: agregado `"id": "./"` para identificación estable de la PWA/TWA y descripción actualizada a los 12 niveles (Principiante e Intermedio).
-- `sw.js` (`CACHE_VERSION` `"pasoactivo-v1.10.2-1"`) y `_headers`: precaché offline de `privacidad.html`, reglas `must-revalidate` para `/privacidad.html` y `/privacidad`, cabecera `Content-Type: application/json` para `/.well-known/assetlinks.json`, y limpieza de respuestas redirigidas (`308`) de Cloudflare Pages para evitar fallos de navegación offline.
+- `sw.js` (`CACHE_VERSION` `"pasoactivo-v1.10.3"`) y `_headers`: precaché offline de `privacidad.html`, reglas `must-revalidate` para `/privacidad.html` y `/privacidad`, cabecera `Content-Type: application/json` para `/.well-known/assetlinks.json`, y limpieza de respuestas redirigidas (`308`) de Cloudflare Pages para evitar fallos de navegación offline.
+- Contexto TWA (`isTwaContext()`): oculta `#pwaInstallBanner` cuando la app se abre desde `android-app://` (persistido en `sessionStorage` para sobrevivir recargas).
+- `forceAppUpdate()`: ahora también refresca `./privacidad.html` en la caché HTTP.
 
 ## [1.10.2] - 2026-12-12
 

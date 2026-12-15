@@ -508,14 +508,18 @@ function updateDrawerScrollHint() {
 }
 
 function openDrawer() {
+  var wasOpen = el.settingsDrawer.classList.contains("open");
   el.drawerBackdrop.classList.add("open");
   el.settingsDrawer.classList.add("open");
+  if (!wasOpen) pushOverlayHistory();
   setTimeout(updateDrawerScrollHint, 60);
 }
 
 function closeDrawer() {
+  var wasOpen = el.settingsDrawer.classList.contains("open");
   el.drawerBackdrop.classList.remove("open");
   el.settingsDrawer.classList.remove("open");
+  if (wasOpen) popOverlayHistory();
 }
 
 function renderModalData() {

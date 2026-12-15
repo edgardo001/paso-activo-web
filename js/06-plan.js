@@ -245,12 +245,16 @@ function renderPlanGuide() {
 }
 
 function openPlanModal() {
+  var wasOpen = el.planModal.classList.contains("open");
   renderPlanGuide();
   el.planModal.classList.add("open");
+  if (!wasOpen) pushOverlayHistory();
   try { el.btnClosePlanModal.focus({ preventScroll: true }); } catch (e) {}
 }
 
 function closePlanModal() {
+  var wasOpen = el.planModal.classList.contains("open");
   el.planModal.classList.remove("open");
+  if (wasOpen) popOverlayHistory();
   try { el.btnPlanGuide.focus({ preventScroll: true }); } catch (e) {}
 }

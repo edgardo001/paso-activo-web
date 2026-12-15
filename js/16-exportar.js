@@ -112,12 +112,16 @@ function openExportRange(mode) {
   el.inpRangeFrom.value = toDateInputValue(addLocalDays(now, -29));
   el.btnExportRangeGo.textContent = mode === "share" ? "Compartir" : "Descargar";
   updateExportRangeSummary();
+  var wasOpen = el.exportRangeModal.classList.contains("open");
   el.exportRangeModal.classList.add("open");
+  if (!wasOpen) pushOverlayHistory();
   try { el.btnCloseExportRange.focus({ preventScroll: true }); } catch (e) {}
 }
 
 function closeExportRange() {
+  var wasOpen = el.exportRangeModal.classList.contains("open");
   el.exportRangeModal.classList.remove("open");
+  if (wasOpen) popOverlayHistory();
   var mode = exportRangeMode;
   exportRangeMode = null;
   try {

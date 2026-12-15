@@ -508,3 +508,10 @@ Registro de mejoras pendientes con impacto técnico o de producto. No borrar ent
 - **Dónde vive la URL dentro del APK (`paso-activo-android`):** queda compilada en el paquete desde `app/build.gradle` (`hostName`, `launchUrl`, `webManifestUrl`), `app/src/main/res/values/strings.xml` (`assetStatements`) y `twa-manifest.json`, consumidos por `AndroidManifest.xml` (`android:autoVerify="true"`).
 - **Decisión final de dominio (2026-12-14):** el usuario eligió unificar web y TWA en `https://paso-activo.edgardovasquez.cl` y eliminar `pasoactivo.edgardovasquez.cl` de Cloudflare. Se actualizó `paso-activo-android` (`hostName`, `webManifestUrl`, `assetStatements`, `twa-manifest.json`, `README.md`) con `versionCode: 2` y la documentación en `paso-activo-web`.
 
+### 2026-12-15 — Navegación Atrás Android (`popstate`), filtro TWA y release `v1.10.3`
+
+- **Decisión del usuario:** avanzar directo en `main` (el usuario es el único usuario actual y la usa instalada desde navegador).
+- **Botón/gesto Atrás (`popstate`):** `03-dispositivo.js` (`pushOverlayHistory`, `popOverlayHistory`, `replaceOverlayHistory`, `closeOpenOverlaysForLock`) + listener `popstate` en `19-eventos.js` cierran modales y Ajustes antes de salir. Se usa `replaceOverlayHistory` en `#btnShowWelcome` para evitar la carrera entre `history.back()` asíncrono y `history.pushState()`, y `openFinishModal()` se difiere si `uiLocked` está activo hasta desbloquear.
+- **Contexto TWA (`isTwaContext()`):** detecta `document.referrer` `android-app://` y guarda `sessionStorage.pasoactivo_twa = "1"` para ocultar `#pwaInstallBanner` incluso tras recargas si fallara `assetlinks.json`.
+- **Actualización forzada:** `forceAppUpdate()` (`18-modales.js`) incluye `./privacidad.html`. Publicado como `v1.10.3` (`CACHE_VERSION = "pasoactivo-v1.10.3"`).
+

@@ -41,7 +41,7 @@ var APP_CODE_FILES = [
 ];
 
 // Sincronizar con el archivo VERSION al publicar (ver AGENTS.md §10).
-var APP_VERSION = "1.10.2";
+var APP_VERSION = "1.10.3";
 
 var PRESETS = {
   lvl1: { name: "Nivel 1", runMin: 1, walkMin: 2, rounds: 5 },

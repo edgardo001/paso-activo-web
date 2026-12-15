@@ -10,13 +10,17 @@
 "use strict";
 
 function openGpsModal() {
+  var wasOpen = el.gpsModal.classList.contains("open");
   updateGpsUi();
   renderModalData();
   el.gpsModal.classList.add("open");
+  if (!wasOpen) pushOverlayHistory();
 }
 
 function closeGpsModal() {
+  var wasOpen = el.gpsModal.classList.contains("open");
   el.gpsModal.classList.remove("open");
+  if (wasOpen) popOverlayHistory();
 }
 
 function showSessionToast() {
@@ -32,13 +36,17 @@ function hideSessionToast() {
 }
 
 function openWelcomeModal() {
+  var wasOpen = el.welcomeModal.classList.contains("open");
   el.welcomeModal.classList.add("open");
+  if (!wasOpen) pushOverlayHistory();
 }
 
 function closeWelcomeModal() {
+  var wasOpen = el.welcomeModal.classList.contains("open");
   el.welcomeModal.classList.remove("open");
+  if (wasOpen) popOverlayHistory();
   try { localStorage.setItem(WELCOME_KEY, "1"); } catch (e) {}
-  if (!isStandalone() && isIos()) showInstallBanner();
+  if (!isStandalone() && !isTwaContext() && isIos()) showInstallBanner();
 }
 
 /* ========================================================================
@@ -66,7 +74,7 @@ function installDismissed() {
 }
 
 function showInstallBanner() {
-  if (isStandalone() || installDismissed()) return;
+  if (isStandalone() || isTwaContext() || installDismissed()) return;
   if (el.welcomeModal.classList.contains("open")) return;
   el.pwaInstallBanner.classList.add("is-visible");
 }
@@ -76,7 +84,9 @@ function hideInstallBanner() {
 }
 
 function openIosInstallModal() {
+  var wasOpen = el.iosInstallModal.classList.contains("open");
   el.iosInstallModal.classList.add("open");
+  if (!wasOpen) pushOverlayHistory();
 }
 
 /* ========================================================================
@@ -137,7 +147,7 @@ function forceAppUpdate() {
     .then(function () {
       setForceUpdateLabel("Descargando la última versión…");
       // 2) Refrescar la caché HTTP del navegador con las versiones del servidor.
-      var urls = ["./", "./index.html", "./app.css"].concat(APP_CODE_FILES, ["./sw.js", "./manifest.json"]);
+      var urls = ["./", "./index.html", "./privacidad.html", "./app.css"].concat(APP_CODE_FILES, ["./sw.js", "./manifest.json"]);
       return Promise.all(urls.map(function (u) {
         return fetch(u, { cache: "reload" }).catch(function () { return null; });
       }));
@@ -177,7 +187,9 @@ function forceAppUpdate() {
 }
 
 function closeIosInstallModal() {
+  var wasOpen = el.iosInstallModal.classList.contains("open");
   el.iosInstallModal.classList.remove("open");
+  if (wasOpen) popOverlayHistory();
 }
 
 function showUpdateBanner() {

@@ -21,8 +21,8 @@ async function main() {
   function send(method, params) {
     return new Promise(function (r) { id += 1; pending[id] = r; ws.send(JSON.stringify({ id: id, method: method, params: params || {} })); });
   }
-  async function ev(expr) {
-    var r = await send("Runtime.evaluate", { expression: expr, returnByValue: true, awaitPromise: true });
+  async function ev(expr, gesture) {
+    var r = await send("Runtime.evaluate", { expression: expr, returnByValue: true, awaitPromise: true, userGesture: !!gesture });
     if (r.result.exceptionDetails) { errors.push("eval: " + JSON.stringify(r.result.exceptionDetails).slice(0, 300)); return undefined; }
     return r.result.result.value;
   }
@@ -121,6 +121,29 @@ async function main() {
   ok(await ev(noScroll), "sin scroll global con modales abiertos");
 
   await ev("document.getElementById('btnCloseGpsModal').click(); true");
+
+  // Botón Atrás (popstate) en Chrome real: Ajustes -> Bienvenida -> Atrás, y GPS -> Atrás
+  await ev("document.getElementById('btnOpenSettings').click(); true");
+  await sleep(150);
+  ok(await ev("document.getElementById('settingsDrawer').classList.contains('open')"), "popstate: Ajustes abre correctamente");
+  await ev("document.getElementById('btnShowWelcome').click(); true");
+  await sleep(150);
+  ok(await ev("document.getElementById('welcomeModal').classList.contains('open') && !document.getElementById('settingsDrawer').classList.contains('open')"), "popstate: Bienvenida reemplaza a Ajustes");
+  await ev("window.dispatchEvent(new PopStateEvent('popstate')); true");
+  await sleep(100);
+  var pop1 = await ev("({open: document.getElementById('welcomeModal').classList.contains('open'), depth: overlayHistoryDepth})");
+  ok(!pop1.open && pop1.depth === 0, "popstate: Atrás cierra Bienvenida y deja profundidad en 0 (" + JSON.stringify(pop1) + ")");
+
+  await ev("document.getElementById('btnGpsModal').click(); true");
+  await sleep(150);
+  ok(await ev("document.getElementById('gpsModal').classList.contains('open')"), "popstate: modal GPS abre");
+  await ev("window.dispatchEvent(new PopStateEvent('popstate')); true");
+  await sleep(100);
+  var pop2 = await ev("({open: document.getElementById('gpsModal').classList.contains('open'), depth: overlayHistoryDepth})");
+  ok(!pop2.open && pop2.depth === 0, "popstate: Atrás cierra modal GPS (" + JSON.stringify(pop2) + ")");
+
+  // Contexto TWA: con marca en sessionStorage, showInstallBanner no muestra el banner PWA
+  ok(await ev("hideInstallBanner(); sessionStorage.setItem('pasoactivo_twa', '1'); showInstallBanner(); !document.getElementById('pwaInstallBanner').classList.contains('is-visible')"), "TWA: showInstallBanner no muestra banner si pasoactivo_twa=1");
 
   // Carga en varios archivos (js/NN-*.js): arranque completo y sin listeners rotos.
   ok(await ev("!document.documentElement.classList.contains('booting')"), "el arranque quitó la clase booting");

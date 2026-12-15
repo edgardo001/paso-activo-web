@@ -49,3 +49,4 @@ Carpeta destinada a registrar **planes y checklists de tareas** antes de comenza
 | [2026-12-08-separar-app-js.md](2026-12-08-separar-app-js.md) | Completado (v1.10.1) | Separar `app.js` en `js/` y llevar las pruebas al repositorio. |
 | [2026-12-08-i18n-es-en.md](2026-12-08-i18n-es-en.md) | Sin fecha | Idiomas español e inglés (i18n), sin romper datos ni exportaciones. |
 | [2026-12-08-hoja-de-ruta-2.0.md](2026-12-08-hoja-de-ruta-2.0.md) | Solo documentación | Qué justificaría una 2.0, almacenamiento y respaldo. |
+| [2026-12-15-twa-ux-playstore.md](2026-12-15-twa-ux-playstore.md) | Completado (v1.10.3) | Botón Atrás (`popstate`), ocultar banner PWA en TWA y `./privacidad.html` en `forceAppUpdate()`. |

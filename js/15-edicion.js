@@ -74,7 +74,9 @@ function openHistEdit(id) {
     "Corrígela solo si el GPS falló; recalcula ritmo, velocidad y calorías.";
   updateHistEditRefills();
   showHistEditMsg("");
+  var wasOpen = el.histEditModal.classList.contains("open");
   el.histEditModal.classList.add("open");
+  if (!wasOpen) pushOverlayHistory();
   try { el.btnCloseHistEdit.focus({ preventScroll: true }); } catch (e) {}
 }
 
@@ -93,7 +95,9 @@ el.editFeelRow.addEventListener("click", function (e) {
 });
 
 function closeHistEdit() {
+  var wasOpen = el.histEditModal.classList.contains("open");
   el.histEditModal.classList.remove("open");
+  if (wasOpen) popOverlayHistory();
   clearTimeout(histEditMsgTimer);
   var id = histEditId;
   histEditId = null;
@@ -242,7 +246,9 @@ function saveHistEdit() {
     syncProgressFromHistory();
     renderPresetGrid();
   }
+  var wasOpen = el.histEditModal.classList.contains("open");
   el.histEditModal.classList.remove("open");
+  if (wasOpen) popOverlayHistory();
   clearTimeout(histEditMsgTimer);
   var id = histEditId;
   histEditId = null;

@@ -13,8 +13,7 @@
    Sube CACHE_VERSION al publicar cambios para invalidar la caché anterior.
    ========================================================================== */
 
-// Sube sin tocar VERSION/APP_VERSION (1.10.2) mientras dure la ventana de 1 semana sin cambios en js/.
-var CACHE_VERSION = "pasoactivo-v1.10.2-1";
+var CACHE_VERSION = "pasoactivo-v1.10.3";
 
 var PRECACHE = [
   "./",

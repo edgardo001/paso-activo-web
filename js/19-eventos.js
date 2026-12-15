@@ -264,10 +264,6 @@ el.iosInstallModal.addEventListener("click", function (e) {
   if (e.target === el.iosInstallModal) closeIosInstallModal();
 });
 
-el.iosInstallModal.addEventListener("click", function (e) {
-  if (e.target === el.iosInstallModal) closeIosInstallModal();
-});
-
 el.btnWelcomeClose.addEventListener("click", closeWelcomeModal);
 el.welcomeModal.addEventListener("click", function (e) {
   if (e.target === el.welcomeModal) closeWelcomeModal();
@@ -283,18 +279,22 @@ function showWaterMsg(text) {
 }
 
 function openWaterModal() {
+  var wasOpen = el.waterModal.classList.contains("open");
   el.inpWaterCustom.value = "";
   el.inpWaterTotal.value = String(state.waterMlTotal);
   el.inpWaterTap.value = String(state.waterMlPorToque);
   showWaterMsg("");
   updateWaterUi();
   el.waterModal.classList.add("open");
+  if (!wasOpen) pushOverlayHistory();
   // Sin autofocus en el campo: abriría el teclado en móvil y lo habitual es un toque rápido.
   try { el.btnCloseWaterModal.focus({ preventScroll: true }); } catch (e) {}
 }
 
 function closeWaterModal() {
+  var wasOpen = el.waterModal.classList.contains("open");
   el.waterModal.classList.remove("open");
+  if (wasOpen) popOverlayHistory();
   clearTimeout(waterMsgTimer);
   try { el.btnWater.focus({ preventScroll: true }); } catch (e) {}
 }
@@ -478,8 +478,7 @@ el.teleKcalBtn.addEventListener("click", function () {
   }, 280);
 });
 el.btnShowWelcome.addEventListener("click", function () {
-  closeDrawer();
-  openWelcomeModal();
+  replaceOverlayHistory(closeDrawer, openWelcomeModal);
 });
 
 el.btnExportCsv.addEventListener("click", function () {
@@ -633,3 +632,29 @@ function onWakeSync() {
 document.addEventListener("visibilitychange", onWakeSync);
 window.addEventListener("pageshow", onWakeSync);
 window.addEventListener("focus", onWakeSync);
+
+// Botón/gesto Atrás de Android: cierra el modal o drawer superior antes de salir.
+// En finishModal llama a closeFinishModal() (y no a dismissFinishModal()) para no
+// pasar a la vista de resultado ya sin entrada en el historial.
+window.addEventListener("popstate", function () {
+  if (ignoringPopstateCount > 0) {
+    ignoringPopstateCount -= 1;
+    return;
+  }
+  if (overlayHistoryDepth > 0) overlayHistoryDepth -= 1;
+  if (uiLocked) return;
+  closingFromPopstate = true;
+  try {
+    if (el.histEditModal.classList.contains("open")) closeHistEdit();
+    else if (el.exportRangeModal.classList.contains("open")) closeExportRange();
+    else if (el.finishModal.classList.contains("open")) closeFinishModal();
+    else if (el.waterModal.classList.contains("open")) closeWaterModal();
+    else if (el.planModal.classList.contains("open")) closePlanModal();
+    else if (el.iosInstallModal.classList.contains("open")) closeIosInstallModal();
+    else if (el.welcomeModal.classList.contains("open")) closeWelcomeModal();
+    else if (el.gpsModal.classList.contains("open")) closeGpsModal();
+    else if (el.settingsDrawer.classList.contains("open")) closeDrawer();
+  } finally {
+    closingFromPopstate = false;
+  }
+});

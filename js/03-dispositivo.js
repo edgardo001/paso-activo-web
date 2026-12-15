@@ -135,12 +135,86 @@ var LOCK_HOLD_MS = 1500;
 var uiLocked = false;
 var lockTimer = null;
 
+var overlayHistoryDepth = 0;
+var closingFromPopstate = false;
+var ignoringPopstateCount = 0;
+var replacingOverlay = false;
+
+function isTwaContext() {
+  try {
+    if (typeof document !== "undefined" && typeof document.referrer === "string" &&
+      document.referrer.indexOf("android-app://") === 0) {
+      try { if (typeof sessionStorage !== "undefined") sessionStorage.setItem("pasoactivo_twa", "1"); } catch (e) {}
+      return true;
+    }
+    if (typeof sessionStorage !== "undefined" && sessionStorage.getItem("pasoactivo_twa") === "1") {
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+function pushOverlayHistory() {
+  if (closingFromPopstate || replacingOverlay) return;
+  try {
+    if (typeof history !== "undefined" && typeof history.pushState === "function") {
+      history.pushState({ paOverlay: overlayHistoryDepth + 1 }, "");
+      overlayHistoryDepth += 1;
+    }
+  } catch (e) {}
+}
+
+function popOverlayHistory() {
+  if (closingFromPopstate || replacingOverlay || overlayHistoryDepth <= 0) return;
+  try {
+    if (typeof history !== "undefined" && typeof history.back === "function") {
+      overlayHistoryDepth -= 1;
+      ignoringPopstateCount += 1;
+      history.back();
+    }
+  } catch (e) {}
+}
+
+function replaceOverlayHistory(closeFn, openFn) {
+  if (overlayHistoryDepth > 0) {
+    replacingOverlay = true;
+    try {
+      if (typeof closeFn === "function") closeFn();
+      if (typeof openFn === "function") openFn();
+      if (typeof history !== "undefined" && typeof history.replaceState === "function") {
+        history.replaceState({ paOverlay: overlayHistoryDepth }, "");
+      }
+    } catch (e) {} finally {
+      replacingOverlay = false;
+    }
+    return;
+  }
+  if (typeof closeFn === "function") closeFn();
+  if (typeof openFn === "function") openFn();
+}
+
+function closeOpenOverlaysForLock() {
+  try { if (el.histEditModal && el.histEditModal.classList.contains("open") && typeof closeHistEdit === "function") closeHistEdit(); } catch (e) {}
+  try { if (el.exportRangeModal && el.exportRangeModal.classList.contains("open") && typeof closeExportRange === "function") closeExportRange(); } catch (e) {}
+  try {
+    if (el.finishModal && el.finishModal.classList.contains("open")) {
+      el.finishModal.classList.remove("open");
+      popOverlayHistory();
+    }
+  } catch (e) {}
+  try { if (el.waterModal && el.waterModal.classList.contains("open") && typeof closeWaterModal === "function") closeWaterModal(); } catch (e) {}
+  try { if (el.planModal && el.planModal.classList.contains("open") && typeof closePlanModal === "function") closePlanModal(); } catch (e) {}
+  try { if (el.iosInstallModal && el.iosInstallModal.classList.contains("open") && typeof closeIosInstallModal === "function") closeIosInstallModal(); } catch (e) {}
+  try { if (el.welcomeModal && el.welcomeModal.classList.contains("open") && typeof closeWelcomeModal === "function") closeWelcomeModal(); } catch (e) {}
+  try { if (el.gpsModal && el.gpsModal.classList.contains("open") && typeof closeGpsModal === "function") closeGpsModal(); } catch (e) {}
+  try { if (el.settingsDrawer && el.settingsDrawer.classList.contains("open") && typeof closeDrawer === "function") closeDrawer(); } catch (e) {}
+}
+
 function setLocked(on) {
   uiLocked = !!on;
   if (!el.lockScreen) return;
   if (uiLocked) {
-    closeDrawer();
-    closeGpsModal();
+    closeOpenOverlaysForLock();
     stopUnlockPress();
     el.lockScreen.classList.add("is-visible");
     render();
@@ -158,6 +232,11 @@ function setLocked(on) {
     } catch (e) {
       try { el.btnStageLock.focus(); } catch (e2) {}
     }
+    try {
+      if (typeof pendingFinishEntry === "function" && pendingFinishEntry() && typeof openFinishModal === "function") {
+        openFinishModal();
+      }
+    } catch (e) {}
   }
 }
 

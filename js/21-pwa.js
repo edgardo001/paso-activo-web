@@ -21,7 +21,7 @@ el.btnForceUpdate.addEventListener("click", function () {
   forceAppUpdate();
 });
 
-if (!isStandalone()) {
+if (!isStandalone() && !isTwaContext()) {
   if (isIos()) {
     showInstallBanner();
     el.btnPwaInstall.addEventListener("click", openIosInstallModal);

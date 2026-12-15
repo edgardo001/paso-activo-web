@@ -172,6 +172,7 @@ function pendingFinishEntry() {
 }
 
 function openFinishModal() {
+  if (typeof uiLocked !== "undefined" && uiLocked) return;
   var h = pendingFinishEntry();
   if (!h) {
     state.feelingPendingId = null;
@@ -197,14 +198,18 @@ function openFinishModal() {
       (h.cierreTardioMin ? ", " + h.cierreTardioMin + " minutos después del final" : "") +
       ". ¿Hiciste la sesión completa? Si no lo confirmas, no cuenta para subir de nivel.";
   }
+  var wasOpen = el.finishModal.classList.contains("open");
   el.finishModal.classList.add("open");
+  if (!wasOpen) pushOverlayHistory();
   try { el.finishAskView.querySelector(".feel-btn").focus({ preventScroll: true }); } catch (e) {}
 }
 
 function closeFinishModal() {
   clearTimeout(finishModalTimer);
   finishShowOnVisible = false;
+  var wasOpen = el.finishModal.classList.contains("open");
   el.finishModal.classList.remove("open");
+  if (wasOpen) popOverlayHistory();
   if (state.feelingPendingId !== null) {
     clearPendingFeeling();
     saveState();
@@ -330,7 +335,10 @@ function dismissFinishModal() {
 function cancelPendingFinishModal() {
   clearTimeout(finishModalTimer);
   finishShowOnVisible = false;
-  if (el.finishModal.classList.contains("open")) el.finishModal.classList.remove("open");
+  if (el.finishModal.classList.contains("open")) {
+    el.finishModal.classList.remove("open");
+    popOverlayHistory();
+  }
   if (state.feelingPendingId !== null) {
     clearPendingFeeling();
     saveState();
